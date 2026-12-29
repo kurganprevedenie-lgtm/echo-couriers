@@ -148,6 +148,11 @@ local function dressGoal(goal: BasePart)
 		return CFrame.new(goal.Position.X, 0, goal.Position.Z)
 	end
 	local parts = put("Pad", ground())
+	for p in parts do
+		if p.Name == "Icon_Neon" then
+			p.Transparency = 1 -- вместо стрелки свет и посылка из Checkpoint.luau
+		end
+	end
 	goal:GetPropertyChangedSignal("Position"):Connect(function()
 		local place = ground()
 		for p, offset in parts do
