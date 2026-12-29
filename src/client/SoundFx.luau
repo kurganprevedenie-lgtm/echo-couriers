@@ -15,7 +15,6 @@ local IDS = {
 	rocket = "rbxassetid://9125805579",
 	crowd = "rbxassetid://9112766176",
 	horn = "rbxassetid://9117241274",
-	metal = "rbxassetid://9120188871",
 	motor = "rbxassetid://9114260905",
 	whoosh = "rbxassetid://9126229255",
 	boom = "rbxasset://sounds/impact_explosion_03.mp3", -- лежит в самом Roblox
@@ -59,13 +58,13 @@ end
 
 -- Езда
 function SoundFx.crash()
-	play(IDS.metal, 0.35, 0.9 * vary(0.12), 1)
+	play(IDS.boom, 0.14, 2.2 * vary(0.12), 0.35)
 	play(IDS.thud, 0.45, 0.55, 0.4)
 end
 
 function SoundFx.explosion()
 	play(IDS.boom, 0.4, 0.9, 2.2)
-	play(IDS.metal, 0.3, 0.6, 1.2)
+	play(IDS.thud, 0.4, 0.4, 0.7)
 end
 
 function SoundFx.pickup()
