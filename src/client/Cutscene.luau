@@ -1,4 +1,6 @@
--- Короткая сцена после доставки: персонаж выходит и говорит одну фразу.
+-- Короткая сцена после доставки: персонаж выходит, танцует под салют и говорит одну фразу.
+-- Танцы: Dances.luau, салют: Fireworks.luau, звуки: SoundFx.luau.
+-- На «Садовом квартале» своё место и фонарики: GardenStage.luau, свои танцы: GardenDances.luau.
 -- Модели лежат в src/shared/Characters. Нет модели или она сломана: выходит временный робот.
 local Players = game:GetService("Players")
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
@@ -6,6 +8,11 @@ local Characters = Shared:WaitForChild("Characters")
 local Level = require(Shared:WaitForChild("Level"))
 local RobotModel = require(Shared:WaitForChild("RobotModel"))
 local Theme = require(Shared:WaitForChild("Theme"))
+local Config = require(Shared:WaitForChild("Config"))
+local Dances = require(script.Parent:WaitForChild("Dances"))
+local Fireworks = require(script.Parent:WaitForChild("Fireworks"))
+local GardenStage = require(script.Parent:WaitForChild("GardenStage"))
+local SoundFx = require(script.Parent:WaitForChild("SoundFx"))
 
 local Cutscene = {}
 
@@ -24,6 +31,9 @@ end
 
 local stage = Instance.new("Folder")
 stage.Name = "CutsceneStage"
+local set = Instance.new("Folder") -- декорации, у каждой карты свои
+set.Name = "Set"
+set.Parent = stage
 local function block(size: Vector3, offset: Vector3, look)
 	local p = Instance.new("Part")
 	p.Anchored = true
@@ -32,11 +42,41 @@ local function block(size: Vector3, offset: Vector3, look)
 	p.Position = STAGE + offset
 	p.Color = look.Color
 	p.Material = look.Material
-	p.Parent = stage
+	p.Parent = set
 end
-block(Vector3.new(80, 1, 50), Vector3.new(0, -0.5, 10), Theme.Floor)
-block(Vector3.new(80, 14, 2), Vector3.new(0, 7, 16), Theme.Wall)
-block(Vector3.new(8, 0.2, 8), Vector3.new(0, 0.1, 0), Theme.Goal)
+-- Сцена «Дока 7».
+local function buildDock()
+	block(Vector3.new(260, 1, 90), Vector3.new(0, -0.5, 10), Theme.Floor)
+	block(Vector3.new(260, 9, 2), Vector3.new(0, 4.5, 24), Theme.Floor)
+	block(Vector3.new(260, 0.4, 2.2), Vector3.new(0, 9, 24), Theme.Goal)
+	-- Круглая сцена.
+	for i, look in { Theme.Wall, Theme.Goal } do
+		local p = Instance.new("Part")
+		p.Shape = Enum.PartType.Cylinder
+		p.Anchored = true
+		p.CanCollide = false
+		p.Size = if i == 1 then Vector3.new(0.2, 11, 11) else Vector3.new(0.1, 11.8, 11.8)
+		p.CFrame = CFrame.new(STAGE + Vector3.new(0, p.Size.X / 2, 0)) * CFrame.Angles(0, 0, math.pi / 2)
+		p.Color = look.Color
+		p.Material = look.Material
+		p.Parent = set
+	end
+end
+-- Прожектор спереди, чтобы лицо персонажа было видно ночью.
+local lamp = Instance.new("Part")
+lamp.Anchored = true
+lamp.CanCollide = false
+lamp.Transparency = 1
+lamp.Size = Vector3.one
+lamp.CFrame = CFrame.lookAt(STAGE + Vector3.new(0, 11, -14), STAGE + Vector3.new(0, 3, 0))
+lamp.Parent = stage
+local light = Instance.new("SpotLight")
+light.Face = Enum.NormalId.Front
+light.Angle = 70
+light.Range = 34
+light.Brightness = 2.5
+light.Color = Color3.fromRGB(255, 240, 215)
+light.Parent = lamp
 
 local gui = Instance.new("ScreenGui")
 gui.Name = "CutsceneUi"
@@ -74,6 +114,11 @@ local hint = text(80, 18, 12, Color3.fromRGB(150, 165, 195))
 hint.Text = "Дальше: любая кнопка"
 
 local actor: Model? = nil
+local show: Dances.Show? = nil
+local animate: ((t: number) -> Dances.Pose)? = nil
+local fireworks: ((t: number) -> ())? = nil
+local nextSound = 1
+local built = "" -- для какой карты стоят декорации
 
 local function load(id: string): Model?
 	local file = Characters:FindFirstChild(id)
@@ -105,6 +150,16 @@ local function placeholder(index: number): Model
 end
 
 function Cutscene.show(index: number)
+	local garden = Level.id == "garden"
+	if built ~= Level.id then -- карта могла смениться
+		built = Level.id
+		set:ClearAllChildren()
+		if garden then
+			GardenStage.build(set, STAGE)
+		else
+			buildDock()
+		end
+	end
 	local route = Level.routes[index]
 	local model = load(route.id) or placeholder(index)
 	-- Сварка двигает детали только в мире, поэтому ставим их на места сами. Несколько проходов для цепочек.
@@ -132,6 +187,11 @@ function Cutscene.show(index: number)
 	model.WorldPivot = CFrame.new(box.Position - Vector3.new(0, scaled.Y / 2, 0))
 	model.Parent = stage
 	actor = model
+	show = Dances.get(route.id)
+	animate = Dances.rig(model, show, CFrame.new(STAGE + Vector3.new(0, 0.2, 0)))
+	fireworks = (if garden then GardenStage.effect else Fireworks.new)(stage, STAGE, show.colors)
+	nextSound = 1
+	SoundFx.entrance()
 	stage.Parent = workspace
 	nameLabel.Text = route.name
 	lineLabel.Text = route.after
@@ -140,23 +200,36 @@ function Cutscene.show(index: number)
 end
 
 function Cutscene.update(t: number)
-	if not actor then
+	if not actor or not animate or not fireworks or not show then
 		return
 	end
-	-- Выезжает сбоку, поворачивается лицом к камере и слегка подпрыгивает.
-	local arrive = math.clamp(t / 0.8, 0, 1)
-	local ease = 1 - (1 - arrive) ^ 3
-	local bounce = math.abs(math.sin(t * 5)) * 0.35
-	local yaw = (1 - ease) * math.pi / 2 + math.sin(t * 2) * 0.15 * ease
-	actor:PivotTo(CFrame.new(STAGE + Vector3.new(16 * (1 - ease), 0.2 + bounce, 0)) * CFrame.Angles(0, yaw, 0))
+	local pose = animate(t)
+	fireworks(t)
+
+	-- Звуки персонажа, каждый в свой момент танца.
+	while show.sounds[nextSound] and t >= show.sounds[nextSound][1] and t < Config.SceneTime do
+		local cue = show.sounds[nextSound]
+		SoundFx.cue(cue[2], cue[3], cue[4])
+		nextSound += 1
+	end
+
+	-- Камера медленно облетает сцену и подъезжает ближе, при ударе о пол вздрагивает.
+	local side = math.sin(t * 0.55 - 1) * 5
+	local jolt = (pose.shake or 0) * 0.35
+	local shake = Vector3.new(math.sin(t * 90), math.cos(t * 77), 0) * jolt
 	local camera = workspace.CurrentCamera
 	camera.CameraType = Enum.CameraType.Scriptable
-	camera.CFrame = CFrame.lookAt(STAGE + Vector3.new(4 - t * 0.4, 6, -17 + t * 0.5), STAGE + Vector3.new(0, 2, 0))
+	camera.CFrame = CFrame.lookAt(STAGE + Vector3.new(side, 5, -15.5 + t * 0.4) + shake, STAGE + Vector3.new(0, 3.6, 0) + shake)
 end
 
 function Cutscene.hide()
 	gui.Enabled = false
 	stage.Parent = nil
+	SoundFx.stopScene()
+	local salute = stage:FindFirstChild("Fireworks")
+	if salute then
+		salute:Destroy()
+	end
 	if actor then
 		actor:Destroy()
 		actor = nil

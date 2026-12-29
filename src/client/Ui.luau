@@ -157,11 +157,16 @@ end
 
 -- Пока меню открыто, Main ждёт загрузки Ui и ещё не принимает команды езды.
 gui.Enabled = false
-local wantsRace = require(script.Parent:WaitForChild("UiMenu")).show(bag, panel)
+local wantsRace, level = require(script.Parent:WaitForChild("UiMenu")).show(bag, panel)
 gui.Enabled = true
 lastUpdate = os.clock()
 
-local Ui = { wantsRace = wantsRace }
+local Ui = { wantsRace = wantsRace, level = level }
+
+-- Короткое название карты на сумке, длинное туда не влезает.
+function Ui.setLevel(badgeText: string)
+	badge.Text = badgeText
+end
 
 -- Кнопка возврата на старт: на телефоне нет клавиши R.
 local retry = Instance.new("TextButton")

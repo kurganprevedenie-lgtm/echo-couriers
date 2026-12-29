@@ -20,33 +20,36 @@ near((Recording.sample(f, -1)), 0)
 near((Recording.sample(f, 1)), 10)
 near((Recording.sample(f, 99)), 20)
 
--- У каждого персонажа своё имя файла и фраза для сцены.
-local ids = {}
-for _, r in Level.routes do
-	assert(r.id and not ids[r.id], r.name .. ": id повторяется или его нет")
-	assert(r.after and r.after ~= "", r.name .. ": нет фразы для сцены")
-	ids[r.id] = true
-end
+local function routesOk()
+	-- У каждого персонажа своё имя файла и фраза для сцены.
+	local ids = {}
+	for _, r in Level.routes do
+		assert(r.id and not ids[r.id], r.name .. ": id повторяется или его нет")
+		assert(r.after and r.after ~= "", r.name .. ": нет фразы для сцены")
+		ids[r.id] = true
+	end
 
--- Каждый маршрут должен быть проходимым (поиск в ширину по сетке).
-for _, r in Level.routes do
-	assert(not Level.blocked(r.sx, r.sz, Config.Radius), r.name .. ": старт в стене")
-	local seen, queue, head, found = {}, { { r.sx, r.sz } }, 1, false
-	while head <= #queue and not found do
-		local cx, cz = queue[head][1], queue[head][2]
-		head += 1
-		found = math.sqrt((cx - r.gx) ^ 2 + (cz - r.gz) ^ 2) < Config.GoalRadius
-		for _, d in { { 2, 0 }, { -2, 0 }, { 0, 2 }, { 0, -2 } } do
-			local nx, nz = cx + d[1], cz + d[2]
-			local key = nx .. "," .. nz
-			if not seen[key] and not Level.blocked(nx, nz, Config.Radius) then
-				seen[key] = true
-				table.insert(queue, { nx, nz })
+	-- Каждый маршрут должен быть проходимым (поиск в ширину по сетке).
+	for _, r in Level.routes do
+		assert(not Level.blocked(r.sx, r.sz, Config.Radius), r.name .. ": старт в стене")
+		local seen, queue, head, found = {}, { { r.sx, r.sz } }, 1, false
+		while head <= #queue and not found do
+			local cx, cz = queue[head][1], queue[head][2]
+			head += 1
+			found = math.sqrt((cx - r.gx) ^ 2 + (cz - r.gz) ^ 2) < Config.GoalRadius
+			for _, d in { { 2, 0 }, { -2, 0 }, { 0, 2 }, { 0, -2 } } do
+				local nx, nz = cx + d[1], cz + d[2]
+				local key = nx .. "," .. nz
+				if not seen[key] and not Level.blocked(nx, nz, Config.Radius) then
+					seen[key] = true
+					table.insert(queue, { nx, nz })
+				end
 			end
 		end
+		assert(found, r.name .. ": до цели не доехать")
 	end
-	assert(found, r.name .. ": до цели не доехать")
 end
+
 -- Езда: разгон до предела, тормоз до нуля, отскок в лоб, скольжение вдоль стены.
 local dt = 1 / 60
 local body = { x = 0, z = 90, yaw = 0, speed = 0 }
@@ -101,16 +104,18 @@ for count, share in Config.CrashSpeed do
 	near(body.speed, Config.Speed * share)
 end
 
--- Кружок с секундами: не в стене, не на старте и не на финише, а у стены и с небольшим крюком.
-for _, r in Level.routes do
-	local function dist(ax, az, bx, bz)
-		return math.sqrt((ax - bx) ^ 2 + (az - bz) ^ 2)
+local function cellsOk()
+	-- Кружок с секундами: не в стене, не на старте и не на финише, а у стены и с небольшим крюком.
+	for _, r in Level.routes do
+		local function dist(ax, az, bx, bz)
+			return math.sqrt((ax - bx) ^ 2 + (az - bz) ^ 2)
+		end
+		assert(not Level.blocked(r.cx, r.cz, Config.Radius + 1), r.name .. ": кружок в стене")
+		local first, second = dist(r.sx, r.sz, r.cx, r.cz), dist(r.cx, r.cz, r.gx, r.gz)
+		assert(first > 15 and second > 15, r.name .. ": кружок слишком близко к старту или финишу")
+		assert(first + second < dist(r.sx, r.sz, r.gx, r.gz) * 1.4, r.name .. ": слишком большой крюк за кружком")
+		assert(Level.blocked(r.cx, r.cz, 6), r.name .. ": кружок должен быть у стены")
 	end
-	assert(not Level.blocked(r.cx, r.cz, Config.Radius + 1), r.name .. ": кружок в стене")
-	local first, second = dist(r.sx, r.sz, r.cx, r.cz), dist(r.cx, r.cz, r.gx, r.gz)
-	assert(first > 15 and second > 15, r.name .. ": кружок слишком близко к старту или финишу")
-	assert(first + second < dist(r.sx, r.sz, r.gx, r.gz) * 1.4, r.name .. ": слишком большой крюк за кружком")
-	assert(Level.blocked(r.cx, r.cz, 6), r.name .. ": кружок должен быть у стены")
 end
 
 body = { x = 97.5, z = 75, yaw = -0.3, speed = Config.Speed }
@@ -137,12 +142,16 @@ for degrees = 0, 355, 5 do
 end
 
 -- Случайная езда не заводит робота в стену даже при низком FPS.
-math.randomseed(7)
-body = { x = 0, z = 90, yaw = 0, speed = 0 }
-for _ = 1, 20000 do
-	Driving.step(body, math.random(-1, 1), math.random() < 0.1, 0.1)
-	assert(not Level.blocked(body.x, body.z, Config.Radius), "робот внутри стены")
+local function randomDriveOk()
+	math.randomseed(7)
+	local r = Level.routes[1]
+	body = { x = r.sx, z = r.sz, yaw = r.yaw, speed = 0 }
+	for _ = 1, 20000 do
+		Driving.step(body, math.random(-1, 1), math.random() < 0.1, 0.1)
+		assert(not Level.blocked(body.x, body.z, Config.Radius), "робот внутри стены")
+	end
 end
+
 -- Эхо твёрдое: с любой стороны и под любым углом удар срабатывает, сквозь проехать нельзя.
 for from = 0, 345, 15 do
 	for eyaw = 0, 345, 15 do
@@ -177,125 +186,145 @@ for _, offset in { -1.5, 0, 1.5 } do
 	assert(math.abs(body.x) > 3, `эхо не отбросило робота вбок, смещение {offset}`)
 end
 
--- Робот-водитель проезжает всю смену по настоящей физике и не объезжает едущие эхо.
--- Доехавшие роботы стоят у своих финишей, их надо объезжать.
-local parkedSpots = {}
-local function obstructed(x, z)
-	for _, spot in parkedSpots do
-		if (x - spot.x) ^ 2 + (z - spot.z) ^ 2 < 36 then
-			return true
-		end
-	end
-	return Level.blocked(x, z, Config.Radius + 1)
-end
-
-local function clear(ax, az, bx, bz)
-	local steps = math.max(1, math.ceil(math.sqrt((bx - ax) ^ 2 + (bz - az) ^ 2)))
-	for i = 0, steps do
-		if obstructed(ax + (bx - ax) * i / steps, az + (bz - az) * i / steps) then
-			return false
-		end
-	end
-	return true
-end
-
--- Путь ищем от цели к старту, тогда список сразу идёт от старта к цели.
-local function findPath(r)
-	local queue, head, seen = { { x = r.gx, z = r.gz } }, 1, {}
-	while head <= #queue do
-		local node = queue[head]
-		head += 1
-		if math.abs(node.x - r.sx) <= 2 and math.abs(node.z - r.sz) <= 2 then
-			local path = {}
-			while node do
-				table.insert(path, node)
-				node = node.from
-			end
-			return path
-		end
-		for _, d in { { 2, 0 }, { -2, 0 }, { 0, 2 }, { 0, -2 }, { 2, 2 }, { 2, -2 }, { -2, 2 }, { -2, -2 } } do
-			local nx, nz = node.x + d[1], node.z + d[2]
-			local key = nx .. "," .. nz
-			if not seen[key] and not obstructed(nx, nz) then
-				seen[key] = true
-				table.insert(queue, { x = nx, z = nz, from = node })
+local function shiftOk()
+	-- Робот-водитель проезжает всю смену по настоящей физике и не объезжает едущие эхо.
+	-- Доехавшие роботы стоят у своих финишей, их надо объезжать.
+	local parkedSpots = {}
+	local function obstructed(x, z)
+		for _, spot in parkedSpots do
+			if (x - spot.x) ^ 2 + (z - spot.z) ^ 2 < 36 then
+				return true
 			end
 		end
+		return Level.blocked(x, z, Config.Radius + 1)
 	end
-	error(r.name .. ": нет пути")
-end
 
--- Водитель едет через кружок к цели.
-local function planPath(r)
-	local path = findPath({ name = r.name, sx = r.sx, sz = r.sz, gx = r.cx, gz = r.cz })
-	local stops = { #path }
-	for _, node in findPath({ name = r.name, sx = r.cx, sz = r.cz, gx = r.gx, gz = r.gz }) do
-		table.insert(path, node)
-	end
-	table.insert(stops, #path)
-	return path, stops
-end
-
-local echoes, battery = {}, Config.Battery
-for index, r in Level.routes do
-	local path, stops = planPath(r)
-	local cellTaken = false
-	local car = { x = r.sx, z = r.sz, yaw = r.yaw, speed = 0 }
-	local rec, clock, hits, seenIndex = {}, 0, 0, 1
-	local crashes = 0
-	repeat
-		-- Если путь временно не виден, едем к прежней точке, а не назад к старту.
-		-- Дальше ближайшей остановки не заглядываем, чтобы не проехать мимо батарейки.
-		local stop = path[stops[1]]
-		if #stops > 1 and (stop.x - car.x) ^ 2 + (stop.z - car.z) ^ 2 < Config.CellRadius ^ 2 then
-			table.remove(stops, 1)
-		end
-		for i = stops[1], seenIndex, -1 do
-			if clear(car.x, car.z, path[i].x, path[i].z) then
-				seenIndex = i
-				break
+	local function clear(ax, az, bx, bz)
+		local steps = math.max(1, math.ceil(math.sqrt((bx - ax) ^ 2 + (bz - az) ^ 2)))
+		for i = 0, steps do
+			if obstructed(ax + (bx - ax) * i / steps, az + (bz - az) * i / steps) then
+				return false
 			end
 		end
-		local target = path[seenIndex]
-		if math.sqrt((target.x - car.x) ^ 2 + (target.z - car.z) ^ 2) < 3 then
-			seenIndex = math.min(seenIndex + 1, #path)
-		end
-		local want = math.atan2(car.x - target.x, car.z - target.z)
-		local diff = (want - car.yaw + math.pi) % (2 * math.pi) - math.pi
-		if Driving.step(car, diff / (Config.TurnSpeed * dt), math.abs(diff) > 1 and car.speed > 8, dt) then
-			crashes += 1
-			car.crashes = hits + crashes
-		end
-		if not cellTaken and math.sqrt((r.cx - car.x) ^ 2 + (r.cz - car.z) ^ 2) < Config.CellRadius then
-			cellTaken = true
-			battery += Config.CellBonus
-		end
-		clock += dt
-		Recording.add(rec, clock, car.x, car.z, car.yaw)
-		for _, echo in echoes do
-			local ex, ez, eyaw = Recording.sample(echo.rec, clock)
-			local parked = not Recording.active(echo.rec, clock)
-			if parked then
-				eyaw += (clock - echo.rec[#echo.rec].t) * Config.CheerSpin
+		return true
+	end
+
+	-- Путь ищем от цели к старту, тогда список сразу идёт от старта к цели.
+	local function findPath(r)
+		local queue, head, seen = { { x = r.gx, z = r.gz } }, 1, {}
+		while head <= #queue do
+			local node = queue[head]
+			head += 1
+			if math.abs(node.x - r.sx) <= 2 and math.abs(node.z - r.sz) <= 2 then
+				local path = {}
+				while node do
+					table.insert(path, node)
+					node = node.from
+				end
+				return path
 			end
-			if Driving.hitEcho(car, ex, ez, eyaw) and not parked and clock >= echo.hitUntil then
-				hits += 1
+			for _, d in { { 2, 0 }, { -2, 0 }, { 0, 2 }, { 0, -2 }, { 2, 2 }, { 2, -2 }, { -2, 2 }, { -2, -2 } } do
+				local nx, nz = node.x + d[1], node.z + d[2]
+				local key = nx .. "," .. nz
+				if not seen[key] and not obstructed(nx, nz) then
+					seen[key] = true
+					table.insert(queue, { x = nx, z = nz, from = node })
+				end
+			end
+		end
+		error(r.name .. ": нет пути")
+	end
+
+	-- Водитель едет через кружок к цели.
+	local function planPath(r)
+		local path = findPath({ name = r.name, sx = r.sx, sz = r.sz, gx = r.cx, gz = r.cz })
+		local stops = { #path }
+		for _, node in findPath({ name = r.name, sx = r.cx, sz = r.cz, gx = r.gx, gz = r.gz }) do
+			table.insert(path, node)
+		end
+		table.insert(stops, #path)
+		return path, stops
+	end
+
+	local echoes, battery = {}, Config.Battery
+	for index, r in Level.routes do
+		local path, stops = planPath(r)
+		local cellTaken = false
+		local car = { x = r.sx, z = r.sz, yaw = r.yaw, speed = 0 }
+		local rec, clock, hits, seenIndex = {}, 0, 0, 1
+		local crashes = 0
+		repeat
+			-- Если путь временно не виден, едем к прежней точке, а не назад к старту.
+			-- Дальше ближайшей остановки не заглядываем, чтобы не проехать мимо батарейки.
+			local stop = path[stops[1]]
+			if #stops > 1 and (stop.x - car.x) ^ 2 + (stop.z - car.z) ^ 2 < Config.CellRadius ^ 2 then
+				table.remove(stops, 1)
+			end
+			for i = stops[1], seenIndex, -1 do
+				if clear(car.x, car.z, path[i].x, path[i].z) then
+					seenIndex = i
+					break
+				end
+			end
+			local target = path[seenIndex]
+			if math.sqrt((target.x - car.x) ^ 2 + (target.z - car.z) ^ 2) < 3 then
+				seenIndex = math.min(seenIndex + 1, #path)
+			end
+			local want = math.atan2(car.x - target.x, car.z - target.z)
+			local diff = (want - car.yaw + math.pi) % (2 * math.pi) - math.pi
+			if Driving.step(car, diff / (Config.TurnSpeed * dt), math.abs(diff) > 1 and car.speed > 8, dt) then
+				crashes += 1
 				car.crashes = hits + crashes
-				battery -= Config.HitCost
-				echo.hitUntil = clock + Config.HitCooldown
 			end
+			if not cellTaken and math.sqrt((r.cx - car.x) ^ 2 + (r.cz - car.z) ^ 2) < Config.CellRadius then
+				cellTaken = true
+				battery += Config.CellBonus
+			end
+			clock += dt
+			Recording.add(rec, clock, car.x, car.z, car.yaw)
+			for _, echo in echoes do
+				local ex, ez, eyaw = Recording.sample(echo.rec, clock)
+				local parked = not Recording.active(echo.rec, clock)
+				if parked then
+					eyaw += (clock - echo.rec[#echo.rec].t) * Config.CheerSpin
+				end
+				if Driving.hitEcho(car, ex, ez, eyaw) and not parked and clock >= echo.hitUntil then
+					hits += 1
+					car.crashes = hits + crashes
+					battery -= Config.HitCost
+					echo.hitUntil = clock + Config.HitCooldown
+				end
+			end
+			assert(clock < 30, r.name .. ": робот-водитель не доехал за 30 секунд")
+		until math.sqrt((r.gx - car.x) ^ 2 + (r.gz - car.z) ^ 2) < Config.GoalRadius
+		assert(hits + crashes < Config.MaxCrashes, r.name .. ": водитель взорвался")
+		battery -= clock
+		assert(battery > 0, r.name .. ": не хватило заряда")
+		table.insert(parkedSpots, { x = car.x, z = car.z })
+		table.insert(echoes, { rec = rec, hitUntil = 0 })
+		for _, echo in echoes do
+			echo.hitUntil = 0
 		end
-		assert(clock < 30, r.name .. ": робот-водитель не доехал за 30 секунд")
-	until math.sqrt((r.gx - car.x) ^ 2 + (r.gz - car.z) ^ 2) < Config.GoalRadius
-	assert(hits + crashes < Config.MaxCrashes, r.name .. ": водитель взорвался")
-	battery -= clock
-	assert(battery > 0, r.name .. ": не хватило заряда")
-	table.insert(parkedSpots, { x = car.x, z = car.z })
-	table.insert(echoes, { rec = rec, hitUntil = 0 })
-	for _, echo in echoes do
-		echo.hitUntil = 0
+		print(string.format("  %d. %s: %.1f с, ударов об эхо: %d, о стены: %d, кружок: %s, заряд %.0f", index, r.name, clock, hits, crashes, if cellTaken then "да" else "нет", battery))
 	end
-	print(string.format("  %d. %s: %.1f с, ударов об эхо: %d, о стены: %d, кружок: %s, заряд %.0f", index, r.name, clock, hits, crashes, if cellTaken then "да" else "нет", battery))
 end
+
+-- Езду проверили на «Доке 7», а маршруты, кружки и целую смену проверяем на каждой карте.
+for _, id in Level.ids do
+	Level.select(id)
+	print(id .. ":")
+	routesOk()
+	cellsOk()
+	randomDriveOk()
+	shiftOk()
+end
+-- «Следующий уровень» обходит все карты по кругу.
+Level.select("dock")
+for i = 1, #Level.ids do
+	local id = Level.next()
+	assert(id == Level.ids[i % #Level.ids + 1], "не та следующая карта")
+	Level.select(id)
+end
+assert(Level.id == "dock", "после последней карты снова первая")
 print("OK: запись, маршруты, езда и вся смена")
 print(require("./race"))
