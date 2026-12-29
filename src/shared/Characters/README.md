@@ -32,6 +32,10 @@
 
 Персонажи четвёртой карты (`src/shared/Abyss.luau`): `baty` Бати, `klesh` Клёш-8, `lumen` Люмен, `manta` Манта, `okto` Окто, `naut` Наут, `aqua` Аква, `mayak` Маяк. Их детали лежат в `src/shared/AbyssCharacters.luau`, его собирает `maps/abyss8/convert.py`.
 
+## Чердак после полуночи
+
+Персонажи карты `src/shared/Attic.luau`: `attic_zayac` Заяц Пружин, `attic_lira` Балерина Лира, `attic_kit` Кит Лоскут, `attic_tim` Щелкунчик Тим, `attic_utka` Утка Фитиль, `attic_knop` Солдатик Кноп, `attic_kubik` Клоун Кубик, `attic_uh` Часовой Ух. Их детали лежат в `src/shared/AtticCharacterData.luau`, его собирает `maps/attic/convert.py`.
+
 ## Езда
 
 У каждого персонажа своя скорость, разгон, поворот и рост: `src/shared/Riders.luau`. Нового персонажа нужно вписать и туда.
