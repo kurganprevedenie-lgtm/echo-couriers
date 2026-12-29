@@ -7,10 +7,14 @@ local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local Riders = require(Shared:WaitForChild("Riders"))
 local Cutscene = require(script.Parent:WaitForChild("Cutscene"))
 local SoundFx = require(script.Parent:WaitForChild("SoundFx"))
+local FaceRig = require(script.Parent:WaitForChild("FaceRig"))
+local PetModel = require(Shared:WaitForChild("PetModel"))
+local Pets = require(Shared:WaitForChild("Pets"))
 
 local Travel = {}
 
-local LEAVE, ROAD, ARRIVE, FINISH = 3.4, 4.5, 7.6, 11.4 -- секунды: поехали, дорога, прибытие, конец
+local LEAVE, ROAD, ARRIVE, FINISH = 3.4, 4.5, 8.4, 12.2 -- секунды: поехали, дорога, прибытие, конец
+local BUMP = 6.6 -- когда на дороге встречается сонная помеха и транспорт её перепрыгивает
 Travel.time = FINISH
 Travel.switchAt = ARRIVE -- в этот момент экран тёмный, и Main строит новую карту
 
@@ -347,6 +351,56 @@ local function buildRoad(kind: string, parent: Instance): { Fly }
 	return list
 end
 
+-- Кто спит посреди дороги: у каждой карты свой. Транспорт подпрыгивает, никто никого не задевает.
+local sleepers: { [string]: (any) -> () } = {}
+local function snooze(k, y: number, z: number, wide: number)
+	k.eyes(wide, y, z, 0.6)
+	k.egg(0, y - 0.55, z - 0.05, 0.3, 0.2, 0.1, rgb(40, 34, 50))
+end
+function sleepers.dock(k) -- метеорит
+	k.egg(0, 1.3, 0, 3.4, 2.8, 3, rgb(120, 104, 130))
+	for _, c in { { -0.9, 2.1, -1 }, { 1.1, 0.8, -1.2 }, { 0.5, 2.4, -0.5 } } do k.egg(c[1], c[2], c[3], 0.8, 0.6, 0.4, rgb(88, 74, 100)) end
+	snooze(k, 1.5, -1.5, 0.5)
+end
+function sleepers.moscow(k) -- сугроб в шапке
+	k.egg(0, 1, 0, 3.8, 2.4, 3, rgb(240, 247, 255))
+	k.egg(0, 2.2, 0, 1.9, 1, 1.8, rgb(206, 66, 66))
+	k.egg(0, 2.8, 0, 0.6, 0.6, 0.6, rgb(255, 255, 255))
+	snooze(k, 1.3, -1.4, 0.5)
+end
+function sleepers.garden(k) -- облачко
+	for i = -1, 1 do k.egg(i * 1.2, 1.2 + (if i == 0 then 0.5 else 0), 0, 2.4, 2.2, 2.2, rgb(255, 255, 255)) end
+	snooze(k, 1.6, -1.1, 0.5)
+	k.cheeks(0.95, 1.3, -1.12)
+end
+function sleepers.abyss(k) -- кит
+	k.egg(0, 1.3, 0, 4.2, 2.6, 3, rgb(84, 130, 200))
+	k.egg(0, 0.9, -0.2, 3.6, 1.7, 2.8, rgb(214, 232, 246))
+	k.egg(-2.5, 1.9, 0, 1.4, 0.5, 1.8, rgb(84, 130, 200), turn(0, 0, -0.6))
+	snooze(k, 1.7, -1.4, 0.7)
+end
+function sleepers.village(k) -- корова
+	k.egg(0, 1.3, 0.2, 3.6, 2.3, 2.2, rgb(250, 248, 242))
+	k.egg(-0.9, 1.8, -0.5, 1.2, 1.1, 0.8, rgb(70, 58, 62))
+	k.egg(1.3, 1.9, -0.7, 1.7, 1.6, 1.5, rgb(250, 248, 242))
+	k.egg(1.3, 1.4, -1.4, 1.1, 0.8, 0.6, rgb(255, 176, 184))
+	k.both(function(s) k.egg(1.3 + s * 0.4, 2.1, -1.35, 0.42, 0.14, 0.14, rgb(40, 34, 50)) k.egg(1.3 + s * 0.6, 2.8, -0.6, 0.3, 0.6, 0.3, rgb(236, 214, 170)) end) -- корову ничем не разбудить
+end
+function sleepers.kitchen(k) -- зефирка
+	k.up(0, 1.2, 0, 2.2, 3, rgb(255, 238, 240))
+	k.egg(0, 2.3, 0, 3, 0.7, 3, rgb(255, 214, 226))
+	snooze(k, 1.5, -1.45, 0.5)
+	k.cheeks(0.9, 1.15, -1.4)
+end
+function sleepers.attic(k) -- мягкий мишка
+	local c = rgb(206, 152, 104)
+	k.egg(0, 1, 0, 2.8, 2.2, 2.2, c)
+	k.egg(0, 2.4, -0.3, 2, 1.8, 1.8, c)
+	k.both(function(s) k.egg(s * 0.8, 3.2, -0.2, 0.75, 0.75, 0.4, c) k.egg(s * 1.2, 0.5, -0.8, 0.9, 0.8, 1.3, c) end)
+	k.egg(0, 2.05, -1.1, 0.9, 0.7, 0.5, rgb(250, 226, 186))
+	snooze(k, 2.6, -1.1, 0.42)
+end
+
 -- Подпись сверху и затемнение на стыках
 local gui = Instance.new("ScreenGui")
 gui.Name = "TravelUi"
@@ -378,7 +432,7 @@ local pad = Instance.new("UIPadding")
 pad.PaddingLeft, pad.PaddingRight = UDim.new(0, 26), UDim.new(0, 26)
 pad.Parent = title
 
-type Rider = { model: Model, seat: CFrame, size: number, landed: number }
+type Rider = { model: Model, seat: CFrame, size: number, landed: number, face: FaceRig.Rig }
 local crew: { Rider } = {}
 local pieces: { Piece } = {}
 local vehicle: any = nil
@@ -388,6 +442,8 @@ local lamp: Part? = nil
 local road: { any } = {}
 local way = Instance.new("Folder")
 local toId, toName = "", ""
+local guide: any = nil -- легендарный питомец новой карты показывает дорогу
+local sleeper: any = nil
 local said = 0 -- какие звуки части уже сыграли
 
 -- from и to: карты, ids: персонажи старой карты.
@@ -407,6 +463,14 @@ function Travel.show(from: string, to: string, name: string, ids: { string })
 	back.CastShadow = false
 	back.Position = WAY + V(0, 0, 70)
 	wall = back
+	for _, pet in Pets.list do
+		if pet.map == to and pet.rarity == "legendary" then
+			guide = PetModel.new(pet.id, 1.15)
+			guide.model.Parent = way
+		end
+	end
+	sleeper = PetModel.make("Sleeper", sleepers[from] or sleepers.dock, 1.7)
+	sleeper.model.Parent = way
 	-- Свет, чтобы лица было видно в любое время суток.
 	local holder = newPart(made, Vector3.one, WHITE, M.SmoothPlastic)
 	holder.Transparency = 1
@@ -419,11 +483,12 @@ function Travel.show(from: string, to: string, name: string, ids: { string })
 	for i, id in ids do
 		local size = Riders.get(id).size
 		local model = Cutscene.actor(id, i, 3.7 * size, 3.7)
+		local face = FaceRig.new(model)
 		model.Parent = stage
 		local column, second = (i - 1) % 4, i > 4
 		-- Второй ряд стоит выше и сзади, между головами первого.
 		local seat = move((column - 1.5) * 3.3 + (if second then 0.8 else -0.8), vehicle.deck + (if second then 1.1 else 0), if second then 1.3 else -1.2)
-		table.insert(crew, { model = model, seat = seat, size = size, landed = 0 })
+		table.insert(crew, { model = model, seat = seat, size = size, landed = 0, face = face })
 	end
 	stage.Parent = workspace
 	gui.Enabled = true
@@ -457,6 +522,14 @@ function Travel.update(t: number)
 		origin = WAY
 		local k = (t - ROAD) / (ARRIVE - ROAD)
 		place = move(math.sin(t * 1.3) * 1.2 + (k - 0.5) * 4, 1.5 + math.sin(t * 2.6) * (if road[3] == "tunnel" then 0.08 else 0.6), 0) * turn(0, 0, math.sin(t * 1.9) * 0.03)
+		local hop = math.sin(math.clamp((t - BUMP + 0.42) / 0.84, 0, 1) * math.pi)
+		place = move(0, hop * 5.6, 0) * place * turn(0, 0, math.cos(math.clamp((t - BUMP + 0.42) / 0.84, 0, 1) * math.pi) * hop * 0.22)
+		PetModel.place(sleeper, move(WAY + V((BUMP - t) * 34, -1.6, -1)) * turn(0, 0, math.sin(t * 5) * 0.03), {})
+		PetModel.shut(sleeper, t < BUMP + 0.12) -- спит, а потом удивлённо смотрит вслед
+		if guide then -- обгоняет, оглядывается и зовёт за собой
+			local go = ramp(k, 0.04, 0.42)
+			PetModel.pose(guide, move(WAY + V(-26 + 35 * go + math.sin(t * 2) * 0.8, 7 + math.sin(t * 3.1) * 0.7 + (1 - go) * 3 + hop * 2, -4)) * turn(0, -math.pi / 2 + 0.25 + 0.75 * math.sin(math.clamp((k - 0.4) * 5, 0, math.pi)), 0), t, 2)
+		end
 		wall.Color = (road[1] :: Color3):Lerp(road[2], ramp(k, 0.3, 1))
 		for _, f in flies do
 			local x = (f.at.X - f.speed * (t - ROAD)) % 144 - 72
@@ -513,6 +586,7 @@ function Travel.update(t: number)
 			end
 		end
 		rider.model:PivotTo(cf)
+		FaceRig.update(rider.face, t, i, if t >= ROAD and t < ARRIVE and math.abs(t - BUMP) < 0.45 then 1 else 0) -- над помехой все кричат «ух!»
 	end
 
 	if t >= LEAVE - 0.1 then
@@ -523,6 +597,9 @@ function Travel.update(t: number)
 			SoundFx.stopScene()
 			SoundFx.cue(vehicle.ride, 0.3, 1, ARRIVE - ROAD + 0.4)
 		end)
+	end
+	if t >= BUMP - 0.4 then
+		say(2.5, function() SoundFx.cue("spring", 0.16, 0.8, 0.8) end)
 	end
 	if t >= ARRIVE then
 		say(3, function()
@@ -551,7 +628,7 @@ function Travel.hide()
 	if not vehicle then
 		return
 	end
-	vehicle, wall, lamp = nil, nil, nil
+	vehicle, wall, lamp, guide, sleeper = nil, nil, nil, nil, nil
 	gui.Enabled = false
 	stage.Parent = nil
 	stage:ClearAllChildren()

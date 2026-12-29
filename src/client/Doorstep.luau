@@ -8,6 +8,7 @@ local DoorModel = require(Shared:WaitForChild("DoorModel"))
 local Places = require(Shared:WaitForChild("Doorstep"))
 local Cutscene = require(script.Parent:WaitForChild("Cutscene"))
 local Dances = require(script.Parent:WaitForChild("Dances"))
+local FaceRig = require(script.Parent:WaitForChild("FaceRig"))
 
 local Doorstep = {}
 
@@ -31,7 +32,7 @@ local CONFETTI = {
 local folder = Instance.new("Folder")
 folder.Name = "Doorstep"
 
-type Scene = { key: string, door: any, doorAt: CFrame, actor: Model, animate: (t: number) -> any, at: Vector3, tall: number, pops: number }
+type Scene = { key: string, door: any, doorAt: CFrame, actor: Model, animate: (t: number) -> any, at: Vector3, tall: number, pops: number, face: FaceRig.Rig }
 local scene: Scene? = nil
 local mode, since = "wait", 0 -- wait: ждёт, happy: посылка летит и поймана
 local from = Vector3.zero
@@ -96,9 +97,10 @@ function Doorstep.show(parent: Instance, index: number)
 	local _, box = actor:GetBoundingBox()
 	-- Площадка чуть выше пола, поэтому и ноги, и порог выше.
 	local groups = Dances.get(route.id).groups
+	local face = FaceRig.new(actor)
 	scene = {
 		key = key, door = door, doorAt = move(spot.doorX, 0.05, spot.doorZ) * turn(0, spot.doorYaw, 0),
-		actor = actor, at = Vector3.new(spot.x, 0.3, spot.z), tall = box.Y, pops = 0,
+		actor = actor, at = Vector3.new(spot.x, 0.3, spot.z), tall = box.Y, pops = 0, face = face,
 		animate = Dances.rig(actor, { beat = 1, sounds = {}, colors = {}, groups = groups, dance = dance }, move(spot.x, 0.3, spot.z) * turn(0, spot.yaw, 0)),
 	}
 	local s = scene :: Scene
@@ -163,6 +165,7 @@ function Doorstep.update(dt: number, focus: Vector3, cheering: boolean)
 	seen += dt
 	if mode == "happy" or (focus - s.at).Magnitude < 75 then
 		s.animate(seen)
+		FaceRig.update(s.face, seen, 1, if mode == "happy" and since > FLY then math.abs(math.sin(since * 9)) else 0) -- моргает, а поймал: смеётся
 	end
 end
 
