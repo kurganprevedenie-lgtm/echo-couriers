@@ -179,15 +179,15 @@ Ui.retry:Connect(function()
 	end
 end)
 
--- Столкновение: машина дымится и до конца поездки едет медленно, после пятого взрывается.
+-- Столкновение: машина дымится и с каждым ударом едет медленнее, после пятого взрывается.
 local function crash()
-	body.damaged = true
 	crashedAt = crashedAt or clock
 	if clock < nextCrash then
 		return
 	end
 	nextCrash = clock + Config.CrashCooldown
 	crashes += 1
+	body.crashes = crashes
 	if crashes >= Config.MaxCrashes then
 		state = "boom"
 		player.Parent = nil

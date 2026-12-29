@@ -81,19 +81,25 @@ for _ = 1, 60 do
 end
 assert(bounced, "нет отскока")
 
--- Удар в лоб: робот повреждён, медленный и сам уже не разгоняется.
+-- С каждым ударом робот медленнее и сам уже не разгоняется.
 body = { x = 0, z = -86, yaw = 0, speed = Config.Speed }
 local crashed = false
 for _ = 1, 60 do
 	crashed = Driving.step(body, 0, false, dt) or crashed
 end
-assert(crashed and body.damaged, "после удара в стену робот должен быть повреждён")
-body = { x = 0, z = 90, yaw = math.pi / 2, speed = 0, damaged = true }
-for _ = 1, 600 do
-	body.x = 0
-	Driving.step(body, 0, false, dt)
+assert(crashed, "удар в стену должен засчитаться")
+assert(#Config.CrashSpeed == Config.MaxCrashes - 1, "нужна скорость для каждого удара до взрыва")
+local slower = 1
+for count, share in Config.CrashSpeed do
+	assert(share < slower, "с каждым ударом робот должен ехать медленнее")
+	slower = share
+	body = { x = 0, z = 90, yaw = math.pi / 2, speed = 0, crashes = count }
+	for _ = 1, 600 do
+		body.x = 0
+		Driving.step(body, 0, false, dt)
+	end
+	near(body.speed, Config.Speed * share)
 end
-near(body.speed, Config.Speed * Config.DamagedSpeed)
 
 -- Кружок с секундами: не в стене, не на старте и не на финише, а у стены и с небольшим крюком.
 for _, r in Level.routes do
@@ -258,6 +264,7 @@ for index, r in Level.routes do
 		local diff = (want - car.yaw + math.pi) % (2 * math.pi) - math.pi
 		if Driving.step(car, diff / (Config.TurnSpeed * dt), math.abs(diff) > 1 and car.speed > 8, dt) then
 			crashes += 1
+			car.crashes = hits + crashes
 		end
 		if not cellTaken and math.sqrt((r.cx - car.x) ^ 2 + (r.cz - car.z) ^ 2) < Config.CellRadius then
 			cellTaken = true
@@ -273,7 +280,7 @@ for index, r in Level.routes do
 			end
 			if Driving.hitEcho(car, ex, ez, eyaw) and not parked and clock >= echo.hitUntil then
 				hits += 1
-				car.damaged = true
+				car.crashes = hits + crashes
 				battery -= Config.HitCost
 				echo.hitUntil = clock + Config.HitCooldown
 			end
