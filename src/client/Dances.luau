@@ -319,6 +319,11 @@ function Dances.rig(model: Model, show: Show, stage: CFrame): (t: number) -> Pos
 	if left and right then
 		-- Плечи на одной высоте, чтобы руки и груз двигались вместе.
 		local y = math.max(left.at.Y + left.size.Y * 0.4, right.at.Y + right.size.Y * 0.4)
+		if math.abs(left.at.Y - right.at.Y) > 0.45 then
+			-- Одна рука в модели уже поднята: плечо там, где кончается опущенная.
+			local low = if left.at.Y < right.at.Y then left else right
+			y = low.at.Y + low.size.Y * 0.4
+		end
 		local z = math.max(left.at.Z + left.size.Z * 0.35, right.at.Z + right.size.Z * 0.35)
 		joint.armL = Vector3.new(left.at.X * 0.7, y, z)
 		joint.armR = Vector3.new(right.at.X * 0.7, y, z)
