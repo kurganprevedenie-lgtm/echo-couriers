@@ -58,7 +58,15 @@ end
 Silly.BUILD = BUILD
 
 -- Разлёт. big: взрыв, летит больше.
+local flying = 0 -- сколько разлётов сейчас в воздухе: в параде аварий много, телефону тяжело
 function Silly.crash(parent: Instance, position: Vector3, big: boolean)
+	if flying >= 4 then
+		return
+	end
+	flying += 1
+	task.delay(2, function()
+		flying -= 1
+	end)
 	local list = if big then { "hat", "hat", "nut", "nut", "nut", "nut", "star", "star", "star", "star" } else { "hat", "nut", "nut", "star", "star" }
 	for i, kind in list do
 		local a = (i + math.random() * 0.6) / #list * math.pi * 2
