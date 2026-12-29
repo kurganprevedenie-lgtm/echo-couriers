@@ -164,7 +164,7 @@ function Ui.update(view: View)
 	else
 		label.Text = `{view.name} · {view.routeIndex}/{view.routeCount}`
 		if view.state == "ready" then
-			label.Text ..= if touch then "\nКоснись: поехали" else "\nA/D: поворот · S: тормоз"
+			label.Text ..= if touch then "\nКоснись: поехали" else "\nW: газ · A/D: поворот · S: тормоз"
 		end
 	end
 end

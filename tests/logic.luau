@@ -41,7 +41,7 @@ for _, r in Level.routes do
 end
 -- Езда: разгон до предела, тормоз до нуля, отскок в лоб, скольжение вдоль стены.
 local dt = 1 / 60
-local body = { x = 0, z = 52, yaw = 0, speed = 0 }
+local body = { x = 0, z = 90, yaw = 0, speed = 0 }
 Driving.step(body, 0, false, dt)
 assert(body.speed > 0 and body.speed < Config.Speed, "разгон должен быть плавным")
 for _ = 1, 75 do
@@ -55,7 +55,16 @@ end
 near(body.speed, 0)
 assert(body.z < before and body.z > before - 12, "тормозной путь")
 
-body = { x = 0, z = -50, yaw = 0, speed = Config.Speed }
+-- Отпустили газ: робот плавно останавливается и стоит.
+body = { x = 0, z = 90, yaw = 0, speed = Config.Speed }
+Driving.step(body, 0, false, dt, true)
+assert(body.speed > 0 and body.speed < Config.Speed, "без газа робот должен замедляться плавно")
+for _ = 1, 120 do
+	Driving.step(body, 0, false, dt, true)
+end
+near(body.speed, 0)
+
+body = { x = 0, z = -86, yaw = 0, speed = Config.Speed }
 local bounced = false
 for _ = 1, 60 do
 	Driving.step(body, 0, false, dt)
@@ -64,32 +73,32 @@ for _ = 1, 60 do
 end
 assert(bounced, "нет отскока")
 
-body = { x = 57.5, z = 40, yaw = -0.3, speed = Config.Speed }
+body = { x = 97.5, z = 75, yaw = -0.3, speed = Config.Speed }
 for _ = 1, 60 do
 	Driving.step(body, 0, false, dt)
 	assert(body.speed > 0, "вскользь отскока быть не должно")
 end
-assert(body.z < 30, "робот должен скользить вдоль стены")
+assert(body.z < 65, "робот должен скользить вдоль стены")
 
 -- Робот не прилипает: без руля сам уходит от стены под любым углом удара и из угла карты.
 for degrees = -60, 60, 5 do
-	body = { x = 0, z = 20, yaw = math.rad(degrees) * 0.3, speed = Config.Speed }
+	body = { x = 0, z = 22, yaw = math.rad(degrees) * 0.3, speed = Config.Speed }
 	for _ = 1, 180 do
 		Driving.step(body, 0, false, dt)
 	end
-	assert(body.z < 5 or math.abs(body.x) > 7, `прилип к блоку, угол {degrees * 0.3}`)
+	assert(body.z < 8 or math.abs(body.x) > 10, `прилип к блоку, угол {degrees * 0.3}`)
 end
 for degrees = 0, 355, 5 do
-	body = { x = -57, z = -57, yaw = math.rad(degrees), speed = 0 }
+	body = { x = -97, z = -97, yaw = math.rad(degrees), speed = 0 }
 	for _ = 1, 180 do
 		Driving.step(body, 0, false, dt)
 	end
-	assert(math.sqrt((body.x + 57) ^ 2 + (body.z + 57) ^ 2) > 15, `застрял в углу карты, угол {degrees}`)
+	assert(math.sqrt((body.x + 97) ^ 2 + (body.z + 97) ^ 2) > 15, `застрял в углу карты, угол {degrees}`)
 end
 
 -- Случайная езда не заводит робота в стену даже при низком FPS.
 math.randomseed(7)
-body = { x = 0, z = 52, yaw = 0, speed = 0 }
+body = { x = 0, z = 90, yaw = 0, speed = 0 }
 for _ = 1, 20000 do
 	Driving.step(body, math.random(-1, 1), math.random() < 0.1, 0.1)
 	assert(not Level.blocked(body.x, body.z, Config.Radius), "робот внутри стены")
@@ -98,7 +107,7 @@ end
 for from = 0, 345, 15 do
 	for eyaw = 0, 345, 15 do
 		local a, e = math.rad(from), math.rad(eyaw)
-		local cx, cz = 0, 50 -- свободное место у нижней стены
+		local cx, cz = 0, 75 -- свободное место у нижней стены
 		body = { x = cx + math.sin(a) * 6.5, z = cz + math.cos(a) * 6.5, yaw = a, speed = Config.Speed }
 		if not Level.blocked(body.x, body.z, Config.Radius) then
 			local hit = false
@@ -114,16 +123,16 @@ for from = 0, 345, 15 do
 		end
 	end
 end
-assert(not Driving.hitEcho({ x = 0, z = 50, yaw = 0, speed = 10 }, 4.3, 50, 0), "удар без касания")
+assert(not Driving.hitEcho({ x = 0, z = 75, yaw = 0, speed = 10 }, 4.3, 75, 0), "удар без касания")
 
 -- Встречное эхо не тащит робота перед собой через всю карту.
 for _, offset in { -1.5, 0, 1.5 } do
-	body = { x = offset, z = 52, yaw = 0, speed = 0 }
-	local ez = 30
+	body = { x = offset, z = 77, yaw = 0, speed = 0 }
+	local ez = 55
 	for _ = 1, 60 do
 		ez += Config.Speed * Config.MaxStep
 		Driving.step(body, 0, false, Config.MaxStep)
-		Driving.hitEcho(body, 0, math.min(ez, 58), math.pi)
+		Driving.hitEcho(body, 0, math.min(ez, 83), math.pi)
 	end
 	assert(math.abs(body.x) > 3, `эхо не отбросило робота вбок, смещение {offset}`)
 end
@@ -169,14 +178,18 @@ local echoes, battery = {}, Config.Battery
 for index, r in Level.routes do
 	local path = findPath(r)
 	local car = { x = r.sx, z = r.sz, yaw = r.yaw, speed = 0 }
-	local rec, clock, hitUntil, hits = {}, 0, 0, 0
+	local rec, clock, hits, seenIndex = {}, 0, 0, 1
 	repeat
-		local target = path[1]
+		-- Если путь временно не виден, едем к прежней точке, а не назад к старту.
 		for i = #path, 1, -1 do
 			if clear(car.x, car.z, path[i].x, path[i].z) then
-				target = path[i]
+				seenIndex = i
 				break
 			end
+		end
+		local target = path[seenIndex]
+		if math.sqrt((target.x - car.x) ^ 2 + (target.z - car.z) ^ 2) < 3 then
+			seenIndex = math.min(seenIndex + 1, #path)
 		end
 		local want = math.atan2(car.x - target.x, car.z - target.z)
 		local diff = (want - car.yaw + math.pi) % (2 * math.pi) - math.pi
@@ -193,7 +206,7 @@ for index, r in Level.routes do
 				end
 			end
 		end
-		assert(clock < 20, r.name .. ": робот-водитель не доехал за 20 секунд")
+		assert(clock < 30, r.name .. ": робот-водитель не доехал за 30 секунд")
 	until math.sqrt((r.gx - car.x) ^ 2 + (r.gz - car.z) ^ 2) < Config.GoalRadius
 	battery -= clock
 	assert(battery > 0, r.name .. ": не хватило заряда")
