@@ -154,6 +154,19 @@ function Menu.show(bag: Frame, panel): (boolean, string)
 		cards[i] = card
 	end
 
+	-- Звёзды за карту прямо на её кнопке.
+	local function drawStars()
+		local maps = PetData.view and PetData.view.maps
+		for i, level in LEVELS do
+			local best = maps and maps[level.id]
+			if best then
+				cards[i].Text = `{level.name}  {string.rep("★", best.stars)}{string.rep("☆", 3 - best.stars)}`
+			end
+		end
+	end
+	drawStars()
+	local starsLink = PetData.changed:Connect(drawStars)
+
 	-- Экраны меню: main, rules и levels. Нижняя кнопка на двух последних возвращает назад.
 	local screen = "main"
 	local function open(name: string)
@@ -222,6 +235,7 @@ function Menu.show(bag: Frame, panel): (boolean, string)
 	end
 	Sounds.start()
 	keyboard:Disconnect()
+	starsLink:Disconnect()
 	started:Destroy()
 	gui:Destroy()
 	StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.PlayerList, showPlayers)

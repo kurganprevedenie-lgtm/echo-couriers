@@ -39,6 +39,10 @@ function Sounds.crash()
 	SoundFx.crash()
 end
 
+function Sounds.star(index: number)
+	SoundFx.star(index)
+end
+
 function Sounds.bump()
 	SoundFx.bump()
 end

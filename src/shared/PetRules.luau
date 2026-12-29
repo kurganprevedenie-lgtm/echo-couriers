@@ -2,6 +2,7 @@
 -- Без Roblox API: решает только сервер (Pets.server.luau), тест tests/pets.luau проверяет без Studio.
 local Pets = require("./Pets")
 local Shop = require("./Shop")
+local Stars = require("./Stars")
 
 export type Profile = {
 	version: number, coins: number, free: number, keys: number,
@@ -11,6 +12,7 @@ export type Profile = {
 	day: number, streak: number, today: number, -- today: сколько монет заработано за день
 	codes: { [string]: boolean }, bought: { [string]: boolean }, receipts: { string },
 	trips: number, -- сколько посылок доставлено за всё время
+	maps: { [string]: Stars.Best }, -- звёзды и рекорды
 }
 
 local PetRules = {
@@ -28,7 +30,7 @@ local PetRules = {
 
 function PetRules.new(): Profile
 	return { version = 1, coins = 200, free = 0, keys = 0, pets = {}, worn = {}, trails = {}, trail = "", pity = {}, opened = 0,
-		day = 0, streak = 0, today = 0, codes = {}, bought = {}, receipts = {}, trips = 0 }
+		day = 0, streak = 0, today = 0, codes = {}, bought = {}, receipts = {}, trips = 0, maps = {} }
 end
 
 -- Старое сохранение без новых полей не ломается.
@@ -41,6 +43,7 @@ function PetRules.repair(saved: any): Profile
 			end
 		end
 	end
+	fresh.maps = Stars.repair(fresh.maps)
 	return fresh
 end
 

@@ -222,6 +222,7 @@ function Ui.update(view: View)
 	Sounds.update(view)
 	VillageTerrainWidget.update(terrainLabel, view.state, view.surface)
 	gui.Enabled = view.state ~= "scene" and view.state ~= "travel" and view.state ~= "parade"
+	bag.Visible = not (view.state == "over" and view.battery > 0) -- место для звёзд и кнопки
 	retry.Visible = view.state == "drive"
 	updateBattery(view.battery)
 	-- Только самое нужное: длинный текст во время езды никто не читает.

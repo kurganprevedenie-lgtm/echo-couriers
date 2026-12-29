@@ -37,6 +37,7 @@ local UiHint = require(script.Parent:WaitForChild("UiHint"))
 local Silly = require(script.Parent:WaitForChild("Silly"))
 local Tricks = require(Shared:WaitForChild("Tricks"))
 local UiTricks = require(script.Parent:WaitForChild("UiTricks"))
+local UiStars = require(script.Parent:WaitForChild("UiStars"))
 local Parade = require(Shared:WaitForChild("Parade"))
 local UiParade = require(script.Parent:WaitForChild("UiParade"))
 local UiInvite = require(script.Parent:WaitForChild("UiInvite"))
@@ -122,6 +123,8 @@ local effects: Items.Effects = {}
 local lesson = Lesson.new(not Ui.wantsRace and Ui.level == "dock" and Lesson.newcomer(PetData.view))
 UiInvite.onOpen = UiPets.show
 local crashTimes: { number } = {} -- когда врезался в этой поездке, для парада
+local legTime, legCrashes = 0, 0 -- секунды и аварии с прошлой доставки, вместе с повторами
+local overTime = 0 -- сколько уже виден итог смены
 local shiftTricks = 0 -- трюков за смену
 local paradeTrips: { Parade.Trip } = {}
 local paradePlan: Parade.Plan? = nil
@@ -187,6 +190,8 @@ local function restartShift()
 	routeIndex, battery = 1, Config.Battery
 	finished, raced = false, false
 	shiftTricks = 0
+	legTime, legCrashes = 0, 0
+	UiStars.clear()
 	canContinue = false
 	startRoute()
 end
@@ -248,7 +253,7 @@ UserInputService.InputBegan:Connect(function(input, processed)
 		if input.UserInputType == Enum.UserInputType.Touch or gas() then
 			state = "drive"
 		end
-	elseif state == "over" and not Race.active and input.UserInputType == Enum.UserInputType.Touch then
+	elseif state == "over" and overTime > 1.5 and not Race.active and input.UserInputType == Enum.UserInputType.Touch then
 		restartShift()
 	end
 
@@ -292,6 +297,7 @@ local function crash()
 	nextCrash = clock + Config.CrashCooldown
 	crashes += 1
 	table.insert(crashTimes, clock)
+	legCrashes += 1
 	body.crashes = crashes
 	Tricks.crash(tricks)
 	Silly.crash(world, Vector3.new(body.x, 1.5, body.z), crashes >= Config.MaxCrashes)
@@ -330,6 +336,7 @@ end
 
 local function drive(dt: number)
 	clock += dt
+	legTime += dt
 	if not Lesson.freeTime(lesson, routeIndex, Race.active) then
 		battery -= dt
 	end
@@ -408,7 +415,8 @@ local function drive(dt: number)
 		Race.delivered(routeIndex)
 		Lesson.delivered(lesson)
 		shiftTricks += tricks.count
-		PetData.trip(Level.id, routeIndex, tricks.points) -- монеты за доставку считает сервер
+		PetData.trip(Level.id, routeIndex, { tricks = tricks.points, time = if Race.active then nil else legTime, crashes = legCrashes }) -- монеты и звёзды считает сервер
+		legTime, legCrashes = 0, 0
 	end
 end
 
@@ -673,6 +681,8 @@ RunService.RenderStepped:Connect(function(dt)
 	Continue.update(state == "over" and canContinue)
 	local _, nextName = Level.next()
 	UiNext.update(canGoNext(), nextName)
+	overTime = if state == "over" then overTime + dt else 0
+	UiStars.update(canGoNext())
 	player.Color = if clock < hitUntil then Theme.HitColor else Theme.Robot.Color
 
 	local route = Level.routes[routeIndex]

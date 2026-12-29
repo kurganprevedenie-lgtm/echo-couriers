@@ -69,6 +69,11 @@ function Level.select(id: string)
 	Level.firstRider = map.firstRider
 end
 
+-- Маршруты любой карты, не переключая текущую: нужны серверу.
+function Level.routesOf(id: string): { Route }
+	return maps[id].routes
+end
+
 -- Кто за рулём в этой поездке: тот, кому доставили посылку в прошлой.
 -- Первым едет последний персонаж прошлой карты, на «Доке 7» обычный курьер (nil).
 function Level.rider(route: number): string?

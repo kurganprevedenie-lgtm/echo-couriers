@@ -12,6 +12,7 @@ local Level = require(Shared:WaitForChild("Level"))
 local PetRules = require(Shared:WaitForChild("PetRules"))
 local Pets = require(Shared:WaitForChild("Pets"))
 local Shop = require(Shared:WaitForChild("Shop"))
+local Stars = require(Shared:WaitForChild("Stars"))
 local Purchases = require(script.Parent:WaitForChild("Purchases"))
 
 -- Промокоды: сколько бесплатных спинов дают. Каждый игрок вводит код один раз. Добавляй новые для роликов и обновлений.
@@ -23,7 +24,7 @@ local SAVE_EVERY = 60
 
 type Session = {
 	profile: PetRules.Profile, saves: boolean, paid: boolean, passes: { [string]: boolean },
-	freeAt: number, tripAt: number, routes: { [number]: boolean }, map: string, calls: number, callsAt: number, busy: boolean, closed: boolean,
+	freeAt: number, tripAt: number, routes: { [number]: boolean }, map: string, time: number, crashes: number, honest: boolean, calls: number, callsAt: number, busy: boolean, closed: boolean,
 }
 local sessions: { [Player]: Session } = {}
 
@@ -105,7 +106,7 @@ local function view(session: Session)
 	return {
 		coins = p.coins, free = p.free, keys = p.keys, pets = p.pets, worn = p.worn, trails = p.trails, trail = p.trail,
 		pity = p.pity, bought = p.bought, streak = p.streak, today = p.today, paid = session.paid, passes = session.passes,
-		trips = p.trips, opened = p.opened, slots = slots(session), saves = session.saves or STUDIO, nextFree = math.max(session.freeAt - os.clock(), 0),
+		trips = p.trips, maps = p.maps, opened = p.opened, slots = slots(session), saves = session.saves or STUDIO, nextFree = math.max(session.freeAt - os.clock(), 0),
 	}
 end
 
@@ -116,7 +117,8 @@ local function announce(player: Player, session: Session, extra: any?)
 	end
 	local stats = player:FindFirstChild("leaderstats")
 	if stats then
-		(stats :: any)["Питомцы"].Value = count
+		(stats :: any)["Питомцы"].Value = count;
+		(stats :: any)["Звёзды"].Value = Stars.total(session.profile.maps)
 	end
 	-- Надетых питомцев и след видят все игроки.
 	player:SetAttribute("Pets", table.concat(session.profile.worn, ","))
@@ -145,6 +147,9 @@ local function join(player: Player)
 	local pets = Instance.new("IntValue")
 	pets.Name = "Питомцы"
 	pets.Parent = stats
+	local stars = Instance.new("IntValue")
+	stars.Name = "Звёзды"
+	stars.Parent = stats
 	stats.Parent = player
 
 	local profile = nil
@@ -179,7 +184,7 @@ local function join(player: Player)
 	end
 	local session: Session = {
 		profile = profile or PetRules.new(), saves = profile ~= nil, paid = paid, passes = passes,
-		freeAt = os.clock() + PetRules.FREE_TIME, tripAt = 0, routes = {}, map = "", calls = 0, callsAt = 0, busy = false, closed = false,
+		freeAt = os.clock() + PetRules.FREE_TIME, tripAt = 0, routes = {}, map = "", time = 0, crashes = 0, honest = false, calls = 0, callsAt = 0, busy = false, closed = false,
 	}
 	sessions[player] = session
 	local gift = PetRules.daily(session.profile, today(), vip(session))
@@ -238,32 +243,46 @@ function actions.trail(player, session, id)
 end
 
 -- Доставка. Езду считает игра игрока, поэтому сервер следит за временем между доставками, порядком и дневным пределом.
-function actions.trip(player, session, map, route, tricks)
+-- report: { tricks, time, crashes }, рассказ игры игрока. Монеты за трюки ограничены, время и аварии проверяет Stars.honest.
+function actions.trip(player, session, map, route, report)
 	local now = os.clock()
 	if type(map) ~= "string" or type(route) ~= "number" or not table.find(Level.ids, map) or route % 1 ~= 0 or route < 1 or route > 8 then
 		return nil
 	elseif now - session.tripAt < PetRules.TRIP_TIME then
 		return nil
 	end
+	local wall = if route > 1 then now - session.tripAt else nil
 	session.tripAt = now
 	if route == 1 or map ~= session.map then
 		session.routes, session.map = {}, map
+		session.time, session.crashes, session.honest = 0, 0, route == 1
 	end
 	if session.routes[route] then
 		return nil
 	end
 	session.routes[route] = true
 	session.profile.trips += 1
-	local base = PetRules.COINS_TRIP + PetRules.trickCoins(route, tricks)
+	if Stars.honest(map, route, report, wall) then
+		session.time += report.time
+		session.crashes += report.crashes
+	else
+		session.honest = false -- смена без звёзд, монеты за доставку остаются
+	end
+	local base = PetRules.COINS_TRIP + PetRules.trickCoins(route, if type(report) == "table" then report.tricks else nil)
+	local shift = nil
 	if route == 8 then
 		local all = true
 		for i = 1, 8 do
 			all = all and session.routes[i] == true
 		end
 		base += if all then PetRules.COINS_SHIFT else 0
+		if all and session.honest then
+			shift = Stars.finish(session.profile.maps, map, session.time, session.crashes)
+			session.profile.coins += shift.coins -- за новую звезду, один раз и сверх дневного предела
+		end
 	end
 	local got = PetRules.earn(session.profile, base, vip(session))
-	announce(player, session, { coins = got })
+	announce(player, session, { coins = got, shift = shift })
 	return got
 end
 

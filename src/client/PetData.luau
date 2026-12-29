@@ -46,8 +46,8 @@ task.spawn(function()
 end)
 
 -- Доставка: сервер сам решает, сколько монет дать.
-function PetData.trip(map: string, route: number, tricks: number)
-	task.spawn(PetData.ask, "trip", map, route, tricks)
+function PetData.trip(map: string, route: number, report: { tricks: number, time: number?, crashes: number? })
+	task.spawn(PetData.ask, "trip", map, route, report)
 end
 
 -- Можно ли показать товар: номер есть или мы в Studio, и сундуки за Robux разрешены в стране игрока.

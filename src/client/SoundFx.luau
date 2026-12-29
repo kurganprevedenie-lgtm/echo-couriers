@@ -179,6 +179,11 @@ function SoundFx.tripStart(size: number)
 	end
 end
 
+-- Звезда за смену: каждая следующая выше.
+function SoundFx.star(index: number)
+	play(IDS.bell, 0.25, 0.8 + index * 0.25, 0.9)
+end
+
 function SoundFx.tick(left: number)
 	play(IDS.bell, 0.3, 0.6 + (5 - left) * 0.06, 0.25)
 end
