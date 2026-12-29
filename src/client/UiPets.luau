@@ -719,6 +719,20 @@ local function refreshPets()
 	trailRow.CanvasSize = UDim2.fromOffset(0, math.ceil(x / 7) * 36)
 end
 
+-- Примерка: одна поездка на вещи, которой ещё нет. Видит только сам игрок, сервер о ней не знает.
+local me = Players.LocalPlayer
+function UiPets.try(what: { skin: string?, pet: string?, trail: string? })
+	me:SetAttribute("TrySkin", what.skin)
+	me:SetAttribute("TryPets", what.pet)
+	me:SetAttribute("TryTrail", what.trail)
+	UiPets.hide()
+end
+function UiPets.endTry()
+	for _, name in { "TrySkin", "TryPets", "TryTrail" } do
+		me:SetAttribute(name, nil)
+	end
+end
+
 -- Вкладка «Машины» -------------------------------------------------------------------------
 local function carWindow(parent: Instance, id: string, dark: boolean?): (ViewportFrame, SkinModel.Car)
 	local v = new("ViewportFrame", parent, {
@@ -767,7 +781,9 @@ local skinButton = button(skinSide, 37, 332, 220, 54, "", 18, MINT, function()
 		PetSounds.play("coins", 0.5)
 	end
 end)
-text(skinSide, 8, 396, 278, 30, "Машина меняет только вид", 14, GREY)
+local skinTry = button(skinSide, 37, 392, 220, 36, "Примерить: 1 поездка", 15, BLUE, function()
+	UiPets.try({ skin = chosenSkin })
+end)
 
 local function refreshSkins()
 	local view = PetData.view
@@ -834,6 +850,7 @@ local function refreshSkins()
 		skinButton.Text = if not can then "Скоро" elseif item.id == 0 then `Тест ({item.price} R$)` else `{PetData.prices[item.key] or item.price} Robux`
 	end
 	enable(skinButton, can, if worn then ORANGE else MINT)
+	skinTry.Visible = not owned
 end
 
 -- Вкладка «Сезон»: тридцать ступеней, сверху бесплатные награды, снизу золотые ------------------
@@ -941,6 +958,127 @@ local goods: { [string]: Good } = {}
 local emptyShop = text(shopPanel, 164, 150, 600, 60, "Магазин скоро откроется", 24, CREAM, Enum.Font.GothamBlack)
 local ICON = { season1 = "🎿", vip = "👑", second = "🐾", starter = "🎒", thanks1 = "💗", thanks2 = "💖", thanks3 = "💝" }
 
+-- Витрина: товар крупно, на машине игрока, крутится пальцем или мышью. Цена и состав видны до покупки.
+local showcase = frame(page, 130, 66, 700, 462, INK, 18)
+showcase.Visible, showcase.ZIndex = false, 40
+edge(showcase, CREAM, 3)
+local showBox = new("Frame", showcase, { Position = UDim2.fromOffset(16, 16), Size = UDim2.fromOffset(400, 430), BackgroundColor3 = NIGHT, BorderSizePixel = 0 })
+round(showBox, 14)
+local showName = text(showcase, 430, 24, 256, 60, "", 23, CREAM, Enum.Font.GothamBlack)
+local showAbout = text(showcase, 430, 90, 256, 130, "", 16, rgb(214, 222, 240))
+local shownItem: Shop.Item? = nil
+type Exhibit = { car: SkinModel.Car?, pets: { PetModel.Body } }
+local exhibit: Exhibit = { car = nil, pets = {} }
+local showTurn, dragFrom, dragTurn = 0, nil :: number?, 0
+local showBuy = button(showcase, 442, 244, 232, 56, "", 18, MINT, function()
+	if shownItem then
+		PetData.buy(shownItem)
+	end
+end)
+local showTry = button(showcase, 442, 314, 232, 48, "Примерить: 1 поездка", 16, BLUE, function()
+	local item = shownItem
+	if item then
+		showcase.Visible = false
+		UiPets.try({ skin = if item.skins then item.skins[1] else nil, pet = if item.pets then item.pets[1] else nil, trail = if item.trails then item.trails[1] else nil })
+	end
+end)
+button(showcase, 442, 376, 232, 48, "Назад", 16, SLATE, function()
+	showcase.Visible, shownItem = false, nil
+end).TextColor3 = CREAM
+
+local function refreshShowcase()
+	local item, view = shownItem, PetData.view
+	if not item or not view then
+		return
+	end
+	local owned, have, all = PetData.owned(item), Shop.has(item, view)
+	showName.Text = item.name
+	showAbout.Text = item.about
+		.. (if item.week then "\nНабор этой недели. Потом он вернётся" else "")
+		.. (if have > 0 and not owned then `\nУ тебя уже есть {have} из {all}` else "")
+	showBuy.Text = if owned then "Уже твоё" elseif item.id == 0 then `Тест ({item.price} R$)` else `{PetData.prices[item.key] or item.price} Robux`
+	enable(showBuy, not owned and PetData.offered(item), MINT)
+	showTry.Visible = not owned
+end
+
+function UiPets.showcase(item: Shop.Item)
+	local view = PetData.view
+	if not view then
+		return
+	end
+	shownItem = item
+	showBox:ClearAllChildren()
+	round(showBox, 14)
+	exhibit = { car = nil, pets = {} }
+	local v = new("ViewportFrame", showBox, { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Ambient = rgb(190, 190, 205), LightColor = rgb(255, 250, 240), LightDirection = Vector3.new(0.5, -1, 1) })
+	-- Чего нет в товаре, берём своё: видно, как всё смотрится вместе.
+	local skin = if item.skins then item.skins[1] elseif SkinModel.has(view.skin) then view.skin elseif item.pets then nil else "duck"
+	if skin then
+		exhibit.car = SkinModel.new(skin)
+		exhibit.car.body.model.Parent = v
+	end
+	for i, id in item.pets or (if item.skins or item.trails then { view.worn[1] } else {}) do
+		if PetModel.has(id) and i <= 5 then
+			local body = PetModel.new(id, 1.15)
+			body.model.Parent = v
+			table.insert(exhibit.pets, body)
+		end
+	end
+	-- След в окошке рисуем полосками: настоящий там не работает.
+	local trail = if item.trails then item.trails[1] elseif Shop.trails[view.trail] and exhibit.car then view.trail else nil
+	if trail then
+		local colors = Shop.trails[trail]
+		for i = 0, 11 do
+			local k = i / 11 * (#colors - 1)
+			local a, b = colors[math.floor(k) + 1], colors[math.min(math.floor(k) + 2, #colors)]
+			local p = new("Part", v, { Name = "Stripe", Anchored = true, Size = Vector3.new(3.2 * (1 - i / 16), 0.08, 0.72), Material = Enum.Material.Neon, Transparency = i / 14 })
+			p.Color = rgb(a[1], a[2], a[3]):Lerp(rgb(b[1], b[2], b[3]), k % 1)
+			p:SetAttribute("Back", 4 + i * 0.7)
+		end
+	end
+	v.CurrentCamera = new("Camera", v, { FieldOfView = 40, CFrame = CFrame.lookAt(Vector3.new(0, 10, -17), Vector3.new(0, 1.4, 0)) })
+	showTurn = -0.7
+	showcase.Visible = true
+	refreshShowcase()
+end
+
+local function drawExhibit(dt: number)
+	if not dragFrom then
+		showTurn += dt * 0.5
+	end
+	local spin = CFrame.Angles(0, showTurn, 0)
+	local now = os.clock()
+	local alone = exhibit.car == nil
+	if exhibit.car then
+		SkinModel.pose(exhibit.car, spin, now, 0.5)
+	end
+	for i, pet in exhibit.pets do
+		local spot = if alone then CFrame.Angles(0, (i - 1) * 2 * math.pi / #exhibit.pets, 0) * CFrame.new(0, 0, if #exhibit.pets > 1 then -4 else 0) else CFrame.new(5, 0, 1)
+		PetModel.pose(pet, spin * spot, now + i, 0.4)
+	end
+	local v = showBox:FindFirstChildWhichIsA("ViewportFrame")
+	for _, p in if v then v:GetChildren() else {} do
+		if p.Name == "Stripe" then
+			p.CFrame = spin * CFrame.new(0, 0.3, p:GetAttribute("Back"))
+		end
+	end
+end
+showBox.InputBegan:Connect(function(input)
+	if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+		dragFrom, dragTurn = input.Position.X, showTurn
+	end
+end)
+UserInputService.InputChanged:Connect(function(input)
+	if dragFrom and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) then
+		showTurn = dragTurn + (input.Position.X - dragFrom) * 0.012
+	end
+end)
+UserInputService.InputEnded:Connect(function(input)
+	if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+		dragFrom = nil
+	end
+end)
+
 local function makeGood(item: Shop.Item): Good
 	local color = if item.pets or item.skins then COLORS.shop elseif item.kind == "pass" then GOLD elseif item.keys then ORANGE else BLUE
 	local f = frame(shelf, 0, 0, 288, 122, NIGHT:Lerp(color, 0.14), 14)
@@ -952,6 +1090,10 @@ local function makeGood(item: Shop.Item): Good
 		window(icon, item.pets[1])
 	elseif item.skins then
 		carWindow(icon, item.skins[1])
+		if item.trails then
+			local bar = frame(icon, 12, 84, 60, 12, Color3.new(1, 1, 1), 6)
+			new("UIGradient", bar, { Color = colorsOf(item.trails[1]) })
+		end
 	elseif item.keys then
 		text(icon, 0, 4, 84, 70, "🔑", 46)
 		text(icon, 0, 70, 84, 30, `×{item.keys}`, 24, CREAM, Enum.Font.GothamBlack)
@@ -970,6 +1112,16 @@ local function makeGood(item: Shop.Item): Good
 			PetData.buy(item)
 		end
 	end)
+	-- Вещи можно рассмотреть: нажал на картинку, открылась витрина.
+	if item.skins or item.pets or item.trails then
+		local look = new("TextButton", icon, { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Text = "", ZIndex = 5 })
+		look.Activated:Connect(function()
+			if not busy then
+				UiPets.showcase(item)
+			end
+		end)
+		text(icon, 54, 78, 28, 26, "🔍", 17).ZIndex = 4
+	end
 	return { frame = f, price = price }
 end
 
@@ -986,7 +1138,15 @@ local oddsButton = button(shopPanel, 640, 408, 272, 42, "Шансы сундук
 
 local function refreshShop()
 	local n = 0
+	refreshShowcase()
+	local order = table.clone(Shop.items) -- набор недели первым
 	for _, item in Shop.items do
+		if item.week then
+			table.remove(order, table.find(order, item) :: number)
+			table.insert(order, 1, item)
+		end
+	end
+	for _, item in order do
 		local shown = PetData.offered(item)
 		local good = goods[item.key]
 		if shown and not good then
@@ -1296,6 +1456,11 @@ RunService.RenderStepped:Connect(function(dt)
 	flash.BackgroundTransparency = 1 - PetRoom.flash * 0.85
 	if tab == "pets" and sideView and not busy then
 		PetModel.pose(sideView.body, CFrame.Angles(0, os.clock() * 0.7, 0), os.clock(), 1)
+	end
+	if tab ~= "shop" then
+		showcase.Visible, shownItem = false, nil
+	elseif showcase.Visible then
+		drawExhibit(dt)
 	end
 	if tab == "skins" and skinCar and not busy then
 		SkinModel.pose(skinCar, CFrame.Angles(0, os.clock() * 0.7, 0), os.clock(), 0.4)

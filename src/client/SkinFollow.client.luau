@@ -14,7 +14,7 @@ local FX = {
 	spark = { "rbxasset://textures/particles/sparkles_main.dds", Color3.fromRGB(255, 240, 150), Color3.fromRGB(130, 255, 210), 0.9, 4, 10 },
 }
 
-type Crew = { root: BasePart, owner: Player, car: SkinModel.Car?, raised: { [Weld]: CFrame }, fx: { Instance }, link: RBXScriptConnection, last: Vector3, run: number }
+type Crew = { root: BasePart, owner: Player, car: SkinModel.Car?, raised: { [Weld]: CFrame }, fx: { Instance }, links: { RBXScriptConnection }, last: Vector3, run: number }
 local crews: { [BasePart]: Crew } = {}
 
 local function strip(crew: Crew)
@@ -34,7 +34,8 @@ end
 
 local function dress(crew: Crew)
 	strip(crew)
-	local id = crew.owner:GetAttribute("Skin") or ""
+	-- TrySkin: примерка, её видит только сам игрок
+	local id = crew.owner:GetAttribute("TrySkin") or crew.owner:GetAttribute("Skin") or ""
 	local seat = 0
 	if SkinModel.has(id) then
 		local car = SkinModel.new(id)
@@ -89,16 +90,21 @@ local function add(root: Instance)
 	local crew
 	crew = {
 		root = root, owner = owner, car = nil, raised = {}, fx = {}, last = root.Position, run = 0,
-		link = owner:GetAttributeChangedSignal("Skin"):Connect(function() dress(crew) end),
+		links = {},
 	} :: Crew
 	crews[root] = crew
+	for i, name in { "Skin", "TrySkin" } do
+		crew.links[i] = owner:GetAttributeChangedSignal(name):Connect(function() dress(crew) end)
+	end
 	dress(crew)
 end
 local function remove(root: Instance)
 	local crew = crews[root :: BasePart]
 	if crew then
 		crews[root :: BasePart] = nil
-		crew.link:Disconnect()
+		for _, link in crew.links do
+			link:Disconnect()
+		end
 		strip(crew)
 	end
 end

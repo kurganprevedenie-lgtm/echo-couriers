@@ -468,6 +468,7 @@ end
 
 -- Следующая поездка или конец смены. Законченная поездка становится эхом.
 local function nextTrip()
+	UiPets.endTry() -- примерка была на одну поездку
 	if routeIndex == #Level.routes then
 		finished = true
 		if Race.active or raced then
@@ -588,6 +589,7 @@ startRoute()
 
 -- Гонка: у всех новая смена и общий старт. После неё можно ехать дальше одному.
 Race.onStart = function()
+	UiPets.endTry()
 	UiInvite.hide()
 	UiParade.hide()
 	Cutscene.hide()

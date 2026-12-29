@@ -53,13 +53,17 @@ end
 -- Можно ли показать товар: номер есть или мы в Studio, и сундуки за Robux разрешены в стране игрока.
 function PetData.offered(item: Shop.Item): boolean
 	local view = PetData.view
-	return view ~= nil and view.saves and (item.id ~= 0 or RunService:IsStudio()) and (view.paid or not item.random)
+	return view ~= nil and view.saves and Shop.onSale(item, workspace:GetServerTimeNow()) and (item.id ~= 0 or RunService:IsStudio()) and (view.paid or not item.random)
 end
 
 function PetData.owned(item: Shop.Item): boolean
 	local view = PetData.view
 	if not view then
 		return false
+	end
+	-- Все вещи из товара уже есть: второй раз не продаём.
+	if Shop.complete(item, view) then
+		return true
 	end
 	return if item.kind == "pass" then view.passes[item.key] == true else item.once == true and view.bought[item.key] == true
 end

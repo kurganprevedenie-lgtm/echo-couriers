@@ -1,7 +1,8 @@
 -- Товары за Robux. Номера берутся в Creator Dashboard. 0: товара ещё нет, в Studio покупка бесплатная для проверки, в игре карточка скрыта.
 -- kind: product можно купить много раз, pass один раз и навсегда. price: цена, которую советуем поставить в Dashboard.
+-- week: набор недели, наборы сменяют друг друга по кругу и возвращаются.
 -- random: даёт спины. Там, где закон запрещает платные сундуки, такие товары скрыты и не выдаются.
-export type Item = { key: string, id: number, kind: string, price: number, name: string, about: string, random: boolean?, keys: number?, pets: { string }?, trails: { string }?, skins: { string }?, season: number?, once: boolean? }
+export type Item = { key: string, id: number, kind: string, price: number, name: string, about: string, random: boolean?, keys: number?, pets: { string }?, trails: { string }?, skins: { string }?, season: number?, week: number?, once: boolean? }
 
 local Shop = {}
 
@@ -26,6 +27,10 @@ Shop.items = {
 	{ key = "alltrails", id = 0, kind = "product", price = 249, name = "Все следы", about = "Неон, огонь, лёд и радуга", trails = { "neon", "fire", "ice", "rainbow" }, once = true },
 	-- Золотая дорожка: все награды видны заранее, случайных нет. season: номер из Season.luau
 	{ key = "season1", id = 0, kind = "product", price = 399, name = "Золотая дорожка", about = "3 машины, 2 следа и 2 знака за поездки", season = 1, once = true },
+	-- Наборы недели: машина и след вместе дешевле, чем по отдельности
+	{ key = "w_fire", id = 0, kind = "product", price = 189, name = "Огненный набор", about = "Ракета и огненный след", skins = { "rocket" }, trails = { "fire" }, week = 0, once = true },
+	{ key = "w_sea", id = 0, kind = "product", price = 189, name = "Морской набор", about = "Акула и ледяной след", skins = { "shark" }, trails = { "ice" }, week = 1, once = true },
+	{ key = "w_space", id = 0, kind = "product", price = 209, name = "Космический набор", about = "Тарелка и неоновый след", skins = { "ufo" }, trails = { "neon" }, week = 2, once = true },
 	-- Машины: только вид, ехать быстрее не помогают
 	{ key = "s_bed", id = 0, kind = "product", price = 99, name = "Кровать", about = "Машина: сонная кровать", skins = { "bed" }, once = true },
 	{ key = "s_rocket", id = 0, kind = "product", price = 149, name = "Ракета", about = "Машина с огнём из сопла", skins = { "rocket" }, once = true },
@@ -59,6 +64,30 @@ Shop.trails = {
 
 Shop.trailName = { stars = "Звёздный", neon = "Неоновый", fire = "Огненный", ice = "Ледяной", rainbow = "Радужный", love = "Сердечный", snow = "Снежный", candy = "Карамельный", aurora = "Сияние",
 	c_dock = "Космический", c_moscow = "Столичный", c_garden = "Цветочный", c_abyss = "Глубинный", c_village = "Деревенский" }
+
+Shop.WEEKS = 3 -- столько наборов недели
+-- Продаётся ли товар на этой неделе. now: время сервера в секундах.
+function Shop.onSale(item: Item, now: number): boolean
+	return item.week == nil or now // 604800 % Shop.WEEKS == item.week
+end
+
+-- Что из товара у игрока уже есть: сколько вещей и сколько всего.
+function Shop.has(item: Item, view: any): (number, number)
+	local have, all = 0, 0
+	for field, list in { pets = item.pets or {}, trails = item.trails or {}, skins = item.skins or {} } do
+		for _, id in list do
+			all += 1
+			have += if view[field][id] then 1 else 0
+		end
+	end
+	return have, all
+end
+
+-- Покупать нечего: всё из товара у игрока уже есть. Ключи и дорожка сезона так не считаются.
+function Shop.complete(item: Item, view: any): boolean
+	local have, all = Shop.has(item, view)
+	return item.once == true and not item.keys and not item.season and all > 0 and have == all
+end
 
 Shop.byKey = {} :: { [string]: Item }
 for _, item in Shop.items do

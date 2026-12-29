@@ -19,7 +19,7 @@ local function dress(crew: Crew)
 		pet.body.model:Destroy()
 	end
 	table.clear(crew.pets)
-	for i, id in string.split(crew.owner:GetAttribute("Pets") or "", ",") do
+	for i, id in string.split(crew.owner:GetAttribute("TryPets") or crew.owner:GetAttribute("Pets") or "", ",") do
 		if SPOTS[i] and PetModel.has(id) then
 			local body = PetModel.new(id, SIZE)
 			for _, piece in body.pieces do
@@ -36,7 +36,7 @@ local function paint(crew: Crew)
 		piece:Destroy()
 	end
 	table.clear(crew.pieces)
-	local colors = Shop.trails[crew.owner:GetAttribute("Trail") or ""]
+	local colors = Shop.trails[crew.owner:GetAttribute("TryTrail") or crew.owner:GetAttribute("Trail") or ""]
 	if not colors then
 		return
 	end
@@ -91,6 +91,8 @@ local function add(root: Instance)
 	crews[root] = crew
 	crew.links = {
 		owner:GetAttributeChangedSignal("Pets"):Connect(function() dress(crew) end),
+		owner:GetAttributeChangedSignal("TryPets"):Connect(function() dress(crew) end), -- примерка, видна только себе
+		owner:GetAttributeChangedSignal("TryTrail"):Connect(function() paint(crew) end),
 		owner:GetAttributeChangedSignal("Trail"):Connect(function() paint(crew) end),
 	}
 	dress(crew)

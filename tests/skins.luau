@@ -9,7 +9,7 @@ local free, sold = 0, {}
 for _, item in Shop.items do
 	for _, id in item.skins or {} do
 		assert(Skins.byId[id] and not item.random and item.once, item.key)
-		sold[id] = true
+		sold[id] = sold[id] or item.week == nil
 	end
 end
 for _, skin in Skins.list do
@@ -36,4 +36,24 @@ Rules.grant(p, Shop.byKey.s_dragon, "чек")
 assert(p.skins.dragon and p.skin == "dragon")
 local old = Rules.repair({ coins = 1, skins = "?" })
 assert(next(old.skins) == nil and old.skin == "")
+-- Наборы недели: каждую неделю ровно один, и он правда дешевле, чем вещи по отдельности.
+local function alone(field, id)
+	for _, item in Shop.items do
+		if not item.week and item[field] and #item[field] == 1 and item[field][1] == id then return item.price end
+	end
+	error("нет отдельной цены: " .. id)
+end
+for week = 0, 9 do
+	local on = {}
+	for _, item in Shop.items do
+		if item.week and Shop.onSale(item, week * 604800 + 5) then table.insert(on, item) end
+	end
+	assert(#on == 1, "набор недели должен быть один")
+	assert(on[1].price < alone("skins", on[1].skins[1]) + alone("trails", on[1].trails[1]), "ложная скидка")
+end
+local have, all = Shop.has(Shop.byKey.w_fire, { pets = {}, trails = {}, skins = { rocket = true } })
+assert(have == 1 and all == 2)
+local rich = { pets = {}, trails = { stars = true, fire = true }, skins = { rocket = true } }
+assert(Shop.complete(Shop.byKey.w_fire, rich) and Shop.complete(Shop.byKey.s_rocket, rich) and not Shop.complete(Shop.byKey.s_ufo, rich))
+assert(not Shop.complete(Shop.byKey.starter, rich), "след уже есть, но ключи игрок ещё не получал")
 print("OK: 16 машин")
