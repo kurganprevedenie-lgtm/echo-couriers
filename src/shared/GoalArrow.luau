@@ -15,15 +15,15 @@ function GoalArrow.new(look: Look): Part
 		return p
 	end
 
-	local shaft = bar("GoalArrow", Vector3.new(0.8, 0.3, 3))
+	local shaft = bar("GoalArrow", Vector3.new(1.1, 0.3, 4.2))
 	shaft.Anchored = true
 	for _, side in { -1, 1 } do
-		local wing = bar("Wing", Vector3.new(0.8, 0.3, 2.4))
+		local wing = bar("Wing", Vector3.new(1.1, 0.3, 3.4))
 		wing.Massless = true
 		local weld = Instance.new("Weld")
 		weld.Part0 = shaft
 		weld.Part1 = wing
-		weld.C0 = CFrame.new(side * 0.75, 0, -0.9) * CFrame.Angles(0, side * math.rad(45), 0)
+		weld.C0 = CFrame.new(side * 1.05, 0, -1.2) * CFrame.Angles(0, side * math.rad(45), 0)
 		weld.Parent = wing
 		wing.Parent = shaft
 	end

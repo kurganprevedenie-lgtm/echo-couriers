@@ -206,8 +206,9 @@ end
 
 local function updateArrow()
 	local route = Level.routes[routeIndex]
-	local from = Vector3.new(body.x, 4, body.z)
-	local to = Vector3.new(route.gx, 4, route.gz)
+	-- Выше стен (6 studs), чтобы стрелка не пряталась внутри ящиков.
+	local from = Vector3.new(body.x, 7.5, body.z)
+	local to = Vector3.new(route.gx, 7.5, route.gz)
 	local distance = (to - from).Magnitude
 	-- Возле самой цели стрелка не нужна.
 	local visible = state ~= "over" and distance > 10
