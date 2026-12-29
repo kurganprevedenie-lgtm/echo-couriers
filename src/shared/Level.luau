@@ -1,6 +1,7 @@
 -- Карты: стены и маршруты. x и z в studs, центр карты 0, 0.
--- «Док 7» здесь, стены «Садового квартала» в Garden.luau. Карту выбирают в меню до начала смены.
+-- «Док 7» здесь, стены «Садового квартала» в Garden.luau, «Москва» целиком в Moscow.luau.
 local Garden = require("./Garden")
+local Moscow = require("./Moscow")
 
 export type Wall = { x: number, z: number, w: number, d: number }
 -- id: имя модели в папке Characters, after: фраза в сцене после доставки
@@ -50,10 +51,19 @@ end
 
 local maps = {
 	dock = { name = "Док 7", badge = "ДОК 7", walls = walls, routes = routes },
+	moscow = { name = "Москва", badge = "МОСКВА", walls = Moscow.walls, routes = Moscow.routes },
 	garden = { name = "Садовый квартал", badge = "САД", walls = Garden.walls, routes = reroute(Garden.spots) },
 }
 
-local Level = { id = "dock", badge = maps.dock.badge, ids = { "dock", "garden" }, size = 204, walls = walls, routes = routes }
+local Level = { id = "dock", badge = maps.dock.badge, ids = { "dock", "moscow", "garden" }, size = 204, walls = walls, routes = routes }
+
+-- Все персонажи со всех карт: по этому списку Cutscene проверяет имена моделей.
+Level.couriers = {} :: { [string]: boolean }
+for _, map in maps do
+	for _, route in map.routes do
+		Level.couriers[route.id] = true
+	end
+end
 
 -- Меняет карту. Мир после этого перестраивает Main.client.luau.
 function Level.select(id: string)

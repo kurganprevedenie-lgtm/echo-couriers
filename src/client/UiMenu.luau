@@ -8,6 +8,7 @@ local Menu = {}
 -- Карты в меню «Уровни», id из Level.luau. ready = false: кнопка серая.
 local LEVELS = {
 	{ id = "dock", name = "Док 7", ready = true },
+	{ id = "moscow", name = "Москва", ready = true },
 	{ id = "garden", name = "Садовый квартал", ready = true },
 }
 

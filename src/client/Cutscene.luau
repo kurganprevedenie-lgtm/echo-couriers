@@ -19,12 +19,8 @@ local Cutscene = {}
 local STAGE = Vector3.new(0, 0, 600) -- далеко от карты
 local HEIGHT, WIDTH = 6, 7 -- под этот размер подгоняем любую модель
 
-local known = {}
-for _, route in Level.routes do
-	known[route.id] = true
-end
 for _, file in Characters:GetChildren() do
-	if not known[file.Name] then
+	if not Level.couriers[file.Name] then
 		warn(`Персонаж {file.Name}: такого имени нет, список в Characters/README.md`)
 	end
 end
