@@ -1,67 +1,70 @@
 -- Модель робота-курьера. Файл графики (klarik9107).
--- Нос смотрит в сторону -Z, центр корпуса на высоте 1.5 studs над полом.
--- Возвращает корпус: двигайте его через CFrame, остальные детали едут вместе с ним.
+-- Сетки и текстуры лежат в RobotMesh.model.json, они загружены в Roblox.
+-- Нос смотрит в сторону -Z, низ колёс на 1.5 studs ниже центра.
+-- Возвращает невидимую основу: двигайте её через CFrame и красьте через Color,
+-- остальные детали едут вместе с ней, корпус повторяет её цвет.
 export type Look = { Color: Color3, Material: Enum.Material }
 
-local DARK = Color3.fromRGB(38, 44, 60)
-local PARCEL = Color3.fromRGB(214, 170, 112)
-local TAPE = Color3.fromRGB(245, 235, 215)
-local PLASTIC = Enum.Material.SmoothPlastic
+local meshes = script.Parent:WaitForChild("RobotMesh")
+
+local WHEEL = Color3.fromRGB(38, 44, 60)
+-- При загрузке в Roblox модель развернулась задом наперёд.
+local TURN = CFrame.Angles(0, math.pi, 0)
 
 local RobotModel = {}
 
 -- transparency > 0 означает эхо: оно одноцветное, чтобы не путать его с роботом игрока.
 function RobotModel.new(look: Look, eyeLook: Look, transparency: number): Part
 	local isEcho = transparency > 0
-	local dark = if isEcho then look.Color:Lerp(DARK, 0.6) else DARK
 
-	local body = Instance.new("Part")
-	body.Name = "Robot"
-	body.Anchored = true
-	body.CanCollide = false
-	body.Size = Vector3.new(3, 1.4, 4)
-	body.Color = look.Color
-	body.Material = look.Material
-	body.Transparency = transparency
+	local root = Instance.new("Part")
+	root.Name = "Robot"
+	root.Anchored = true
+	root.CanCollide = false
+	root.Size = Vector3.new(4, 3, 4)
+	root.Color = look.Color
+	root.Transparency = 1
+	root.CastShadow = false
 
-	local function detail(name: string, size: Vector3, offset: Vector3, color: Color3, material: Enum.Material): Part
-		local p = Instance.new("Part")
-		p.Name = name
-		p.CanCollide = false
-		p.Massless = true
-		p.Size = size
-		p.Color = color
-		p.Material = material
+	for _, mesh in meshes:GetChildren() do
+		local p = mesh:Clone()
+		local offset = p.Position
 		p.Transparency = transparency
-		local weld = Instance.new("Weld")
-		weld.Part0 = body
-		weld.Part1 = p
-		weld.C0 = CFrame.new(offset)
-		weld.Parent = p
-		p.Parent = body
-		return p
-	end
-
-	for _, side in { -1, 1 } do
-		for _, axle in { -1.25, 1.25 } do
-			local wheel = detail("Wheel", Vector3.new(0.7, 1.3, 1.3), Vector3.new(side * 1.75, -0.85, axle), dark, PLASTIC)
-			wheel.Shape = Enum.PartType.Cylinder
+		if p.Name == "Eye_Neon" then
+			p.Color = eyeLook.Color
+			p.Material = eyeLook.Material
+		elseif p.Name == "Body_Tint" then
+			p.Color = look.Color
+			p.Material = look.Material
+			root:GetPropertyChangedSignal("Color"):Connect(function()
+				p.Color = root.Color
+			end)
+		elseif isEcho then
+			p:ClearAllChildren() -- без текстур: эхо похоже на голограмму
+			p.Color = if p.Name == "Parcel" then look.Color else look.Color:Lerp(WHEEL, 0.6)
+			p.Material = Enum.Material.SmoothPlastic
 		end
+		local weld = Instance.new("Weld")
+		weld.Part0 = root
+		weld.Part1 = p
+		weld.C0 = TURN * CFrame.new(offset)
+		weld.Parent = p
+		p.Parent = root
 	end
 
-	-- Голова с широким светящимся визором: сверху видно, куда робот едет.
-	detail("Head", Vector3.new(2.2, 0.9, 1.1), Vector3.new(0, 1.1, -1.1), dark, PLASTIC)
-	detail("Eye", Vector3.new(1.9, 0.75, 0.5), Vector3.new(0, 1.25, -1.6), eyeLook.Color, eyeLook.Material)
+	-- Фонарь над роботом игрока: издалека он должен быть заметнее эха.
+	if not isEcho then
+		local lamp = Instance.new("Attachment")
+		lamp.Position = Vector3.new(0, 7, 2)
+		local light = Instance.new("PointLight")
+		light.Color = Color3.fromRGB(255, 225, 190)
+		light.Brightness = 2
+		light.Range = 18
+		light.Parent = lamp
+		lamp.Parent = root
+	end
 
-	detail("Antenna", Vector3.new(0.15, 1.3, 0.15), Vector3.new(0.8, 2.1, -1), dark, PLASTIC)
-	local tip = detail("AntennaTip", Vector3.new(0.5, 0.5, 0.5), Vector3.new(0.8, 2.9, -1), eyeLook.Color, eyeLook.Material)
-	tip.Shape = Enum.PartType.Ball
-
-	local parcel = Vector3.new(0, 1.3, 0.8)
-	detail("Parcel", Vector3.new(1.7, 1.2, 1.5), parcel, if isEcho then look.Color else PARCEL, PLASTIC)
-	detail("Tape", Vector3.new(0.4, 1.24, 1.54), parcel, if isEcho then dark else TAPE, PLASTIC)
-
-	return body
+	return root
 end
 
 return RobotModel
