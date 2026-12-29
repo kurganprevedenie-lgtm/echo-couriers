@@ -1,7 +1,7 @@
 -- Своё выступление у каждого персонажа в сцене: выход, танец, звуки по смыслу и цвета салюта.
 -- Двигаем детали по именам из Characters/README.md: Head, Arm_L, Arm_R и груз в руках.
 -- Персонажа с другими именами деталей танцует целиком, поэтому новая модель не сломается.
--- На «Садовом квартале» выступления другие: GardenDances.luau, у персонажей «Москвы» и «Abyss 8»: MoscowDances.luau, AbyssDances.luau.
+-- У персонажей остальных карт: GardenDances.luau, MoscowDances.luau, AbyssDances.luau.
 local Level = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("Level"))
 
 local Dances = {}
@@ -18,6 +18,8 @@ export type Pose = {
 	lid: CFrame?,
 	peek: CFrame?,
 	cable: CFrame?,
+	wingL: CFrame?,
+	wingR: CFrame?,
 	extra: CFrame?, -- голубь, руль, спутник: крутится вокруг своей середины
 	shake: number?, -- насколько трясётся камера
 }
@@ -259,6 +261,8 @@ local GROUPS = {
 	Pigeon = "extra", Wheel = "extra", Satellite = "extra",
 	-- «Abyss 8»
 	Pearl = "extra",
+	-- «Садовый квартал»
+	Wing_L = "wingL", Wing_R = "wingR",
 }
 
 local kit = {
@@ -290,7 +294,7 @@ function Dances.rig(model: Model, show: Show, stage: CFrame): (t: number) -> Pos
 		if d:IsA("BasePart") then
 			local rest = base:ToObjectSpace(d.CFrame)
 			table.insert(parts, { part = d, rest = rest, group = (show.groups and show.groups[d.Name]) or GROUPS[d.Name] })
-			if GROUPS[d.Name] == "extra" then
+			if parts[#parts].group == "extra" then
 				extraAt = rest.Position
 			end
 			-- Голова или рука может быть из многих деталей: берём общую коробку.
@@ -320,6 +324,12 @@ function Dances.rig(model: Model, show: Show, stage: CFrame): (t: number) -> Pos
 		joint.armR = Vector3.new(right.at.X * 0.7, y, z)
 		joint.prop = Vector3.new(0, y, z)
 	end
+	-- Крылья машут от спины.
+	for name, wing in { wingL = byName.Wing_L or false, wingR = byName.Wing_R or false } :: { [string]: any } do
+		if wing then
+			joint[name] = Vector3.new(0, wing.at.Y, wing.at.Z)
+		end
+	end
 	if lid then
 		joint.lid = lid.at + Vector3.new(0, -lid.size.Y * 0.4, lid.size.Z * 0.45)
 	end
@@ -344,6 +354,8 @@ function Dances.rig(model: Model, show: Show, stage: CFrame): (t: number) -> Pos
 			lid = prop * around("lid", pose.lid),
 			peek = prop * around("peek", pose.peek),
 			cable = around("cable", pose.cable),
+			wingL = around("wingL", pose.wingL),
+			wingR = around("wingR", pose.wingR),
 			extra = prop * around("extra", pose.extra),
 		}
 		for _, p in parts do

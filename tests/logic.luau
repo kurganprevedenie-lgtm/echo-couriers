@@ -3,6 +3,7 @@ local Recording = require("../src/shared/Recording")
 local Level = require("../src/shared/Level")
 local Config = require("../src/shared/Config")
 local Driving = require("../src/shared/Driving")
+local Riders = require("../src/shared/Riders")
 
 local function near(a, b)
 	assert(math.abs(a - b) < 1e-6, `{a} ~= {b}`)
@@ -26,6 +27,7 @@ local function routesOk()
 	for _, r in Level.routes do
 		assert(r.id and not ids[r.id], r.name .. ": id повторяется или его нет")
 		assert(r.after and r.after ~= "", r.name .. ": нет фразы для сцены")
+		assert(Riders.has(r.id), r.name .. ": нет в Riders.luau, как он ездит")
 		ids[r.id] = true
 	end
 
@@ -250,7 +252,7 @@ local function shiftOk()
 	for index, r in Level.routes do
 		local path, stops = planPath(r)
 		local cellTaken = false
-		local car = { x = r.sx, z = r.sz, yaw = r.yaw, speed = 0 }
+		local car = { x = r.sx, z = r.sz, yaw = r.yaw, speed = 0, ride = Riders.get(Level.rider(index)) }
 		local rec, clock, hits, seenIndex = {}, 0, 0, 1
 		local crashes = 0
 		repeat
@@ -308,6 +310,21 @@ local function shiftOk()
 		print(string.format("  %d. %s: %.1f с, ударов об эхо: %d, о стены: %d, кружок: %s, заряд %.0f", index, r.name, clock, hits, crashes, if cellTaken then "да" else "нет", battery))
 	end
 end
+
+-- Круглые стены: робот не проезжает насквозь и не прилипает, под каким бы углом ни ударился.
+Level.select("garden")
+for degrees = 0, 355, 5 do
+	body = { x = -83, z = 14, yaw = math.rad(degrees), speed = Config.Speed }
+	local travelled = 0
+	for _ = 1, 360 do
+		local px, pz = body.x, body.z
+		Driving.step(body, 0, false, dt)
+		travelled += math.sqrt((body.x - px) ^ 2 + (body.z - pz) ^ 2)
+		assert(not Level.blocked(body.x, body.z, Config.Radius - 0.05), "робот внутри круглой стены")
+	end
+	assert(travelled > 60, `прилип к круглой стене, угол {degrees}`)
+end
+Level.select("dock")
 
 -- Езду проверили на «Доке 7», а маршруты, кружки и целую смену проверяем на каждой карте.
 for _, id in Level.ids do

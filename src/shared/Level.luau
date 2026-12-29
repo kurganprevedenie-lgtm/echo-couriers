@@ -1,9 +1,12 @@
 -- Карты: стены и маршруты. x и z в studs, центр карты 0, 0.
--- «Док 7» здесь, стены «Садового квартала» в Garden.luau, «Москва» целиком в Moscow.luau, «Abyss 8» в Abyss.luau.
+-- «Док 7» здесь, круглый «Садовый квартал» в Garden.luau, «Москва» целиком в Moscow.luau, «Abyss 8» в Abyss.luau.
 local Abyss = require("./Abyss")
 local Garden = require("./Garden")
 local Moscow = require("./Moscow")
 
+-- Круглая стена. Дуга вокруг x, z: r радиус, t половина толщины, from и to углы в градусах (0 вправо, 90 вниз по карте).
+-- r = 0: просто круг радиусом t.
+export type Curve = { x: number, z: number, r: number, t: number, from: number?, to: number? }
 export type Wall = { x: number, z: number, w: number, d: number }
 -- id: имя модели в папке Characters, after: фраза в сцене после доставки
 export type Route = { id: string, name: string, line: string, after: string, sx: number, sz: number, yaw: number, gx: number, gz: number, cx: number, cz: number }
@@ -38,26 +41,14 @@ local routes: { Route } = {
 	{ id = "nol", name = "Стажёр Ноль", line = "Первый рабочий день. Груз: собственная инструкция.", after = "Инструкцию доставил! Надо было сначала прочитать.", sx = 88, sz = 86, yaw = math.pi / 2, gx = -45, gz = -66, cx = 95, cz = -40 },
 }
 
--- Те же курьеры на другой карте: свои старт, точка доставки и кружок.
-local function reroute(spots: { [string]: { number } }): { Route }
-	local list = {}
-	for i, route in routes do
-		local copy = table.clone(route)
-		local p = spots[route.id]
-		copy.sx, copy.sz, copy.yaw, copy.gx, copy.gz, copy.cx, copy.cz = p[1], p[2], p[3], p[4], p[5], p[6], p[7]
-		list[i] = copy
-	end
-	return list
-end
-
 local maps = {
 	dock = { name = "Док 7", badge = "ДОК 7", walls = walls, routes = routes },
-	moscow = { name = "Москва", badge = "МОСКВА", walls = Moscow.walls, routes = Moscow.routes },
-	garden = { name = "Садовый квартал", badge = "САД", walls = Garden.walls, routes = reroute(Garden.spots) },
-	abyss = { name = "Abyss 8", badge = "ABYSS 8", walls = Abyss.walls, routes = Abyss.routes },
+	moscow = { name = "Москва", badge = "МОСКВА", walls = Moscow.walls, routes = Moscow.routes, firstRider = Moscow.firstRider },
+	garden = { name = "Садовый квартал", badge = "САД", walls = {}, routes = Garden.routes, curves = Garden.curves, rim = Garden.rim, firstRider = "sputnik" },
+	abyss = { name = "Abyss 8", badge = "ABYSS 8", walls = Abyss.walls, routes = Abyss.routes, firstRider = "krot" },
 }
 
-local Level = { id = "dock", badge = maps.dock.badge, ids = { "dock", "moscow", "garden", "abyss" }, size = 204, walls = walls, routes = routes }
+local Level = { id = "dock", badge = maps.dock.badge, ids = { "dock", "moscow", "garden", "abyss" }, size = 204, walls = walls, routes = routes, curves = {} :: { Curve }, rim = nil :: number?, firstRider = nil :: string? }
 
 -- Все персонажи со всех карт: по этому списку Cutscene проверяет имена моделей.
 Level.couriers = {} :: { [string]: boolean }
@@ -72,6 +63,15 @@ function Level.select(id: string)
 	local map = maps[id]
 	assert(map, "нет такой карты: " .. id)
 	Level.id, Level.badge, Level.walls, Level.routes = id, map.badge, map.walls, map.routes
+	Level.curves, Level.rim = map.curves or {}, map.rim
+	Level.firstRider = map.firstRider
+end
+
+-- Кто за рулём в этой поездке: тот, кому доставили посылку в прошлой.
+-- Первым едет последний персонаж прошлой карты, на «Доке 7» обычный курьер (nil).
+function Level.rider(route: number): string?
+	local previous = Level.routes[route - 1]
+	return if previous then previous.id else Level.firstRider
 end
 
 -- Карта после текущей. После последней снова первая.
@@ -80,7 +80,40 @@ function Level.next(): (string, string)
 	return id, maps[id].name
 end
 
+-- Ближайшая круглая стена: расстояние до неё и направление от стены к точке.
+function Level.nearCurve(x: number, z: number): (number, number, number)
+	local best, nx, nz = math.huge, 0, 0
+	if Level.rim then -- край круглой карты, мы внутри него
+		local d = math.max(math.sqrt(x * x + z * z), 1e-6)
+		best, nx, nz = Level.rim - d, -x / d, -z / d
+	end
+	for _, c in Level.curves do
+		local px, pz = x - c.x, z - c.z
+		local d = math.max(math.sqrt(px * px + pz * pz), 1e-6)
+		if math.abs(d - c.r) - c.t < best then -- иначе эта стена точно дальше
+			local qx, qz = px / d * c.r, pz / d * c.r -- ближайшая точка на середине дуги
+			if c.from and c.to then
+				local span = c.to - c.from
+				local a = (math.deg(math.atan2(pz, px)) - c.from) % 360
+				if a > span then -- мимо дуги: ближе всего один из её концов
+					local tip = math.rad(if a - span < 360 - a then c.to else c.from)
+					qx, qz = math.cos(tip) * c.r, math.sin(tip) * c.r
+				end
+			end
+			local ox, oz = px - qx, pz - qz
+			local gap = math.max(math.sqrt(ox * ox + oz * oz), 1e-6)
+			if gap - c.t < best then
+				best, nx, nz = gap - c.t, ox / gap, oz / gap
+			end
+		end
+	end
+	return best, nx, nz
+end
+
 function Level.blocked(x: number, z: number, radius: number): boolean
+	if (Level.rim or Level.curves[1]) and (Level.nearCurve(x, z)) < radius then
+		return true
+	end
 	for _, wall in Level.walls do
 		local dx = math.max(math.abs(x - wall.x) - wall.w / 2, 0)
 		local dz = math.max(math.abs(z - wall.z) - wall.d / 2, 0)
