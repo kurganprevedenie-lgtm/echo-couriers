@@ -1,7 +1,8 @@
 -- Скины машин: список и как получить. Только внешний вид: скорость, размер для ударов и руль у всех одинаковые.
+-- season: награда сезонного пути (Season.luau).
 -- coins: купить за монеты. stars: открыть за звёзды смен (их не тратят). Остальные за Robux в Shop.luau, без случайности.
 -- Без Roblox API, тест tests/skins.luau. Модели в SkinModel.luau.
-export type Skin = { id: string, name: string, coins: number?, stars: number? }
+export type Skin = { id: string, name: string, coins: number?, stars: number?, season: boolean? }
 
 local Skins = {}
 
@@ -18,6 +19,10 @@ Skins.list = {
 	{ id = "shark", name = "Акула" },
 	{ id = "ufo", name = "Тарелка" },
 	{ id = "dragon", name = "Дракон" },
+	{ id = "snowman", name = "Снеговик", season = true },
+	{ id = "sled", name = "Сани", season = true },
+	{ id = "ginger", name = "Пряник", season = true },
+	{ id = "icedragon", name = "Ледяной дракон", season = true },
 } :: { Skin }
 
 Skins.byId = {} :: { [string]: Skin }
@@ -43,7 +48,7 @@ function Skins.press(p: Owner, id: string, stars: number): string?
 			end
 			p.coins -= skin.coins
 		else
-			return "Есть в магазине"
+			return if skin.season then "Награда сезона" else "Есть в магазине"
 		end
 		p.skins[id] = true
 		p.skin = id

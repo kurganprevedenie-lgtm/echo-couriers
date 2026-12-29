@@ -234,8 +234,7 @@ builds.ufo = { seat = 2.4, fx = { { kind = "spark", at = V(0, 0.7, 0) } }, make 
 	end)
 end }
 
-builds.dragon = { seat = 3, fx = { { kind = "fire", at = V(0, 3.9, -6) } }, make = function(k)
-	local c, belly, horn = rgb(70, 190, 105), rgb(255, 225, 130), rgb(255, 170, 60)
+local function dragon(k, c: Color3, belly: Color3, horn: Color3)
 	k.egg(0, 1.9, 0.4, 3.9, 3, 6.4, c)
 	k.egg(0, 1.5, 0, 3.4, 2.5, 5.6, belly)
 	k.both(function(s)
@@ -266,6 +265,83 @@ builds.dragon = { seat = 3, fx = { { kind = "fire", at = V(0, 3.9, -6) } }, make
 	for i, z in { 1.9, 2.8 } do
 		k.egg(0, 3.4 - i * 0.2, z, 0.4, 1.1, 0.9, horn)
 	end
+end
+builds.dragon = { seat = 3, fx = { { kind = "fire", at = V(0, 3.9, -6) } }, make = function(k)
+	dragon(k, rgb(70, 190, 105), rgb(255, 225, 130), rgb(255, 170, 60))
+end }
+builds.icedragon = { seat = 3, fx = { { kind = "ice", at = V(0, 3.9, -6) } }, make = function(k)
+	dragon(k, rgb(120, 200, 255), rgb(235, 250, 255), rgb(130, 110, 255))
+	for i, at in { V(-1, 3.2, 1.6), V(1.1, 3.1, 2.2), V(0.9, 3.2, -0.6) } do -- кристаллы на спине
+		k.box(at.X, at.Y, at.Z, 0.5, 1.3, 0.5, rgb(200, 245, 255), turn(0.3 * i, 0.7, 0.35), M.Neon)
+	end
+end }
+
+-- Сезон «Снежная почта»
+builds.sled = { seat = 1.9, make = function(k)
+	local red, wood = rgb(225, 55, 65), rgb(175, 110, 65)
+	k.both(function(s)
+		k.box(s * 1.7, 0.25, 0.3, 0.35, 0.3, 6.2, GOLD, nil, M.Metal)
+		k.egg(s * 1.7, 0.75, -3.1, 0.4, 1.5, 1, GOLD, turn(0.5, 0, 0), M.Metal)
+		for _, z in { -1.6, 1.8 } do k.box(s * 1.7, 0.75, z, 0.3, 0.9, 0.4, GOLD, nil, M.Metal) end
+		k.box(s * 2, 2, 0.6, 0.4, 1.4, 5, red)
+		k.egg(s * 2, 2.7, 2.6, 0.5, 1.6, 1.8, red)
+		k.egg(s * 2.24, 2, 0.6, 0.12, 0.7, 3.4, GOLD)
+	end)
+	k.box(0, 1.35, 0.2, 4, 0.4, 5.8, wood)
+	k.egg(0, 1.9, -2.7, 4, 1.7, 1.4, red)
+	k.box(0, 2.4, 3, 4, 2.4, 0.5, red)
+	k.egg(0, 3.6, 3, 4.2, 0.7, 0.8, WHITE)
+	for i, g in { { -1, 2.2, rgb(90, 200, 120) }, { 0.9, 2.1, rgb(110, 170, 255) } } do -- подарки
+		k.box(g[1], 2.2, g[2], 1.4, 1.3, 1.2, g[3])
+		k.box(g[1], 2.22, g[2], 0.3, 1.34, 1.24, WHITE)
+		k.egg(g[1], 3, g[2], 0.8, 0.4, 0.4, GOLD, turn(0, i, 0))
+	end
+end }
+
+builds.snowman = { seat = 2.8, make = function(k)
+	local snow, blue = rgb(245, 250, 255), rgb(200, 225, 250)
+	k.egg(0, 1.9, 0.6, 4.6, 3.3, 5.6, snow)
+	k.egg(0, 1.1, 0.6, 4.2, 1.9, 5.2, blue)
+	k.g("head")
+	k.egg(0, 3.6, -2.8, 2.8, 2.7, 2.7, snow)
+	k.eyes(0.6, 4, -3.8, 0.55)
+	k.egg(0, 3.55, -4.7, 0.5, 0.5, 1.8, rgb(255, 140, 50))
+	for i = -2, 2 do k.egg(i * 0.32, 3 + math.abs(i) * 0.1, -4, 0.2, 0.2, 0.2, INK) end
+	k.up(0, 4.9, -2.8, 0.25, 2.7, INK)
+	k.up(0, 5.6, -2.8, 1.3, 1.8, INK)
+	k.up(0, 5.2, -2.8, 0.35, 1.9, RED)
+	k.g("body")
+	k.egg(0, 2.6, -1.7, 3, 0.8, 2.4, RED, turn(0.4, 0, 0)) -- шарф
+	k.box(1.2, 2.2, -2.7, 0.7, 1.8, 0.3, RED, turn(0.2, 0, 0.2))
+	k.both(function(s)
+		k.g(if s < 0 then "wingL" else "wingR")
+		k.tube(s * 2.8, 2.6, 0, 2, 0.22, 0.22, rgb(120, 80, 55), turn(0, 0, s * 0.5))
+		k.egg(s * 3.6, 3.1, 0, 0.8, 0.8, 0.8, rgb(90, 200, 120))
+		k.g("body")
+	end)
+	k.both(function(s) k.box(s * 1.5, 0.2, 0.4, 0.5, 0.25, 6.4, rgb(255, 170, 60)) end) -- лыжи
+end }
+
+builds.ginger = { seat = 2.2, make = function(k)
+	local dough, icing = rgb(190, 115, 60), WHITE
+	k.box(0, 1.4, 0.3, 4.3, 1.4, 6.2, dough)
+	k.egg(0, 1.4, -2.8, 4.3, 1.4, 2.2, dough)
+	k.both(function(s)
+		for i = 0, 6 do k.egg(s * 2.15, 2.1, -2.4 + i * 0.95, 0.4, 0.5, 0.85, icing) end
+		k.egg(s * 0.9, 1.9, -3.7, 0.55, 0.55, 0.35, rgb(90, 230, 120))
+		k.box(s * 2.18, 1.3, 1, 0.1, 0.8, 1, rgb(255, 235, 140), nil, M.Neon)
+	end)
+	k.egg(0, 1.35, -3.9, 1.5, 0.3, 0.3, RED)
+	k.box(0, 3, 2.7, 3.6, 2.2, 1.5, dough) -- домик сзади
+	k.box(-1, 4.5, 2.7, 2.7, 0.4, 2, icing, turn(0, 0, 0.65))
+	k.box(1, 4.5, 2.7, 2.7, 0.4, 2, icing, turn(0, 0, -0.65))
+	k.tube(1.1, 5, 2.9, 1, 0.5, 0.5, RED, turn(0, 0, pi / 2))
+	for i = 0, 3 do k.egg(-1.2 + i * 0.8, 2.15, -1.6 + i % 2 * 0.5, 0.45, 0.35, 0.45, ({ RED, rgb(110, 205, 255), GOLD, rgb(140, 225, 90) })[i + 1]) end
+	for _, x in { -2.1, 2.1 } do for _, z in { -1.9, 2 } do -- колёса-леденцы
+		k.tube(x, 0.8, z, 0.6, 1.6, 1.6, WHITE)
+		k.tube(x, 0.8, z, 0.66, 1.1, 1.1, RED)
+		k.tube(x, 0.8, z, 0.72, 0.55, 0.55, WHITE)
+	end end
 end }
 
 function SkinModel.has(id: string): boolean

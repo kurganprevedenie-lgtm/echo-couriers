@@ -3,6 +3,7 @@
 local Pets = require("./Pets")
 local Shop = require("./Shop")
 local Quests = require("./Quests")
+local Season = require("./Season")
 local Skins = require("./Skins")
 local Stars = require("./Stars")
 
@@ -17,6 +18,8 @@ export type Profile = {
 	maps: { [string]: Stars.Best }, -- звёзды и рекорды
 	quests: Quests.Progress, -- задания дня
 	skins: { [string]: boolean }, skin: string, -- машины
+	signs: { [string]: boolean }, -- знаки у имени из сезонов
+	season: Season.Progress,
 }
 
 local PetRules = {
@@ -34,7 +37,7 @@ local PetRules = {
 
 function PetRules.new(): Profile
 	return { version = 1, coins = 200, free = 0, keys = 0, pets = {}, worn = {}, trails = {}, trail = "", pity = {}, opened = 0,
-		day = 0, streak = 0, today = 0, codes = {}, bought = {}, receipts = {}, trips = 0, maps = {}, quests = Quests.new(), skins = {}, skin = "" }
+		day = 0, streak = 0, today = 0, codes = {}, bought = {}, receipts = {}, trips = 0, maps = {}, quests = Quests.new(), skins = {}, skin = "", signs = {}, season = Season.new() }
 end
 
 -- Старое сохранение без новых полей не ломается.
@@ -49,6 +52,7 @@ function PetRules.repair(saved: any): Profile
 	end
 	fresh.maps = Stars.repair(fresh.maps)
 	fresh.quests = Quests.repair(fresh.quests)
+	fresh.season = Season.repair(fresh.season)
 	return fresh
 end
 
@@ -198,6 +202,14 @@ function PetRules.wear(p: Profile, id: string, slots: number): boolean
 	return true
 end
 
+-- Опыт сезонного пути. Возвращает только что выданные ступени.
+function PetRules.season(p: Profile, xp: number): { { step: number, gold: boolean } }
+	p.season.xp += xp
+	return Season.collect(p, function(spins)
+		PetRules.addFree(p, spins)
+	end)
+end
+
 -- Машина: надеть, снять, купить за монеты или открыть за звёзды. Возвращает причину отказа.
 function PetRules.useSkin(p: Profile, id: string): string?
 	return Skins.press(p, id, Stars.total(p.maps))
@@ -229,6 +241,10 @@ function PetRules.grant(p: Profile, item: Shop.Item, receipt: string)
 	for _, id in item.skins or {} do
 		p.skins[id] = true
 		p.skin = id
+	end
+	if item.season == Season.ID then
+		p.season.gold = true
+		PetRules.season(p, 0) -- сразу отдаём пройденные ступени
 	end
 	for _, id in item.pets or {} do
 		-- Набор не повышает уровень тем, кого уже купили отдельно.

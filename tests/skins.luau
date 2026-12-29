@@ -4,7 +4,7 @@ local Shop = require("../src/shared/Shop")
 local Rules = require("../src/shared/PetRules")
 local Level = require("../src/shared/Level")
 
-assert(#Skins.list == 12)
+assert(#Skins.list == 16)
 local free, sold = 0, {}
 for _, item in Shop.items do
 	for _, id in item.skins or {} do
@@ -13,12 +13,12 @@ for _, item in Shop.items do
 	end
 end
 for _, skin in Skins.list do
-	local ways = (if skin.coins then 1 else 0) + (if skin.stars then 1 else 0) + (if sold[skin.id] then 1 else 0)
+	local ways = (if skin.coins then 1 else 0) + (if skin.stars then 1 else 0) + (if skin.season then 1 else 0) + (if sold[skin.id] then 1 else 0)
 	assert(ways == 1, skin.id .. ": получить можно ровно одним способом")
 	assert(utf8.len(skin.name) <= 14 and (skin.stars or 0) <= 3 * #Level.ids)
-	free += if sold[skin.id] then 0 else 1
+	free += if skin.coins or skin.stars then 1 else 0
 end
-assert(free >= 6, "больше половины машин должны быть бесплатными")
+assert(free >= 6, "машин за игру должно быть не меньше, чем за Robux")
 
 -- Монеты: не хватает, хватает, снять, надеть, второй раз не списывает.
 local p = Rules.new()
@@ -36,4 +36,4 @@ Rules.grant(p, Shop.byKey.s_dragon, "чек")
 assert(p.skins.dragon and p.skin == "dragon")
 local old = Rules.repair({ coins = 1, skins = "?" })
 assert(next(old.skins) == nil and old.skin == "")
-print("OK: 12 машин")
+print("OK: 16 машин")

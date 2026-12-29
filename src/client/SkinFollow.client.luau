@@ -9,6 +9,7 @@ local world = workspace:WaitForChild("EchoCouriersWorld", math.huge)
 local FLOOR = CFrame.new(0, -1.5, 0) -- пол на 1.5 studs ниже центра робота
 local FX = {
 	fire = { "rbxasset://textures/particles/fire_main.dds", Color3.fromRGB(255, 210, 90), Color3.fromRGB(255, 80, 30), 1.6, 9, 24 },
+	ice = { "rbxasset://textures/particles/sparkles_main.dds", Color3.fromRGB(235, 250, 255), Color3.fromRGB(110, 180, 255), 1.3, 9, 22 },
 	foam = { "rbxasset://textures/particles/sparkles_main.dds", Color3.new(1, 1, 1), Color3.fromRGB(180, 230, 255), 0.8, 3, 8 },
 	spark = { "rbxasset://textures/particles/sparkles_main.dds", Color3.fromRGB(255, 240, 150), Color3.fromRGB(130, 255, 210), 0.9, 4, 10 },
 }
@@ -66,7 +67,7 @@ local function dress(crew: Crew)
 			e.Rate = look[6]
 			e.LightEmission = 0.7
 			-- Огонь летит от машины: у ракеты назад, у дракона вперёд.
-			if fx.kind == "fire" then
+			if fx.kind == "fire" or fx.kind == "ice" then
 				e.EmissionDirection = if fx.at.Z > 0 then Enum.NormalId.Back else Enum.NormalId.Front
 			end
 			e.Parent = at

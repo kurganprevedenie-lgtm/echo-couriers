@@ -12,6 +12,7 @@ local Collections = require(Shared:WaitForChild("Collections"))
 local Level = require(Shared:WaitForChild("Level"))
 local PetRules = require(Shared:WaitForChild("PetRules"))
 local Pets = require(Shared:WaitForChild("Pets"))
+local Season = require(Shared:WaitForChild("Season"))
 local Shop = require(Shared:WaitForChild("Shop"))
 local Stars = require(Shared:WaitForChild("Stars"))
 local Quests = require(Shared:WaitForChild("Quests"))
@@ -109,7 +110,7 @@ local function view(session: Session)
 	return {
 		coins = p.coins, free = p.free, keys = p.keys, pets = p.pets, worn = p.worn, trails = p.trails, trail = p.trail,
 		pity = p.pity, bought = p.bought, streak = p.streak, today = p.today, paid = session.paid, passes = session.passes,
-		trips = p.trips, maps = p.maps, quests = p.quests, skins = p.skins, skin = p.skin, opened = p.opened, slots = slots(session), saves = session.saves or STUDIO, nextFree = math.max(session.freeAt - os.clock(), 0),
+		trips = p.trips, maps = p.maps, quests = p.quests, skins = p.skins, skin = p.skin, season = p.season, signs = p.signs, opened = p.opened, slots = slots(session), saves = session.saves or STUDIO, nextFree = math.max(session.freeAt - os.clock(), 0),
 	}
 end
 
@@ -122,13 +123,13 @@ local function announce(player: Player, session: Session, extra: any?)
 	if stats then
 		(stats :: any)["Питомцы"].Value = count;
 		(stats :: any)["Звёзды"].Value = Stars.total(session.profile.maps);
-		(stats :: any)["Знак"].Value = Collections.badges(session.profile.trails)
+		(stats :: any)["Знак"].Value = Collections.badges(session.profile.trails, session.profile.signs)
 	end
 	-- Надетых питомцев и след видят все игроки.
 	player:SetAttribute("Pets", table.concat(session.profile.worn, ","))
 	player:SetAttribute("Trail", session.profile.trail)
 	player:SetAttribute("Skin", session.profile.skin)
-	player:SetAttribute("Sign", Collections.badges(session.profile.trails))
+	player:SetAttribute("Sign", Collections.badges(session.profile.trails, session.profile.signs))
 	push:FireClient(player, view(session), extra)
 end
 
@@ -234,8 +235,10 @@ function actions.open(player, session, chest, pay)
 	if pay == "keys" then
 		task.spawn(save, player, session, false)
 	end
+	local quest = PetRules.quest(session.profile, { { "chest", 1 } })
 	announce(player, session, {
-		quest = PetRules.quest(session.profile, { { "chest", 1 } }),
+		quest = quest,
+		steps = PetRules.season(session.profile, if quest then #quest.texts * Season.XP.quest else 0),
 		sets = Collections.collect(session.profile.pets, session.profile.trails),
 	})
 	return result
@@ -301,7 +304,7 @@ function actions.trip(player, session, map, route, report)
 		session.honest = false -- смена без звёзд, монеты за доставку остаются
 	end
 	local base = PetRules.COINS_TRIP + PetRules.trickCoins(route, if type(report) == "table" then report.tricks else nil)
-	local shift = nil
+	local shift, xp = nil, Season.XP.trip
 	if route == 8 then
 		local all = true
 		for i = 1, 8 do
@@ -310,6 +313,7 @@ function actions.trip(player, session, map, route, report)
 		base += if all then PetRules.COINS_SHIFT else 0
 		if all then
 			table.insert(happened, { "shift", 1 })
+			xp += Season.XP.shift
 		end
 		if all and session.honest then
 			shift = Stars.finish(session.profile.maps, map, session.time, session.crashes)
@@ -318,7 +322,9 @@ function actions.trip(player, session, map, route, report)
 		end
 	end
 	local got = PetRules.earn(session.profile, base, vip(session))
-	announce(player, session, { coins = got, shift = shift, quest = PetRules.quest(session.profile, happened) })
+	local quest = PetRules.quest(session.profile, happened)
+	xp += if quest then #quest.texts * Season.XP.quest else 0
+	announce(player, session, { coins = got, shift = shift, quest = quest, steps = PetRules.season(session.profile, xp) })
 	return got
 end
 

@@ -11,6 +11,7 @@ local PetModel = require(Shared:WaitForChild("PetModel"))
 local PetRules = require(Shared:WaitForChild("PetRules"))
 local Pets = require(Shared:WaitForChild("Pets"))
 local Quests = require(Shared:WaitForChild("Quests"))
+local Season = require(Shared:WaitForChild("Season"))
 local Shop = require(Shared:WaitForChild("Shop"))
 local SkinModel = require(Shared:WaitForChild("SkinModel"))
 local Skins = require(Shared:WaitForChild("Skins"))
@@ -140,8 +141,8 @@ local function selectTab(name: string)
 	Sounds.menu(true)
 	refresh()
 end
-for i, info in { { "chests", "Сундуки" }, { "pets", "Питомцы" }, { "skins", "Машины" }, { "quests", "Задания" }, { "shop", "Магазин" } } do
-	tabs[info[1]] = button(header, 14 + (i - 1) * 103, 10, 98, 42, info[2], 15, SLATE, function()
+for i, info in { { "chests", "Сундуки" }, { "pets", "Питомцы" }, { "skins", "Машины" }, { "season", "Сезон" }, { "quests", "Задания" }, { "shop", "Магазин" } } do
+	tabs[info[1]] = button(header, 12 + (i - 1) * 87, 10, 83, 42, info[2], 13, SLATE, function()
 		selectTab(info[1])
 	end)
 end
@@ -733,6 +734,7 @@ end
 local skinsPanel = frame(page, 16, 66, 928, 462, INK, 18)
 skinsPanel.BackgroundTransparency = 0.08
 panels.skins = skinsPanel
+local garage = new("ScrollingFrame", skinsPanel, { Size = UDim2.fromOffset(616, 462), BackgroundTransparency = 1, BorderSizePixel = 0, ScrollBarThickness = 8, CanvasSize = UDim2.fromOffset(0, math.ceil(#Skins.list / 4) * 148 + 16) })
 type SkinCell = { button: TextButton, stroke: UIStroke, how: TextLabel, coin: Frame, tick: TextLabel }
 local skinCells: { [string]: SkinCell } = {}
 local chosenSkin = Skins.list[1].id
@@ -750,6 +752,9 @@ end
 local skinButton = button(skinSide, 37, 332, 220, 54, "", 18, MINT, function()
 	local view, item = PetData.view, skinItem[chosenSkin]
 	if not view then
+		return
+	elseif Skins.byId[chosenSkin].season and not view.skins[chosenSkin] then
+		selectTab("season")
 		return
 	elseif item and not view.skins[chosenSkin] then
 		PetData.buy(item)
@@ -770,7 +775,7 @@ local function refreshSkins()
 	for i, skin in Skins.list do
 		local cell = skinCells[skin.id]
 		if not cell then
-			local b = new("TextButton", skinsPanel, { Position = UDim2.fromOffset(14 + (i - 1) % 4 * 150, 12 + (i - 1) // 4 * 148), Size = UDim2.fromOffset(142, 140), BackgroundColor3 = NIGHT, Text = "", BorderSizePixel = 0 })
+			local b = new("TextButton", garage, { Position = UDim2.fromOffset(14 + (i - 1) % 4 * 150, 12 + (i - 1) // 4 * 148), Size = UDim2.fromOffset(142, 140), BackgroundColor3 = NIGHT, Text = "", BorderSizePixel = 0 })
 			round(b, 14)
 			local v = carWindow(b, skin.id)
 			v.Size = UDim2.new(1, 0, 0, 108)
@@ -792,7 +797,7 @@ local function refreshSkins()
 		local item = skinItem[skin.id]
 		cell.coin.Visible = not owned and skin.coins ~= nil
 		cell.how.Position = UDim2.fromOffset(if cell.coin.Visible then 12 else 0, 108)
-		cell.how.Text = if owned then "Твоя" elseif skin.coins then tostring(skin.coins) elseif skin.stars then `★ {math.min(total, skin.stars)}/{skin.stars}` elseif PetData.offered(item) then `{PetData.prices[item.key] or item.price} Robux` else "Скоро"
+		cell.how.Text = if owned then "Твоя" elseif skin.coins then tostring(skin.coins) elseif skin.stars then `★ {math.min(total, skin.stars)}/{skin.stars}` elseif skin.season then "Сезон" elseif PetData.offered(item) then `{PetData.prices[item.key] or item.price} Robux` else "Скоро"
 		cell.how.TextColor3 = if owned then MINT elseif skin.stars then GOLD else CREAM
 		cell.tick.Visible = view ~= nil and view.skin == skin.id
 		cell.stroke.Color = if skin.id == chosenSkin then MINT else SLATE
@@ -812,6 +817,9 @@ local function refreshSkins()
 	if owned then
 		skinInfo.Text = if worn then "Ты едешь на ней" else "Стоит в гараже"
 		skinButton.Text = if worn then "Снять" else "Поехали!"
+	elseif skin.season then
+		skinInfo.Text = "Награда сезонного пути"
+		skinButton.Text = "Открыть путь"
 	elseif skin.stars then
 		skinInfo.Text = `Откроется за звёзды смен.\nУ тебя {total} из {skin.stars}`
 		skinButton.Text = if total >= skin.stars then "Забрать" else `Нужно ★ {skin.stars}`
@@ -828,6 +836,101 @@ local function refreshSkins()
 	enable(skinButton, can, if worn then ORANGE else MINT)
 end
 
+-- Вкладка «Сезон»: тридцать ступеней, сверху бесплатные награды, снизу золотые ------------------
+local seasonPanel = frame(page, 16, 66, 928, 462, INK, 18)
+seasonPanel.BackgroundTransparency = 0.08
+panels.season = seasonPanel
+text(seasonPanel, 20, 10, 420, 34, Season.NAME, 25, CREAM, Enum.Font.GothamBlack).TextXAlignment = Enum.TextXAlignment.Left
+local seasonLevel = text(seasonPanel, 560, 10, 348, 34, "", 18, GOLD, Enum.Font.GothamBlack)
+seasonLevel.TextXAlignment = Enum.TextXAlignment.Right
+local seasonTrack = frame(seasonPanel, 20, 50, 888, 16, NIGHT, 8)
+local seasonFill = frame(seasonTrack, 0, 0, 10, 16, MINT, 8)
+text(seasonPanel, 14, 122, 100, 40, "Всем", 17, MINT, Enum.Font.GothamBlack)
+text(seasonPanel, 14, 278, 100, 40, "Золотая", 17, GOLD, Enum.Font.GothamBlack)
+local STEP_W = 116
+local road = new("ScrollingFrame", seasonPanel, { Position = UDim2.fromOffset(116, 76), Size = UDim2.fromOffset(796, 310), BackgroundTransparency = 1, BorderSizePixel = 0, ScrollBarThickness = 8, ScrollingDirection = Enum.ScrollingDirection.X, CanvasSize = UDim2.fromOffset(Season.STEPS * STEP_W + 8, 0) })
+type StepCard = { frame: Frame, tick: TextLabel, gold: boolean, step: number }
+local stepCards: { StepCard } = {}
+local seasonItem: Shop.Item? = nil
+for _, item in Shop.items do
+	if item.season == Season.ID then
+		seasonItem = item
+	end
+end
+local function rewardCard(step: number, reward: Season.Reward, gold: boolean)
+	local f = frame(road, 4 + (step - 1) * STEP_W, if gold then 164 else 0, STEP_W - 8, 126, NIGHT, 12)
+	edge(f, if gold then GOLD else SLATE, 2)
+	local name = ""
+	if reward.coins then
+		coin(f, 36, 28, 36)
+		name = `{reward.coins} монет`
+	elseif reward.spins then
+		text(f, 0, 14, STEP_W - 8, 64, "🎁", 42)
+		name = "+1 спин"
+	elseif reward.sign then
+		text(f, 0, 14, STEP_W - 8, 64, reward.sign, 42)
+		name = "Знак у имени"
+	elseif reward.trail then
+		local bar = frame(f, 14, 36, STEP_W - 36, 22, Color3.new(1, 1, 1), 11)
+		new("UIGradient", bar, { Color = colorsOf(reward.trail) })
+		name = `След «{Shop.trailName[reward.trail]}»`
+	elseif reward.skin then
+		local v = carWindow(f, reward.skin)
+		v.Size = UDim2.new(1, 0, 0, 90)
+		name = Skins.byId[reward.skin].name
+	end
+	text(f, 3, 88, STEP_W - 14, 36, name, 13, CREAM, Enum.Font.GothamBlack)
+	table.insert(stepCards, { frame = f, tick = text(f, STEP_W - 36, 2, 26, 26, "✅", 17), gold = gold, step = step })
+end
+local stepNumbers: { TextLabel } = {}
+local function buildRoad()
+	for step = 1, Season.STEPS do
+		local x = 4 + (step - 1) * STEP_W
+		frame(road, x - 4, 143, STEP_W, 5, SLATE, 2)
+		local n = text(road, x + STEP_W / 2 - 18, 131, 28, 28, tostring(step), 14, INK, Enum.Font.GothamBlack)
+		n.BackgroundTransparency = 0
+		round(n, 14)
+		stepNumbers[step] = n
+		rewardCard(step, Season.free[step], false)
+		if Season.gold[step] then
+			rewardCard(step, Season.gold[step], true)
+		end
+	end
+end
+local goldButton = button(seasonPanel, 474, 396, 434, 52, "", 18, GOLD, function()
+	if seasonItem and not busy then
+		PetData.buy(seasonItem)
+	end
+end)
+text(seasonPanel, 20, 396, 440, 52, "Опыт дают доставки и задания.\nТаймера нет, можно не спешить", 15, rgb(196, 206, 230)).TextXAlignment = Enum.TextXAlignment.Left
+
+local function refreshSeason()
+	local s = PetData.view and PetData.view.season
+	if not s then
+		return
+	end
+	if #stepCards == 0 then
+		buildRoad()
+	end
+	local level = Season.level(s.xp)
+	local inStep = if level >= Season.STEPS then Season.STEP else s.xp % Season.STEP
+	seasonLevel.Text = if level >= Season.STEPS then "Путь пройден!" else `Ступень {level} · {inStep}/{Season.STEP}`
+	seasonFill.Size = UDim2.fromScale(math.max(inStep / Season.STEP, 0.02), 1)
+	for step, n in stepNumbers do
+		n.BackgroundColor3 = if step <= level then MINT else GREY
+	end
+	for _, card in stepCards do
+		card.tick.Visible = card.step <= (if card.gold then s.paid else s.free) and (s.gold or not card.gold)
+		card.frame.BackgroundColor3 = if card.tick.Visible then NIGHT:Lerp(MINT, 0.22) elseif card.gold then NIGHT:Lerp(GOLD, 0.12) else NIGHT
+	end
+	local item = seasonItem
+	goldButton.Visible = item ~= nil and (s.gold or PetData.offered(item))
+	if item then
+		goldButton.Text = if s.gold then "Золотая дорожка открыта" else `Открыть золотую · ` .. (if item.id == 0 then `тест ({item.price} R$)` else `{PetData.prices[item.key] or item.price} Robux`)
+	end
+	enable(goldButton, not s.gold, GOLD)
+end
+
 -- Вкладка «Магазин» ------------------------------------------------------------------------
 local shopPanel = frame(page, 16, 66, 928, 462, INK, 18)
 shopPanel.BackgroundTransparency = 0.08
@@ -836,7 +939,7 @@ local shelf = new("ScrollingFrame", shopPanel, { Position = UDim2.fromOffset(12,
 type Good = { frame: Frame, price: TextButton }
 local goods: { [string]: Good } = {}
 local emptyShop = text(shopPanel, 164, 150, 600, 60, "Магазин скоро откроется", 24, CREAM, Enum.Font.GothamBlack)
-local ICON = { vip = "👑", second = "🐾", starter = "🎒", thanks1 = "💗", thanks2 = "💖", thanks3 = "💝" }
+local ICON = { season1 = "🎿", vip = "👑", second = "🐾", starter = "🎒", thanks1 = "💗", thanks2 = "💖", thanks3 = "💝" }
 
 local function makeGood(item: Shop.Item): Good
 	local color = if item.pets or item.skins then COLORS.shop elseif item.kind == "pass" then GOLD elseif item.keys then ORANGE else BLUE
@@ -981,6 +1084,8 @@ refresh = function()
 		refreshPets()
 	elseif tab == "skins" then
 		refreshSkins()
+	elseif tab == "season" then
+		refreshSeason()
 	elseif tab == "quests" then
 		refreshQuests()
 	else
@@ -1036,9 +1141,14 @@ end
 
 -- Плашка сверху: задание выполнено или набор собран. Играть не мешает.
 local questPop: Frame? = nil
-local function popNews(first: string, second: string)
+local news: { { string } } = {} -- ждут своей очереди
+local popNews: (first: string, second: string) -> ()
+popNews = function(first, second)
 	if questPop then
-		questPop:Destroy()
+		if #news < 4 then
+			table.insert(news, { first, second })
+		end
+		return
 	end
 	local box = frame(if UiPets.open then page else hud, 0, 0, 380, 64, INK, 16)
 	box.Name, box.AnchorPoint, box.ZIndex = "QuestDone", V2(0.5, 0.5), 60
@@ -1052,10 +1162,12 @@ local function popNews(first: string, second: string)
 	TweenService:Create(box, TweenInfo.new(0.4, Enum.EasingStyle.Back), { Position = UDim2.fromScale(0.5, 0.17) }):Play()
 	PetSounds.play("coins", 0.6)
 	task.delay(2.6, function()
-		if questPop == box then
-			questPop = nil
-		end
+		questPop = nil
 		box:Destroy()
+		local following = table.remove(news, 1)
+		if following then
+			popNews(following[1], following[2])
+		end
 	end)
 end
 
@@ -1072,6 +1184,9 @@ PetData.changed:Connect(function(extra)
 	if extra.quest then
 		local quest = extra.quest
 		popNews("✅ " .. table.concat(quest.texts, ", "), `+{quest.coins} монет` .. (if quest.spins > 0 then `  и  +{quest.spins} спин 🎁` else ""))
+	end
+	if extra.steps and #extra.steps > 0 then
+		popNews(`Ступень {Season.level(view.season.xp)}!`, "Награда сезона уже у тебя")
 	end
 	for _, set in Collections.sets do
 		if extra.sets and table.find(extra.sets, set.id) then

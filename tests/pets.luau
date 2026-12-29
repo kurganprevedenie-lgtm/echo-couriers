@@ -102,7 +102,7 @@ p = Rules.new()
 Rules.grant(p, Shop.byKey.keys5, "a") Rules.grant(p, Shop.byKey.keys5, "a") Rules.grant(p, Shop.byKey.starter, "b")
 assert(p.keys == 13 and p.trail == "stars" and p.trails.stars)
 for _, item in Shop.items do
-	assert(item.keys or item.pets or item.trails or item.skins or item.kind == "pass", item.key .. ": ничего не даёт")
+	assert(item.keys or item.pets or item.trails or item.skins or item.season or item.kind == "pass", item.key .. ": ничего не даёт")
 	for _, id in item.pets or {} do assert(Pets.byId[id].rarity == "shop", item.key .. ": это не особый питомец") end
 	for _, id in item.trails or {} do assert(Shop.trails[id] and Shop.trailName[id], item.key .. ": нет следа") end
 	assert(not item.keys or item.random, item.key .. ": ключи надо скрывать, где сундуки запрещены")

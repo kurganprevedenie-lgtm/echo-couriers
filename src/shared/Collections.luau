@@ -47,7 +47,8 @@ function Collections.collect(owned: { [string]: number }, trails: { [string]: bo
 end
 
 -- Знаки у имени: по одному за карту, а за все карты корона.
-function Collections.badges(trails: { [string]: boolean }): string
+-- signs: знаки из сезонов, они идут следом.
+function Collections.badges(trails: { [string]: boolean }, signs: { [string]: boolean }?): string
 	local line, count = "", 0
 	for _, set in Collections.sets do
 		if trails[set.trail] then
@@ -55,7 +56,13 @@ function Collections.badges(trails: { [string]: boolean }): string
 			count += 1
 		end
 	end
-	return if count == #Collections.sets then Collections.MASTER else line
+	line = if count == #Collections.sets then Collections.MASTER else line
+	local list = {}
+	for sign in signs or {} do
+		table.insert(list, sign)
+	end
+	table.sort(list)
+	return line .. table.concat(list)
 end
 
 return Collections

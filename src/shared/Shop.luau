@@ -1,7 +1,7 @@
 -- Товары за Robux. Номера берутся в Creator Dashboard. 0: товара ещё нет, в Studio покупка бесплатная для проверки, в игре карточка скрыта.
 -- kind: product можно купить много раз, pass один раз и навсегда. price: цена, которую советуем поставить в Dashboard.
 -- random: даёт спины. Там, где закон запрещает платные сундуки, такие товары скрыты и не выдаются.
-export type Item = { key: string, id: number, kind: string, price: number, name: string, about: string, random: boolean?, keys: number?, pets: { string }?, trails: { string }?, skins: { string }?, once: boolean? }
+export type Item = { key: string, id: number, kind: string, price: number, name: string, about: string, random: boolean?, keys: number?, pets: { string }?, trails: { string }?, skins: { string }?, season: number?, once: boolean? }
 
 local Shop = {}
 
@@ -24,6 +24,8 @@ Shop.items = {
 	{ key = "t_rainbow", id = 0, kind = "product", price = 129, name = "Радужный след", about = "След за машиной", trails = { "rainbow" }, once = true },
 	{ key = "allpets", id = 0, kind = "product", price = 699, name = "Все особые питомцы", about = "Пять питомцев сразу, дешевле на четверть", pets = { "nloshka", "petushok", "koroleva", "oblachko", "smetankin" }, once = true },
 	{ key = "alltrails", id = 0, kind = "product", price = 249, name = "Все следы", about = "Неон, огонь, лёд и радуга", trails = { "neon", "fire", "ice", "rainbow" }, once = true },
+	-- Золотая дорожка: все награды видны заранее, случайных нет. season: номер из Season.luau
+	{ key = "season1", id = 0, kind = "product", price = 399, name = "Золотая дорожка", about = "3 машины, 2 следа и 2 знака за поездки", season = 1, once = true },
 	-- Машины: только вид, ехать быстрее не помогают
 	{ key = "s_bed", id = 0, kind = "product", price = 99, name = "Кровать", about = "Машина: сонная кровать", skins = { "bed" }, once = true },
 	{ key = "s_rocket", id = 0, kind = "product", price = 149, name = "Ракета", about = "Машина с огнём из сопла", skins = { "rocket" }, once = true },
@@ -43,6 +45,10 @@ Shop.trails = {
 	ice = { { 255, 255, 255 }, { 160, 230, 255 }, { 70, 140, 255 } },
 	love = { { 255, 200, 220 }, { 255, 90, 140 }, { 220, 40, 100 } },
 	-- За полную коллекцию карты (Collections.luau), не продаются
+	-- Сезонный путь
+	snow = { { 255, 255, 255 }, { 200, 230, 255 }, { 150, 190, 255 } },
+	candy = { { 255, 255, 255 }, { 255, 70, 90 }, { 255, 235, 235 }, { 220, 30, 60 } },
+	aurora = { { 120, 255, 190 }, { 70, 200, 255 }, { 190, 110, 255 } },
 	c_dock = { { 230, 245, 255 }, { 120, 130, 255 }, { 60, 30, 140 } },
 	c_moscow = { { 255, 235, 190 }, { 235, 70, 70 }, { 130, 20, 50 } },
 	c_garden = { { 255, 240, 120 }, { 140, 225, 90 }, { 255, 130, 190 } },
@@ -51,7 +57,7 @@ Shop.trails = {
 	rainbow = { { 255, 80, 80 }, { 255, 220, 70 }, { 90, 230, 120 }, { 80, 160, 255 }, { 200, 100, 255 } },
 }
 
-Shop.trailName = { stars = "Звёздный", neon = "Неоновый", fire = "Огненный", ice = "Ледяной", rainbow = "Радужный", love = "Сердечный",
+Shop.trailName = { stars = "Звёздный", neon = "Неоновый", fire = "Огненный", ice = "Ледяной", rainbow = "Радужный", love = "Сердечный", snow = "Снежный", candy = "Карамельный", aurora = "Сияние",
 	c_dock = "Космический", c_moscow = "Столичный", c_garden = "Цветочный", c_abyss = "Глубинный", c_village = "Деревенский" }
 
 Shop.byKey = {} :: { [string]: Item }
