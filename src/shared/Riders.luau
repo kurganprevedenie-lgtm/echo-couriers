@@ -71,6 +71,15 @@ local rides: { [string]: Ride } = {
 	kit_aqua = usual,
 	kit_manta = usual,
 	kit_klesh = slow,
+	-- «Чердак после полуночи»
+	attic_utka = bolt,
+	attic_zayac = quick,
+	attic_lira = quick,
+	attic_knop = usual,
+	attic_kubik = usual,
+	attic_tim = heavy,
+	attic_uh = heavy,
+	attic_kit = slow,
 }
 
 function Riders.get(id: string?): Ride
