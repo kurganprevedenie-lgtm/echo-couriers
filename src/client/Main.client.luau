@@ -8,36 +8,37 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared:WaitForChild("Config"))
 local Level = require(Shared:WaitForChild("Level"))
 local Recording = require(Shared:WaitForChild("Recording"))
+local Theme = require(Shared:WaitForChild("Theme"))
+
+type Look = { Color: Color3, Material: Enum.Material }
 
 local world = Instance.new("Folder")
 world.Name = "EchoCouriersWorld"
 world.Parent = workspace
 
-local function part(name: string, size: Vector3, position: Vector3, color: Color3): Part
+local function part(name: string, size: Vector3, position: Vector3, look: Look): Part
 	local p = Instance.new("Part")
 	p.Name = name
 	p.Anchored = true
 	p.CanCollide = false
 	p.Size = size
 	p.Position = position
-	p.Color = color
-	p.Material = Enum.Material.SmoothPlastic
+	p.Color = look.Color
+	p.Material = look.Material
 	p.Parent = world
 	return p
 end
 
-part("Floor", Vector3.new(Level.size, 1, Level.size), Vector3.new(0, -0.5, 0), Color3.fromRGB(43, 52, 74))
+part("Floor", Vector3.new(Level.size, 1, Level.size), Vector3.new(0, -0.5, 0), Theme.Floor)
 for _, wall in Level.walls do
-	part("Wall", Vector3.new(wall.w, 6, wall.d), Vector3.new(wall.x, 3, wall.z), Color3.fromRGB(96, 116, 150))
+	part("Wall", Vector3.new(wall.w, 6, wall.d), Vector3.new(wall.x, 3, wall.z), Theme.Wall)
 end
-local goal = part("Goal", Vector3.new(8, 0.4, 8), Vector3.zero, Color3.fromRGB(90, 230, 150))
-goal.Material = Enum.Material.Neon
+local goal = part("Goal", Vector3.new(8, 0.4, 8), Vector3.zero, Theme.Goal)
 
-local function makeRobot(color: Color3, transparency: number): Part
-	local body = part("Robot", Vector3.new(3, 2.5, 4), Vector3.zero, color)
+local function makeRobot(look: Look, transparency: number): Part
+	local body = part("Robot", Vector3.new(3, 2.5, 4), Vector3.zero, look)
 	body.Transparency = transparency
-	local eye = part("Eye", Vector3.new(2, 0.6, 0.3), Vector3.new(0, 0.4, -2.1), Color3.fromRGB(150, 240, 255))
-	eye.Material = Enum.Material.Neon
+	local eye = part("Eye", Vector3.new(2, 0.6, 0.3), Vector3.new(0, 0.4, -2.1), Theme.Eye)
 	eye.Transparency = transparency
 	eye.Anchored = false
 	eye.Massless = true
@@ -71,7 +72,7 @@ label.Parent = gui
 
 type Echo = { frames: { Recording.Frame }, robot: Part }
 local echoes: { Echo } = {}
-local player = makeRobot(Color3.fromRGB(255, 170, 60), 0)
+local player = makeRobot(Theme.Robot, 0)
 local routeIndex, battery = 1, Config.Battery
 local state = "ready" -- ready | drive | over
 local x, z, yaw, clock, nextSample, hitUntil = 0, 0, 0, 0, 0, 0
@@ -180,7 +181,7 @@ local function drive(dt: number)
 		state = "over"
 	elseif math.sqrt((route.gx - x) ^ 2 + (route.gz - z) ^ 2) < Config.GoalRadius then
 		Recording.add(frames, clock + 0.001, x, z, yaw)
-		table.insert(echoes, { frames = frames, robot = makeRobot(Color3.fromRGB(120, 150, 255), 0.35) })
+		table.insert(echoes, { frames = frames, robot = makeRobot(Theme.Echo, Theme.EchoTransparency) })
 		battery += Config.DeliveryBonus
 		if routeIndex == #Level.routes then
 			state = "over"
@@ -199,7 +200,7 @@ RunService.RenderStepped:Connect(function(dt)
 	if state == "drive" then
 		drive(math.min(dt, 0.1))
 	end
-	player.Color = if clock < hitUntil then Color3.fromRGB(255, 80, 80) else Color3.fromRGB(255, 170, 60)
+	player.Color = if clock < hitUntil then Theme.HitColor else Theme.Robot.Color
 
 	local route = Level.routes[routeIndex]
 	if state == "over" then
