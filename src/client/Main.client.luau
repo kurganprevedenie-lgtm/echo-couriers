@@ -16,7 +16,6 @@ local Riders = require(Shared:WaitForChild("Riders"))
 local RobotModel = require(Shared:WaitForChild("RobotModel"))
 local Theme = require(Shared:WaitForChild("Theme"))
 local Sounds = require(script.Parent:WaitForChild("Sounds"))
-local SoundFx = require(script.Parent:WaitForChild("SoundFx"))
 local Ui = require(script.Parent:WaitForChild("Ui"))
 local UiNext = require(script.Parent:WaitForChild("UiNext"))
 local Travel = require(script.Parent:WaitForChild("Travel"))
@@ -498,8 +497,8 @@ RunService.RenderStepped:Connect(function(dt)
 		name = route.name,
 		line = route.line,
 		crashes = crashes,
+		size = if body.ride then body.ride.size else 1,
 		race = Race.active,
 	})
 	Race.update(dt, body.x, body.z, body.yaw, crashes, state)
-	SoundFx.motor(if state == "drive" then body.speed else nil, dt, if body.ride then body.ride.size else 1)
 end)
