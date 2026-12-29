@@ -12,6 +12,7 @@ local Cutscene = require(script.Parent:WaitForChild("Cutscene"))
 local Effects = require(script.Parent:WaitForChild("Effects"))
 local Level = require(Shared:WaitForChild("Level"))
 local Recording = require(Shared:WaitForChild("Recording"))
+local Riders = require(Shared:WaitForChild("Riders"))
 local RobotModel = require(Shared:WaitForChild("RobotModel"))
 local Theme = require(Shared:WaitForChild("Theme"))
 local Sounds = require(script.Parent:WaitForChild("Sounds"))
@@ -19,6 +20,7 @@ local SoundFx = require(script.Parent:WaitForChild("SoundFx"))
 local Ui = require(script.Parent:WaitForChild("Ui"))
 local ItemsView = require(script.Parent:WaitForChild("ItemsView"))
 local UiNext = require(script.Parent:WaitForChild("UiNext"))
+local Travel = require(script.Parent:WaitForChild("Travel"))
 local Continue = require(script.Parent:WaitForChild("Continue"))
 local Race = require(script.Parent:WaitForChild("Race")) -- после Ui: он ждёт, пока закроют меню
 
@@ -85,12 +87,14 @@ local echoes: { Echo } = {}
 local player = makeRobot(Theme.Robot, 0)
 local smoke, joy = Effects.smoke(player), Effects.joy(player)
 local routeIndex, battery = 1, Config.Battery
-local state = "ready" -- ready | drive | cheer | scene | boom | grid | over. grid: ждём общего старта гонки
+local state = "ready" -- ready | drive | cheer | scene | boom | grid | over | travel. grid: ждём общего старта гонки, travel: все едут на следующую карту
 local canContinue = false -- проиграл в одиночной смене, раунд можно продолжить за Robux
 local finished = false -- все посылки доставлены
 local raced = false -- эта смена была гонкой
 local crashes, nextCrash, boomTime = 0, 0, 0
 local sceneTime = 0
+local travelTime = 0
+local travelTo: string? = nil -- карта, которую ещё не построили
 local crashedAt: number? = nil -- когда робот впервые врезался, с этого момента дымится до конца поездки
 local cheerTime = 0 -- сколько игрок уже радуется
 local taken: { [number]: boolean } = {} -- в каких поездках кружок уже собран, до конца смены
@@ -102,7 +106,7 @@ local effects: Items.Effects = {}
 
 local function startRoute()
 	local route = Level.routes[routeIndex]
-	body = { x = route.sx, z = route.sz, yaw = route.yaw, speed = 0 }
+	body = { x = route.sx, z = route.sz, yaw = route.yaw, speed = 0, ride = Riders.get(Level.rider(routeIndex)) }
 	clock, nextSample, hitUntil = 0, 0, 0
 	frames = {}
 	cheerTime = 0
@@ -194,6 +198,10 @@ UserInputService.InputBegan:Connect(function(input, processed)
 		-- Небольшая пауза, чтобы не пропустить сцену случайно.
 		if sceneTime > 0.5 then
 			sceneTime = Config.SceneTime
+		end
+	elseif state == "travel" then
+		if travelTime > 0.7 then
+			travelTime = Travel.time
 		end
 	elseif input.KeyCode == Enum.KeyCode.R then
 		if state == "over" and not Race.active then
@@ -387,6 +395,21 @@ local function scene(dt: number)
 	nextTrip()
 end
 
+-- Дорога на следующую карту. Новую карту строим, пока экран тёмный.
+local function travel(dt: number)
+	travelTime += dt
+	if travelTo and travelTime >= Travel.switchAt then
+		buildLevel(travelTo)
+		travelTo = nil
+	end
+	if travelTime < Travel.time then
+		Travel.update(travelTime)
+		return
+	end
+	Travel.hide()
+	restartShift()
+end
+
 -- До старта видна вся карта, во время езды камера приближается и следует за роботом.
 local OVERVIEW_EYE, OVERVIEW_FOCUS = Vector3.new(0, 1.12, 0.55) * Level.size, Vector3.new(0, 0, Level.size * -0.04)
 local FOLLOW_OFFSET = Vector3.new(0, 52, 30)
@@ -411,6 +434,8 @@ startRoute()
 -- Гонка: у всех новая смена и общий старт. После неё можно ехать дальше одному.
 Race.onStart = function()
 	Cutscene.hide()
+	Travel.hide()
+	travelTo = nil
 	if Level.id ~= "dock" then
 		buildLevel("dock") -- гонка у всех на одной карте
 	end
@@ -429,8 +454,13 @@ local function canGoNext(): boolean
 end
 UiNext.pressed:Connect(function()
 	if canGoNext() then
-		buildLevel((Level.next()))
-		restartShift()
+		local id, name = Level.next()
+		local crew = {}
+		for _, route in Level.routes do
+			table.insert(crew, route.id)
+		end
+		state, travelTime, travelTo = "travel", 0, id
+		Travel.show(Level.id, id, name, crew)
 	end
 end)
 -- Раунд продолжается с той же поездки, эхо остаются.
@@ -461,6 +491,8 @@ RunService.RenderStepped:Connect(function(dt)
 	end
 	if state == "scene" then
 		scene(dt)
+	elseif state == "travel" then
+		travel(dt)
 	elseif state == "boom" then
 		boom(dt)
 	end
@@ -471,7 +503,7 @@ RunService.RenderStepped:Connect(function(dt)
 	joy.Enabled = won and state ~= "ready"
 	smoke.Enabled = crashedAt ~= nil
 	smoke.Rate = 15 + crashes * 12 -- чем больше ударов, тем гуще дым
-	if state ~= "scene" then
+	if state ~= "scene" and state ~= "travel" then
 		updateCamera(dt)
 	end
 	ItemsView.update(player, effects, clock)
@@ -493,5 +525,5 @@ RunService.RenderStepped:Connect(function(dt)
 		race = Race.active,
 	})
 	Race.update(dt, body.x, body.z, body.yaw, crashes, state)
-	SoundFx.motor(if state == "drive" then body.speed else nil, dt)
+	SoundFx.motor(if state == "drive" then body.speed else nil, dt, if body.ride then body.ride.size else 1)
 end)

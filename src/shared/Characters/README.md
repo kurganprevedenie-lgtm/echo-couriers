@@ -24,6 +24,14 @@
 
 Персонажи второй карты (`src/shared/Moscow.luau`): `lusya` Баба Люся, `metelkin` Дворник Метёлкин, `anya` Студентка Аня, `eduard` Эдуард из Сити, `plie` Балерина Плие, `gena` Таксист Гена, `tonya` Тоня из метро, `sputnik` Космонавт Спутник.
 
+## Садовый квартал
+
+Персонажи третьей карты (`src/shared/Garden.luau`): `leikin` Садовник Лейкин, `tykva` Тётя Тыква, `zhuzha` Пчела Жужа, `gnom` Гном Редис, `ulita` Улита, `senya` Подсолнух Сеня, `ezh` Ёж Колючкин, `krot` Крот Фонарёв. Их детали лежат в `src/shared/GardenCharacter.luau`.
+
 ## Abyss 8
 
 Персонажи четвёртой карты (`src/shared/Abyss.luau`): `baty` Бати, `klesh` Клёш-8, `lumen` Люмен, `manta` Манта, `okto` Окто, `naut` Наут, `aqua` Аква, `mayak` Маяк. Их детали лежат в `src/shared/AbyssCharacters.luau`, его собирает `maps/abyss8/convert.py`.
+
+## Езда
+
+У каждого персонажа своя скорость, разгон, поворот и рост: `src/shared/Riders.luau`. Нового персонажа нужно вписать и туда.

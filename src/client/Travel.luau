@@ -1,0 +1,467 @@
+-- Переезд между уровнями: все персонажи пройденной карты садятся в транспорт этой карты и едут на следующую.
+-- «Док 7»: космолёт, «Москва»: вагон метро, «Садовый квартал»: воздушные шары, «Abyss 8»: батискаф.
+-- Три части: посадка на старой карте, дорога, прибытие на новую. Места сцен и модели берём у Cutscene.
+local Players = game:GetService("Players")
+local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
+local Riders = require(Shared:WaitForChild("Riders"))
+local Cutscene = require(script.Parent:WaitForChild("Cutscene"))
+local SoundFx = require(script.Parent:WaitForChild("SoundFx"))
+
+local Travel = {}
+
+local LEAVE, ROAD, ARRIVE, FINISH = 3.4, 4.5, 7.6, 11.4 -- секунды: поехали, дорога, прибытие, конец
+Travel.time = FINISH
+Travel.switchAt = ARRIVE -- в этот момент экран тёмный, и Main строит новую карту
+
+local M = Enum.Material
+local rgb = Color3.fromRGB
+local move, turn = CFrame.new, CFrame.Angles
+local HERE, WAY, THERE = Vector3.new(0, 0, 1500), Vector3.new(0, 0, 2300), Vector3.new(0, 0, 3100)
+local BACK = Vector3.new(0, 0, 11) -- декорации карты стоят за транспортом
+local PARK = move(0, 0, 3) -- место транспорта
+
+local function ramp(t: number, a: number, b: number): number
+	local k = math.clamp((t - a) / (b - a), 0, 1)
+	return k * k * (3 - 2 * k)
+end
+
+local stage = Instance.new("Folder")
+stage.Name = "TravelStage"
+
+type Piece = { part: BasePart, rest: CFrame, spin: ((t: number) -> CFrame)? }
+type Vehicle = { pieces: { Piece }, deck: number, far: number, leave: (k: number) -> CFrame, arrive: (k: number) -> CFrame, start: string, ride: string }
+
+local function newPart(parent: Instance, size: Vector3, color: Color3, material: Enum.Material): Part
+	local p = Instance.new("Part")
+	p.Anchored = true
+	p.CanCollide = false
+	p.CanQuery = false
+	p.TopSurface, p.BottomSurface = Enum.SurfaceType.Smooth, Enum.SurfaceType.Smooth
+	p.Size = size
+	p.Color = color
+	p.Material = material
+	p.Parent = parent
+	return p
+end
+
+local function kitFor(pieces: { Piece }, parent: Instance)
+	local kit = {}
+	local function add(place: CFrame, size: Vector3, color: Color3, material: Enum.Material?, spin): Part
+		local p = newPart(parent, size, color, material or M.SmoothPlastic)
+		table.insert(pieces, { part = p, rest = place, spin = spin })
+		return p
+	end
+	kit.box = add
+	function kit.egg(place: CFrame, size: Vector3, color: Color3, material: Enum.Material?, spin)
+		local p = add(place, size, color, material, spin)
+		local mesh = Instance.new("SpecialMesh")
+		mesh.MeshType = Enum.MeshType.Sphere
+		mesh.Parent = p
+		return p
+	end
+	-- Цилиндр вдоль оси X
+	function kit.tube(place: CFrame, length: number, d: number, color: Color3, material: Enum.Material?, spin)
+		local p = add(place, Vector3.new(length, d, d), color, material, spin)
+		p.Shape = Enum.PartType.Cylinder
+		return p
+	end
+	return kit
+end
+
+local V = Vector3.new
+local FACE, UP = turn(0, math.pi / 2, 0), turn(0, 0, math.pi / 2)
+local WHITE, INK, GOLD, LAMP = rgb(240, 242, 248), rgb(34, 40, 60), rgb(236, 176, 76), rgb(255, 224, 150)
+local vehicles: { [string]: (k: any) -> any } = {}
+
+local function flicker(t: number): CFrame
+	return move(math.sin(t * 40) * 0.5, 0, 0)
+end
+
+-- Космолёт: оранжевый нос, стеклянная кабина на всех, пламя
+function vehicles.dock(k)
+	local orange, steel = rgb(255, 122, 40), rgb(120, 140, 176)
+	k.egg(move(0, 2, 0), V(23, 5.4, 8), WHITE)
+	k.egg(move(9, 2, 0), V(7, 4, 6), orange)
+	k.box(move(0, 3.3, 0), V(15, 0.4, 5.4), steel, M.DiamondPlate)
+	k.tube(move(0, 2.1, 0), 13, 5.5, steel, M.Metal)
+	for i = -2, 2 do
+		k.tube(move(i * 2.6, 1.9, -3.2) * FACE, 1.6, 1.3, orange)
+		k.tube(move(i * 2.6, 1.9, -3.4) * FACE, 1.6, 0.9, rgb(90, 220, 255), M.Neon)
+	end
+	for _, s in { -1, 1 } do
+		k.box(move(-8, 2 + s * 2.4, 0) * turn(0, 0, s * -0.6), V(5, 0.5, 2), orange)
+		k.tube(move(-11, 2, s * 1.7), 2.6, 2, steel, M.Metal)
+		k.egg(move(-13.6, 2, s * 1.7), V(5, 1.6, 1.6), rgb(255, 160, 50), M.Neon, flicker)
+		k.egg(move(-12.9, 2, s * 1.7), V(3, 0.9, 0.9), rgb(255, 240, 190), M.Neon, flicker)
+		k.box(move(-2.6 * s, 0.1, 0), V(0.5, 1.6, 4), steel, M.Metal)
+	end
+	local dome = k.egg(move(0, 3.6, 0), V(18, 11, 7.4), rgb(170, 225, 255), M.Glass)
+	dome.Transparency, dome.CastShadow = 0.86, false
+	return { deck = 3.5, far = 20, start = "rocketShip", ride = "spaceHum",
+		leave = function(a) return move(46 * a * a, 24 * a * a, 0) * turn(0, 0, 0.5 * a) end,
+		arrive = function(a) return move(-46 * (1 - a), 22 * (1 - a), 0) * turn(0, 0, -0.35 * (1 - a)) end }
+end
+
+-- Вагон метро с большими окнами
+function vehicles.moscow(k)
+	local blue, light = rgb(44, 104, 190), rgb(214, 226, 240)
+	k.box(move(0, 0.9, 0), V(21, 0.7, 6), INK, M.Metal)
+	k.box(move(0, 1.7, -2.9), V(21, 1.5, 0.3), blue)
+	k.box(move(0, 2.55, -2.95), V(21, 0.25, 0.34), WHITE)
+	k.box(move(0, 4.6, 2.8), V(21, 7, 0.3), light)
+	k.box(move(0, 8.2, 0), V(21.4, 0.7, 6.2), blue)
+	k.egg(move(0, 8.5, 0), V(20, 1.6, 5.6), light)
+	k.box(move(0, 7.7, -0.4), V(18, 0.14, 0.8), LAMP, M.Neon)
+	for _, x in { -10.3, -3.5, 3.5, 10.3 } do
+		k.box(move(x, 5, -2.9), V(0.5, 6.4, 0.3), blue)
+	end
+	for _, x in { -7, 0, 7 } do
+		k.box(move(x, 5.6, 2.6), V(5, 2.8, 0.2), rgb(120, 160, 200), M.Glass)
+		k.tube(move(x, 7, -1) , 5, 0.18, GOLD, M.Metal)
+	end
+	k.box(move(10.5, 4.5, 0), V(0.4, 7, 5.6), blue)
+	k.box(move(10.75, 5.4, 0), V(0.2, 2.4, 4.4), rgb(140, 190, 230), M.Glass)
+	for _, s in { -1, 1 } do
+		k.tube(move(10.8, 2, s * 1.9), 0.3, 0.9, LAMP, M.Neon)
+		for _, x in { -7.4, -5.2, 5.2, 7.4 } do
+			k.tube(move(x, 0.1, s * 2.5) * FACE, 0.5, 1.5, rgb(90, 96, 112), M.Metal)
+		end
+	end
+	return { deck = 1.25, far = 18.5, start = "subwayDoor", ride = "subway",
+		leave = function(a) return move(64 * a * a, 0, 0) end,
+		arrive = function(a) return move(-64 * (1 - a), 0, 0) end }
+end
+
+-- Плетёная корзина на трёх полосатых шарах
+function vehicles.garden(k)
+	local wicker, rim = rgb(196, 148, 92), rgb(140, 92, 58)
+	k.box(move(0, 0.4, 0), V(15, 0.6, 5.6), rim, M.WoodPlanks)
+	for i, y in { 0.9, 1.35, 1.8 } do
+		for _, s in { -1, 1 } do
+			k.box(move(0, y, s * 2.8), V(15.2 + (i % 2) * 0.2, 0.42, 0.5), if i % 2 == 0 then rim else wicker, M.Wood)
+			k.box(move(s * 7.5, y, 0), V(0.5, 0.42, 5.6), if i % 2 == 0 then rim else wicker, M.Wood)
+		end
+	end
+	for i = 0, 14 do
+		k.egg(move(-7 + i, 2.1 + math.sin(i * 1.3) * 0.12, -2.95), V(0.6, 0.6, 0.5), ({ rgb(255, 130, 176), rgb(255, 214, 90), WHITE })[i % 3 + 1])
+	end
+	for i, x in { -7, 0, 7 } do
+		local d = if i == 2 then 10 else 8
+		local y = if i == 2 then 15 else 12.6
+		local color = ({ rgb(236, 92, 84), rgb(255, 190, 70), rgb(120, 180, 90) })[i]
+		k.egg(move(x, y, 0.5), V(d, d * 1.12, d), color)
+		for s = 0, 2 do
+			k.egg(move(x, y, 0.5) * turn(0, s * math.pi / 3 + 0.4, 0), V(d * 0.34, d * 1.135, d * 1.015), WHITE)
+		end
+		k.box(move(x, y - d * 0.62, 0.5), V(1.4, 0.8, 1.4), rim, M.Wood)
+		k.egg(move(x, y - d * 0.62 + 0.7, 0.5), V(0.7, 1.4, 0.7), rgb(255, 180, 70), M.Neon, function(t) return move(0, math.sin(t * 20) * 0.15, 0) end)
+		for _, s in { -1, 1 } do
+			for _, z in { -2.6, 2.6 } do
+				local a, b = V(math.clamp(x + s * 3.2, -7.4, 7.4), 2, z), V(x + s * 0.6, y - d * 0.62, 0.5)
+				k.tube(CFrame.lookAt((a + b) / 2, b) * FACE, (b - a).Magnitude, 0.12, rim)
+			end
+		end
+	end
+	return { deck = 0.7, far = 26, start = "burner", ride = "wind",
+		leave = function(a) return move(10 * a, 36 * a * a, 0) * turn(0, 0, math.sin(a * 5) * 0.05) end,
+		arrive = function(a) return move(-12 * (1 - a), 32 * (1 - a), 0) * turn(0, 0, math.sin(a * 6) * 0.05 * (1 - a)) end }
+end
+
+-- Жёлтый батискаф с перископом и винтом
+function vehicles.abyss(k)
+	local yellow, copper = rgb(246, 196, 62), rgb(196, 116, 70)
+	k.egg(move(0, 2, 0), V(22, 6, 8), yellow)
+	k.box(move(0, 3.3, 0), V(15, 0.4, 5.4), copper, M.DiamondPlate)
+	k.tube(move(0, 2.1, 0), 12, 5.9, yellow)
+	for _, x in { -5.8, 5.8 } do
+		k.tube(move(x, 2.1, 0), 0.5, 6.2, copper, M.Metal)
+	end
+	for i = -1, 1 do
+		k.tube(move(i * 3.4, 1.9, -3.3) * FACE, 1.6, 2, copper, M.Metal)
+		k.tube(move(i * 3.4, 1.9, -3.5) * FACE, 1.6, 1.5, rgb(120, 236, 232), M.Neon)
+	end
+	k.tube(move(10.8, 2, 0), 1.4, 2, copper, M.Metal)
+	k.tube(move(11.5, 2, 0), 0.4, 1.6, LAMP, M.Neon)
+	k.tube(move(-11.4, 2, 0), 2, 0.8, copper, M.Metal)
+	for i = 0, 2 do
+		k.box(move(-12.3, 2, 0) * turn(i * math.pi * 2 / 3, 0, 0) * move(0, 1.3, 0), V(0.3, 2.4, 0.9), GOLD, M.Metal)
+	end
+	k.box(move(-8, 4.6, 0) * turn(0, 0, 0.3), V(3, 2.6, 0.5), copper)
+	k.tube(move(-6.9, 7.2, 0) * UP, 5, 0.5, copper, M.Metal)
+	k.tube(move(-6.4, 9.6, 0), 1.6, 0.7, copper, M.Metal)
+	local dome = k.egg(move(0.6, 3.6, 0), V(17, 11, 7.4), rgb(160, 240, 236), M.Glass)
+	dome.Transparency, dome.CastShadow = 0.86, false
+	return { deck = 3.5, far = 20, start = "thruster", ride = "underwater",
+		leave = function(a) return move(26 * a, 32 * a * a, 0) * turn(0, 0, 0.35 * a) end,
+		arrive = function(a) return move(-46 * (1 - a), 14 * (1 - a), 0) * turn(0, 0, -0.2 * (1 - a)) end }
+end
+
+-- Дорога: цвет вначале и в конце, что пролетает мимо
+type Fly = { part: BasePart, at: Vector3, speed: number, rise: number }
+local ROADS: { [string]: { any } } = {
+	dock = { rgb(14, 18, 52), rgb(64, 60, 120), "stars" },
+	moscow = { rgb(44, 42, 58), rgb(120, 180, 150), "tunnel" },
+	garden = { rgb(126, 198, 240), rgb(36, 112, 156), "clouds" },
+	abyss = { rgb(18, 86, 118), rgb(16, 20, 56), "bubbles" },
+}
+local function buildRoad(kind: string, parent: Instance): { Fly }
+	local list: { Fly } = {}
+	local random = Random.new()
+	local function fly(size: Vector3, at: Vector3, color: Color3, material: Enum.Material, speed: number, rise: number, round: boolean)
+		local p = newPart(parent, size, color, material)
+		p.CastShadow = false
+		if round then
+			local mesh = Instance.new("SpecialMesh")
+			mesh.MeshType = Enum.MeshType.Sphere
+			mesh.Parent = p
+		end
+		table.insert(list, { part = p, at = at, speed = speed, rise = rise })
+		return p
+	end
+	if kind == "tunnel" then
+		local floor = newPart(parent, V(300, 1, 60), rgb(66, 62, 78), M.Concrete)
+		floor.Position = WAY + V(0, -1.2, 10)
+		for i = 0, 11 do
+			fly(V(1.2, 34, 1.2), V(i * 12, 15, 16), rgb(84, 78, 98), M.Concrete, 55, 0, false)
+			fly(V(4, 0.7, 0.5), V(i * 12 + 6, 11, 15.6), LAMP, M.Neon, 55, 0, false)
+			fly(V(1, 0.3, 12), V(i * 12 + 3, -0.6, 0), rgb(116, 84, 66), M.Wood, 55, 0, false)
+		end
+		return list
+	end
+	for _ = 1, if kind == "clouds" then 26 else 60 do
+		local at = V(random:NextNumber(0, 144), random:NextNumber(-20, 34), random:NextNumber(10, 44))
+		if kind == "clouds" then
+			local w = random:NextNumber(9, 18)
+			fly(V(w, w * 0.4, w * 0.6), at, WHITE, M.SmoothPlastic, 220 / at.Z, 0, true)
+			fly(V(w * 0.6, w * 0.42, w * 0.5), at + V(w * 0.3, w * 0.12, -1), WHITE, M.SmoothPlastic, 220 / at.Z, 0, true)
+		elseif kind == "bubbles" then
+			local d = random:NextNumber(0.5, 2)
+			fly(V(d, d, d), at, rgb(150, 236, 240), M.Neon, 260 / at.Z, 5, true).Transparency = 0.45
+		else
+			local d = random:NextNumber(0.2, 0.6)
+			fly(V(d * 5, d, d), at, rgb(220, 230, 255), M.Neon, 700 / at.Z, 0, true)
+		end
+	end
+	if kind == "stars" then
+		fly(V(20, 20, 20), V(120, 16, 46), rgb(226, 140, 90), M.SmoothPlastic, 9, 0, true)
+		fly(V(32, 2, 32), V(120, 16, 46), rgb(250, 214, 160), M.SmoothPlastic, 9, 0, true)
+	end
+	return list
+end
+
+-- Подпись сверху и затемнение на стыках
+local gui = Instance.new("ScreenGui")
+gui.Name = "TravelUi"
+gui.ResetOnSpawn = false
+gui.IgnoreGuiInset = true
+gui.DisplayOrder = 8
+gui.Enabled = false
+gui.Parent = Players.LocalPlayer:WaitForChild("PlayerGui")
+local dark = Instance.new("Frame")
+dark.Size = UDim2.fromScale(1, 1)
+dark.BackgroundColor3 = Color3.new()
+dark.BorderSizePixel = 0
+dark.Parent = gui
+local title = Instance.new("TextLabel")
+title.AnchorPoint = Vector2.new(0.5, 1)
+title.Position = UDim2.new(0.5, 0, 1, -28)
+title.AutomaticSize = Enum.AutomaticSize.X
+title.Size = UDim2.fromOffset(0, 54)
+title.BackgroundColor3 = rgb(23, 30, 50)
+title.TextColor3 = rgb(255, 241, 202)
+title.Font = Enum.Font.GothamBlack
+title.TextSize = 24
+title.ZIndex = 2
+title.Parent = gui
+local corner = Instance.new("UICorner")
+corner.CornerRadius = UDim.new(0, 14)
+corner.Parent = title
+local pad = Instance.new("UIPadding")
+pad.PaddingLeft, pad.PaddingRight = UDim.new(0, 26), UDim.new(0, 26)
+pad.Parent = title
+
+type Rider = { model: Model, seat: CFrame, size: number, landed: number }
+local crew: { Rider } = {}
+local pieces: { Piece } = {}
+local vehicle: any = nil
+local flies: { Fly } = {}
+local wall: Part? = nil
+local lamp: Part? = nil
+local road: { any } = {}
+local way = Instance.new("Folder")
+local toId, toName = "", ""
+local said = 0 -- какие звуки части уже сыграли
+
+-- from и to: карты, ids: персонажи старой карты.
+function Travel.show(from: string, to: string, name: string, ids: { string })
+	Travel.hide()
+	toId, toName, said = to, name, 0
+	Cutscene.build(from, stage, HERE + BACK)
+	Cutscene.build(to, stage, THERE + BACK)
+	local made = Instance.new("Folder")
+	made.Name = "Vehicle"
+	made.Parent = stage
+	vehicle = vehicles[from](kitFor(pieces, made))
+	road = ROADS[from]
+	way = Instance.new("Folder") -- фон дороги виден только в дороге
+	flies = buildRoad(road[3], way)
+	local back = newPart(way, V(900, 500, 2), road[1], M.SmoothPlastic)
+	back.CastShadow = false
+	back.Position = WAY + V(0, 0, 70)
+	wall = back
+	-- Свет, чтобы лица было видно в любое время суток.
+	local holder = newPart(made, Vector3.one, WHITE, M.SmoothPlastic)
+	holder.Transparency = 1
+	local light = Instance.new("PointLight")
+	light.Range, light.Brightness = 46, 1.6
+	light.Color = rgb(255, 242, 222)
+	light.Parent = holder
+	lamp = holder
+
+	for i, id in ids do
+		local size = Riders.get(id).size
+		local model = Cutscene.actor(id, i, 3.7 * size, 3.7)
+		model.Parent = stage
+		local column, second = (i - 1) % 4, i > 4
+		-- Второй ряд стоит выше и сзади, между головами первого.
+		local seat = move((column - 1.5) * 3.3 + (if second then 0.8 else -0.8), vehicle.deck + (if second then 1.1 else 0), if second then 1.3 else -1.2)
+		table.insert(crew, { model = model, seat = seat, size = size, landed = 0 })
+	end
+	stage.Parent = workspace
+	gui.Enabled = true
+	SoundFx.ambience(from)
+	Travel.update(0)
+end
+
+local function stepSound(rider: Rider, count: number)
+	if count > rider.landed then
+		rider.landed = count
+		SoundFx.land(0.4, rider.size)
+	end
+end
+
+local function say(number: number, action: () -> ())
+	if said < number then
+		said = number
+		action()
+	end
+end
+
+function Travel.update(t: number)
+	if not vehicle or not wall or not lamp then
+		return
+	end
+	local origin, place
+	if t < ROAD then
+		origin = HERE
+		place = PARK * vehicle.leave(math.clamp((t - LEAVE) / (ROAD - LEAVE), 0, 1))
+	elseif t < ARRIVE then
+		origin = WAY
+		local k = (t - ROAD) / (ARRIVE - ROAD)
+		place = move(math.sin(t * 1.3) * 1.2 + (k - 0.5) * 4, 1.5 + math.sin(t * 2.6) * (if road[3] == "tunnel" then 0.08 else 0.6), 0) * turn(0, 0, math.sin(t * 1.9) * 0.03)
+		wall.Color = (road[1] :: Color3):Lerp(road[2], ramp(k, 0.3, 1))
+		for _, f in flies do
+			local x = (f.at.X - f.speed * (t - ROAD)) % 144 - 72
+			f.part.Position = WAY + V(x, (f.at.Y + 20 + f.rise * (t - ROAD)) % 54 - 20, f.at.Z)
+		end
+	else
+		origin = THERE
+		place = PARK * vehicle.arrive(1 - (1 - math.clamp((t - ARRIVE) / 1.3, 0, 1)) ^ 2)
+	end
+	way.Parent = if origin == WAY then stage else nil
+	place = move(origin) * place
+
+	local parts, frames = {}, {}
+	for i, p in pieces do
+		parts[i] = p.part
+		frames[i] = place * (if p.spin then p.spin(t) * p.rest else p.rest)
+	end
+	workspace:BulkMoveTo(parts, frames, Enum.BulkMoveMode.FireCFrameChanged)
+
+	for i, rider in crew do
+		local side = if i % 2 == 0 then 1 else -1
+		local cf
+		if t < ROAD then
+			local k = (t - 0.1 - (i - 1) * 0.24) / 1.5 -- бегут по очереди
+			local seat = place * rider.seat
+			local ahead = origin + V(rider.seat.X, 0, -4)
+			if k < 0.62 then
+				local walk = math.clamp(k / 0.62, 0, 1)
+				local beats = walk * 4
+				cf = move((origin + V(side * 24, 0, -4)):Lerp(ahead, walk)) * move(0, math.abs(math.sin(beats * math.pi)) * 1.1, 0) * turn(0, side * math.pi / 2 * (1 - ramp(walk, 0.9, 1)), 0)
+				stepSound(rider, math.floor(beats))
+			elseif k < 1 then
+				local jump = (k - 0.62) / 0.38
+				cf = move(ahead:Lerp(seat.Position, jump)) * move(0, math.sin(jump * math.pi) * 3, 0) * turn(-jump * math.pi * (if i % 3 == 0 then 2 else 0), 0, 0)
+			else
+				stepSound(rider, 5)
+				cf = seat * move(0, math.abs(math.sin(t * 6 + i)) * 0.25, 0)
+			end
+		elseif t < ARRIVE then
+			-- В дороге подпрыгивают и смотрят по сторонам.
+			cf = place * rider.seat * move(0, math.abs(math.sin(t * 4 + i * 1.7)) * 0.3, 0) * turn(0, math.sin(t * 1.6 + i) * 0.4, math.sin(t * 4 + i) * 0.06)
+		else
+			local k = (t - ARRIVE - 1.25 - (i - 1) * 0.12) / 0.7
+			local ground = origin + V((i - 4.5) * 3.1, 0, -4.4 + (i % 2) * 1.2)
+			if k <= 0 then
+				cf = place * rider.seat
+			elseif k < 1 then
+				local seat = place * rider.seat
+				cf = move(seat.Position:Lerp(ground, k)) * move(0, math.sin(k * math.pi) * 3.4, 0) * turn(0, k * math.pi * 2, 0)
+			else
+				stepSound(rider, 6)
+				local b = t * 2.2 + i * 0.5
+				cf = move(ground) * move(0, math.abs(math.sin(b * math.pi)) * 0.8, 0) * turn(0, 0, math.sin(b * math.pi) * 0.12)
+			end
+		end
+		rider.model:PivotTo(cf)
+	end
+
+	if t >= LEAVE - 0.1 then
+		say(1, function() SoundFx.cue(vehicle.start, 0.4, 1, 3) end)
+	end
+	if t >= ROAD then
+		say(2, function()
+			SoundFx.stopScene()
+			SoundFx.cue(vehicle.ride, 0.3, 1, ARRIVE - ROAD + 0.4)
+		end)
+	end
+	if t >= ARRIVE then
+		say(3, function()
+			SoundFx.ambience(toId)
+			SoundFx.cue("whoosh", 0.16, 0.8, 1.2)
+		end)
+	end
+	if t >= ARRIVE + 2.6 then
+		say(4, function() SoundFx.cue("applause", 0.12, 1.05, 2.2) end)
+	end
+
+	title.Text = if t < ARRIVE then `Едем: {toName}` else `{toName}!`
+	local cut = math.max(1 - math.abs(t - ROAD) / 0.28, 1 - math.abs(t - ARRIVE) / 0.35, 1 - t / 0.35, (t - FINISH + 0.4) / 0.4, 0)
+	dark.BackgroundTransparency = 1 - math.min(cut, 1)
+
+	-- Камера медленно плывёт, на прибытии подъезжает.
+	local far = vehicle.far - (if t >= ARRIVE then ramp(t, ARRIVE + 1, FINISH) * 3 elseif t < ROAD then ramp(t, 0, LEAVE) * 2 else 0)
+	local high = if vehicle.far > 25 and t < ARRIVE + 1.4 then 7.4 else 4.6
+	local camera = workspace.CurrentCamera
+	camera.CameraType = Enum.CameraType.Scriptable
+	camera.CFrame = CFrame.lookAt(origin + V(math.sin(t * 0.5) * 4, high + 2.6, -far + 3), origin + V(0, high, 2))
+	lamp.Position = origin + V(0, 12, -13)
+end
+
+function Travel.hide()
+	if not vehicle then
+		return
+	end
+	vehicle, wall, lamp = nil, nil, nil
+	gui.Enabled = false
+	stage.Parent = nil
+	stage:ClearAllChildren()
+	way:Destroy()
+	table.clear(crew)
+	table.clear(pieces)
+	flies = {}
+	SoundFx.stopScene()
+end
+
+return Travel

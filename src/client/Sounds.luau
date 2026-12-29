@@ -7,7 +7,6 @@ local SoundFx = require(script.Parent:WaitForChild("SoundFx"))
 
 local Sounds = {}
 local signal = "rbxasset://sounds/volume_slider.ogg"
-local impact = "rbxasset://sounds/action_jump_land.mp3"
 
 -- Короткие сигналы звучат у игрока независимо от высоты камеры.
 local function pulse(asset: string, speed: number, volume: number, duration: number)
@@ -79,7 +78,7 @@ function Sounds.update(view)
 			SoundFx.crash()
 			pulse(signal, 0.57, 0.28, 0.14)
 		elseif last.state == "ready" then
-			pulse(impact, 1.65, 0.24, 0.15)
+			SoundFx.tripStart()
 		end
 		-- Последние пять секунд тикают.
 		local left = math.ceil(view.battery)
