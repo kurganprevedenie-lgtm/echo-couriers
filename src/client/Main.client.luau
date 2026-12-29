@@ -1,4 +1,5 @@
 -- Игровой цикл прототипа: едем, записываем поездку, прошлые поездки едут рядом.
+local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
@@ -36,6 +37,7 @@ local Lesson = require(Shared:WaitForChild("Lesson"))
 local Pets = require(Shared:WaitForChild("Pets"))
 local UiHint = require(script.Parent:WaitForChild("UiHint"))
 local Silly = require(script.Parent:WaitForChild("Silly"))
+local Remarks = require(Shared:WaitForChild("Remarks"))
 local Tricks = require(Shared:WaitForChild("Tricks"))
 local UiTricks = require(script.Parent:WaitForChild("UiTricks"))
 local UiReceipt = require(script.Parent:WaitForChild("UiReceipt"))
@@ -126,6 +128,7 @@ local lesson = Lesson.new(not Ui.wantsRace and Ui.level == "dock" and Lesson.new
 UiInvite.onOpen = UiPets.show
 local crashTimes: { number } = {} -- когда врезался в этой поездке, для парада
 local legTime, legCrashes = 0, 0 -- секунды и аварии с прошлой доставки, вместе с повторами
+local tripCrashes, scenes = 0, 0 -- аварии последней доставки и сколько сцен показали: для слов персонажа
 local overTime = 0 -- сколько уже виден итог смены
 local shiftTricks = 0 -- трюков за смену
 local paradeTrips: { Parade.Trip } = {}
@@ -431,6 +434,7 @@ local function drive(dt: number)
 		Lesson.delivered(lesson)
 		shiftTricks += tricks.count
 		PetData.trip(Level.id, routeIndex, { tricks = tricks.points, count = tricks.count, time = if Race.active then nil else legTime, crashes = legCrashes }) -- монеты и звёзды считает сервер
+		tripCrashes = legCrashes
 		legTime, legCrashes = 0, 0
 	end
 end
@@ -516,7 +520,8 @@ local function cheer(dt: number)
 		state = "scene"
 		sceneTime, zoom = 0, 0
 		workspace.CurrentCamera.FieldOfView = FOV
-		Cutscene.show(routeIndex)
+		scenes += 1
+		Cutscene.show(routeIndex, Remarks.pick({ crashes = tripCrashes, tricks = tricks.count, pet = (Players.LocalPlayer:GetAttribute("Pets") or "") ~= "" }, scenes))
 	end
 end
 

@@ -7,8 +7,8 @@ local rgb = Color3.fromRGB
 local V, move, turn = Vector3.new, CFrame.new, CFrame.Angles
 local pi = math.pi
 
-type Piece = { part: BasePart, rest: CFrame, size: Vector3, group: string, look: { any }? }
-export type Body = { model: Model, pieces: { Piece }, scale: number, pivots: { [string]: Vector3 }, floats: boolean, shown: number }
+type Piece = { part: BasePart, rest: CFrame, size: Vector3, group: string, look: { any }?, eye: boolean?, tone: Color3? }
+export type Body = { model: Model, pieces: { Piece }, scale: number, pivots: { [string]: Vector3 }, floats: boolean, shown: number, shut: boolean? }
 
 local WHITE, INK, GOLD, PINK = rgb(248, 248, 252), rgb(30, 32, 46), rgb(255, 200, 70), rgb(255, 150, 170)
 
@@ -53,6 +53,7 @@ local function kit(pieces: { Piece }, model: Instance)
 	end
 	-- Глаза с бликом. d: размер, mood: sleepy прикрыты, star горят
 	function k.eyes(x, y, z, d, mood: string?)
+		local first = #pieces + 1
 		k.both(function(s)
 			if mood == "robot" then
 				k.egg(s * x, y, z, d * 0.8, d, d * 0.4, rgb(110, 250, 255), nil, M.Neon)
@@ -65,6 +66,9 @@ local function kit(pieces: { Piece }, model: Instance)
 				k.egg(s * x, y + d * 0.3, z - d * 0.05, d * 1.1, d * 0.7, d * 0.62, rgb(150, 130, 150))
 			end
 		end)
+		for i = first, #pieces do
+			pieces[i].eye = true
+		end
 	end
 	function k.cheeks(x, y, z, color: Color3?)
 		k.both(function(s) k.egg(s * x, y, z, 0.3, 0.18, 0.12, color or PINK) end)
@@ -1210,10 +1214,31 @@ function PetModel.has(id: string): boolean
 	return builds[id] ~= nil
 end
 
+-- Закрыть или открыть глаза: сплющиваем их в щёлочки, лишних деталей не нужно.
+function PetModel.shut(body: Body, closed: boolean)
+	if (body.shut or false) == closed then
+		return
+	end
+	body.shut = closed
+	for _, piece in body.pieces do
+		if piece.eye then
+			local size = piece.size * body.scale * body.shown
+			piece.part.Size = if closed then size * Vector3.new(1.1, 0.14, 1) else size
+			if closed then
+				piece.tone = piece.part.Color
+				piece.part.Color = INK
+			elseif piece.tone then
+				piece.part.Color = piece.tone
+			end
+		end
+	end
+end
+
 -- Ставит все детали. groups: поворот каждой группы вокруг её точки из pivots.
 function PetModel.place(body: Body, at: CFrame, groups: { [string]: CFrame }, grow: number?)
 	local size = math.max(grow or 1, 0.02)
 	if size ~= body.shown then
+		PetModel.shut(body, false)
 		body.shown = size
 		for _, piece in body.pieces do
 			piece.part.Size = piece.size * body.scale * size

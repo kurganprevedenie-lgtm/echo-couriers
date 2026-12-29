@@ -124,6 +124,22 @@ local lineLabel = text(32, 46, 18, Color3.fromRGB(255, 241, 202))
 local hint = text(80, 18, 12, Color3.fromRGB(150, 165, 195))
 hint.Text = "Дальше: любая кнопка"
 
+-- Облачко со словами о поездке, всплывает над персонажем посреди сцены.
+local REMARK = 2.4 -- на какой секунде
+local bubble = Instance.new("TextLabel")
+bubble.Name = "Remark"
+bubble.AnchorPoint, bubble.Position = Vector2.new(0.5, 0), UDim2.new(0.5, 0, 0, 14)
+bubble.Size, bubble.AutomaticSize = UDim2.fromOffset(300, 46), Enum.AutomaticSize.None
+bubble.BackgroundColor3, bubble.TextColor3 = Color3.fromRGB(255, 250, 236), Color3.fromRGB(23, 30, 50)
+bubble.Font, bubble.TextSize, bubble.Visible = Enum.Font.GothamBlack, 18, false
+bubble.Parent = gui
+local bubbleCorner = Instance.new("UICorner")
+bubbleCorner.CornerRadius = UDim.new(0.5, 0)
+bubbleCorner.Parent = bubble
+local bubbleScale = Instance.new("UIScale")
+bubbleScale.Parent = bubble
+local remark: string? = nil
+
 local actor: Model? = nil
 local show: Dances.Show? = nil
 local animate: ((t: number) -> Dances.Pose)? = nil
@@ -193,7 +209,9 @@ function Cutscene.actor(id: string, index: number, height: number, width: number
 	return model
 end
 
-function Cutscene.show(index: number)
+-- said: что персонаж скажет про поездку (Remarks.luau)
+function Cutscene.show(index: number, said: string?)
+	remark, bubble.Visible = said, false
 	local place = PLACES[Level.id]
 	if built ~= Level.id then -- карта могла смениться
 		built = Level.id
@@ -224,6 +242,12 @@ function Cutscene.update(t: number)
 	end
 	local pose = animate(t)
 	fireworks(t)
+
+	if remark and t >= REMARK then
+		bubble.Text, bubble.Visible = remark, true
+		local k = math.clamp((t - REMARK) / 0.3, 0, 1)
+		bubbleScale.Scale = 1 + (1 - k) * -0.6 + math.sin(k * math.pi) * 0.12 -- выскакивает и пружинит
+	end
 
 	-- Звуки персонажа, каждый в свой момент танца.
 	while show.sounds[nextSound] and t >= show.sounds[nextSound][1] and t < Config.SceneTime do
