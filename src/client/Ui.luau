@@ -1,18 +1,21 @@
 -- Надписи на экране. Файл интерфейса (WhoisGregory).
 -- Main вызывает Ui.update каждый кадр и ничего не знает о том, как всё нарисовано.
 local Players = game:GetService("Players")
+local Debris = game:GetService("Debris")
+local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local Config = require(Shared:WaitForChild("Config"))
 local Sounds = require(script.Parent:WaitForChild("Sounds"))
 
 export type View = {
-	state: string, -- ready | drive | over
+	state: string, -- ready | drive | cheer | scene | boom | over
 	battery: number,
 	routeIndex: number,
 	routeCount: number,
 	name: string,
 	line: string,
+	crashes: number,
 }
 
 local gui = Instance.new("ScreenGui")
@@ -20,9 +23,21 @@ gui.Name = "EchoCouriersUi"
 gui.ResetOnSpawn = false
 gui.Parent = Players.LocalPlayer:WaitForChild("PlayerGui")
 
+-- Таймер смены: главное число на экране.
+local timer = Instance.new("TextLabel")
+timer.Name = "Timer"
+timer.AnchorPoint = Vector2.new(0.5, 0)
+timer.Position = UDim2.new(0.5, 0, 0, 0)
+timer.Size = UDim2.fromOffset(200, 44)
+timer.BackgroundTransparency = 1
+timer.TextStrokeTransparency = 0.4
+timer.TextSize = 42
+timer.Font = Enum.Font.GothamBlack
+timer.Parent = gui
+
 local label = Instance.new("TextLabel")
 label.AnchorPoint = Vector2.new(0.5, 0)
-label.Position = UDim2.new(0.5, 0, 0, 4)
+label.Position = UDim2.new(0.5, 0, 0, 46)
 label.Size = UDim2.new(0.9, 0, 0, 50)
 label.TextYAlignment = Enum.TextYAlignment.Top
 label.BackgroundTransparency = 1
@@ -108,23 +123,14 @@ for _, direction in { -1, 1 } do
 end
 
 local pocket = panel(bag, "BatteryPocket", 12, 53, 240, 30, ink, 8)
-local track = panel(pocket, "Track", 9, 8, 166, 14, webbing, 4)
+local track = panel(pocket, "Track", 9, 8, 222, 14, webbing, 4)
 local full = Color3.fromRGB(72, 237, 171)
 local low = Color3.fromRGB(255, 206, 78)
 local critical = Color3.fromRGB(255, 100, 105)
-local fill = panel(track, "Fill", 0, 0, 166, 14, full, 4)
+local fill = panel(track, "Fill", 0, 0, 222, 14, full, 4)
 for i = 1, 9 do
-	panel(track, "Divider", math.round(166 * i / 10) - 1, 0, 2, 14, ink, 0)
+	panel(track, "Divider", math.round(222 * i / 10) - 1, 0, 2, 14, ink, 0)
 end
-
-local seconds = Instance.new("TextLabel")
-seconds.Name = "Seconds"
-seconds.BackgroundTransparency = 1
-seconds.Position = UDim2.fromOffset(179, 0)
-seconds.Size = UDim2.new(0, 56, 1, 0)
-seconds.Font = Enum.Font.GothamBold
-seconds.TextSize = 19
-seconds.Parent = pocket
 
 local shown = Config.Battery
 local lastUpdate = os.clock()
@@ -143,8 +149,9 @@ local function updateBattery(charge: number)
 	local color = if ratio <= 0.2 then critical elseif ratio <= 0.5 then low else full
 	fill.Size = UDim2.fromScale(math.clamp(shown / Config.Battery, 0, 1), 1)
 	fill.BackgroundColor3 = color
-	seconds.TextColor3 = color
-	seconds.Text = `{math.ceil(charge)} с`
+	local left = math.ceil(charge)
+	timer.TextColor3 = color
+	timer.Text = string.format("%d:%02d", left // 60, left % 60)
 end
 
 -- Пока меню открыто, Main ждёт загрузки Ui и ещё не принимает команды езды.
@@ -155,16 +162,65 @@ lastUpdate = os.clock()
 
 local Ui = {}
 
+-- Кнопка возврата на старт: на телефоне нет клавиши R.
+local retry = Instance.new("TextButton")
+retry.Name = "Retry"
+retry.AnchorPoint = Vector2.new(1, 1)
+retry.Position = UDim2.new(1, -14, 1, -14)
+retry.Size = UDim2.fromOffset(118, 44)
+retry.BackgroundColor3 = ink
+retry.BackgroundTransparency = 0.15
+retry.TextColor3 = cream
+retry.TextSize = 15
+retry.Font = Enum.Font.GothamBold
+retry.Text = `R: на старт\n−{Config.RetryCost} с`
+retry.Parent = gui
+local retryCorner = Instance.new("UICorner")
+retryCorner.CornerRadius = UDim.new(0, 10)
+retryCorner.Parent = retry
+Ui.retry = retry.Activated
+
+-- Добавленные или потерянные секунды всплывают над сумкой.
+function Ui.addSeconds(amount: number)
+	local pop = Instance.new("TextLabel")
+	pop.Name = "Seconds"
+	pop.AnchorPoint = Vector2.new(0.5, 1)
+	pop.Position = UDim2.new(0.5, 0, 1, -100)
+	pop.Size = UDim2.fromOffset(200, 44)
+	pop.BackgroundTransparency = 1
+	pop.TextStrokeTransparency = 0.3
+	pop.TextSize = 38
+	pop.Font = Enum.Font.GothamBlack
+	pop.TextColor3 = if amount > 0 then full else critical
+	pop.Text = if amount > 0 then `+{amount} с` else `−{-amount} с`
+	pop.Parent = gui
+	TweenService:Create(pop, TweenInfo.new(1.2, Enum.EasingStyle.Quad, Enum.EasingDirection.In), {
+		Position = UDim2.new(0.5, 0, 1, -160),
+		TextTransparency = 1,
+		TextStrokeTransparency = 1,
+	}):Play()
+	Debris:AddItem(pop, 1.3)
+end
+
 function Ui.update(view: View)
 	Sounds.update(view)
+	gui.Enabled = view.state ~= "scene"
+	retry.Visible = view.state == "drive"
 	updateBattery(view.battery)
 	-- Только самое нужное: длинный текст во время езды никто не читает.
 	local touch = UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
 	if view.state == "over" then
 		label.Text = (if view.battery > 0 then "Смена закончена" else "Батарея села")
 			.. (if touch then "\nКоснись: ещё раз" else "\nR: ещё раз")
+	elseif view.state == "cheer" then
+		label.Text = "Доставлено!"
+	elseif view.state == "boom" then
+		label.Text = `Взрыв! Заново, −{Config.RetryCost} с`
 	else
 		label.Text = `{view.name} · {view.routeIndex}/{view.routeCount}`
+		if view.crashes > 0 then
+			label.Text ..= `\nУдары: {view.crashes}/{Config.MaxCrashes}`
+		end
 		if view.state == "ready" then
 			label.Text ..= if touch then "\nКоснись: поехали" else "\nW: газ · A/D: поворот · S: тормоз"
 		end

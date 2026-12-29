@@ -1,0 +1,70 @@
+-- Дым, искры и обломки. Только картинка: на езду не влияют.
+local Debris = game:GetService("Debris")
+local TweenService = game:GetService("TweenService")
+
+local Effects = {}
+
+local function emitter(parent: Part, name: string, texture: string): ParticleEmitter
+	local e = Instance.new("ParticleEmitter")
+	e.Name = name
+	e.Texture = texture
+	e.Enabled = false
+	e.EmissionDirection = Enum.NormalId.Top
+	e.Parent = parent
+	return e
+end
+
+function Effects.smoke(robot: Part): ParticleEmitter
+	local e = emitter(robot, "Smoke", "rbxasset://textures/particles/smoke_main.dds")
+	e.Color = ColorSequence.new(Color3.fromRGB(90, 90, 95), Color3.fromRGB(190, 190, 195))
+	e.Size = NumberSequence.new(1.5, 6)
+	e.Transparency = NumberSequence.new(0.2, 1)
+	e.Lifetime = NumberRange.new(0.8, 1.4)
+	e.Speed = NumberRange.new(6, 10)
+	e.SpreadAngle = Vector2.new(20, 20)
+	e.Rate = 35
+	return e
+end
+
+function Effects.joy(robot: Part): ParticleEmitter
+	local e = emitter(robot, "Joy", "rbxasset://textures/particles/sparkles_main.dds")
+	e.Color = ColorSequence.new(Color3.fromRGB(255, 225, 90), Color3.fromRGB(90, 255, 170))
+	e.Size = NumberSequence.new(1.6, 0)
+	e.Lifetime = NumberRange.new(0.6, 1)
+	e.Speed = NumberRange.new(10, 16)
+	e.SpreadAngle = Vector2.new(60, 60)
+	e.Rate = 25
+	return e
+end
+
+-- Вспышка и обломки. Только картинка: давление взрыва выключено.
+function Effects.boom(parent: Instance, position: Vector3, look: { Color: Color3, Material: Enum.Material })
+	local e = Instance.new("Explosion")
+	e.BlastPressure = 0
+	e.DestroyJointRadiusPercent = 0
+	e.BlastRadius = 10
+	e.Position = position
+	e.Parent = parent
+	Effects.burst(parent, position, look, 26)
+end
+
+-- Разлетающиеся куски, через пару секунд тают.
+function Effects.burst(parent: Instance, position: Vector3, look: { Color: Color3, Material: Enum.Material }, count: number)
+	for _ = 1, count do
+		local size = 0.6 + math.random() * 1.2
+		local p = Instance.new("Part")
+		p.Name = "Debris"
+		p.Size = Vector3.new(size, size * 0.6, size)
+		p.Color = look.Color
+		p.Material = look.Material
+		p.CFrame = CFrame.new(position + Vector3.new(math.random() * 3 - 1.5, math.random() * 2, math.random() * 3 - 1.5))
+			* CFrame.Angles(math.random() * 6, math.random() * 6, 0)
+		p.AssemblyLinearVelocity = Vector3.new(math.random(-22, 22), math.random(18, 38), math.random(-22, 22))
+		p.AssemblyAngularVelocity = Vector3.new(math.random(-15, 15), math.random(-15, 15), math.random(-15, 15))
+		p.Parent = parent
+		TweenService:Create(p, TweenInfo.new(0.6, Enum.EasingStyle.Linear, Enum.EasingDirection.Out, 0, false, 1.2), { Transparency = 1 }):Play()
+		Debris:AddItem(p, 1.9)
+	end
+end
+
+return Effects

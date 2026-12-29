@@ -1,0 +1,575 @@
+{
+  "className": "Folder",
+  "children": [
+    {
+      "name": "ControlCenter",
+      "className": "Folder",
+      "children": [
+        {
+          "name": "Core_Neon",
+          "className": "MeshPart",
+          "properties": {
+            "MeshId": "rbxassetid://130772952124043",
+            "Size": [
+              8.9052,
+              1.1,
+              8.9052
+            ],
+            "InitialSize": [
+              8.9052,
+              1.1,
+              8.9052
+            ],
+            "CFrame": [
+              0.0,
+              6.93,
+              0.0,
+              1,
+              0,
+              0,
+              0,
+              1,
+              0,
+              0,
+              0,
+              1
+            ],
+            "Anchored": true,
+            "CanCollide": false
+          }
+        },
+        {
+          "name": "Structure",
+          "className": "MeshPart",
+          "properties": {
+            "MeshId": "rbxassetid://71221301663538",
+            "Size": [
+              16.0,
+              6.85,
+              16.0
+            ],
+            "InitialSize": [
+              16.0,
+              6.85,
+              16.0
+            ],
+            "CFrame": [
+              0.0,
+              3.425,
+              0.0,
+              1,
+              0,
+              0,
+              0,
+              1,
+              0,
+              0,
+              0,
+              1
+            ],
+            "Anchored": true,
+            "CanCollide": false
+          },
+          "children": [
+            {
+              "name": "Surface",
+              "className": "SurfaceAppearance",
+              "properties": {
+                "ColorMap": "rbxassetid://84224607838738",
+                "NormalMap": "rbxassetid://130745093940841",
+                "RoughnessMap": "rbxassetid://79356493885994",
+                "MetalnessMap": "rbxassetid://138174358531199"
+              }
+            }
+          ]
+        },
+        {
+          "name": "Windows_Neon",
+          "className": "MeshPart",
+          "properties": {
+            "MeshId": "rbxassetid://129396755058121",
+            "Size": [
+              12.7475,
+              1.45,
+              13.269
+            ],
+            "InitialSize": [
+              12.7475,
+              1.45,
+              13.269
+            ],
+            "CFrame": [
+              0.0,
+              3.58,
+              0.2608,
+              1,
+              0,
+              0,
+              0,
+              1,
+              0,
+              0,
+              0,
+              1
+            ],
+            "Anchored": true,
+            "CanCollide": false
+          }
+        }
+      ]
+    },
+    {
+      "name": "Greenhouse",
+      "className": "Folder",
+      "children": [
+        {
+          "name": "Glass",
+          "className": "MeshPart",
+          "properties": {
+            "MeshId": "rbxassetid://130363712697598",
+            "Size": [
+              37.24,
+              3.94,
+              25.44
+            ],
+            "InitialSize": [
+              37.24,
+              3.94,
+              25.44
+            ],
+            "CFrame": [
+              0.0,
+              5.2,
+              0.0,
+              1,
+              0,
+              0,
+              0,
+              1,
+              0,
+              0,
+              0,
+              1
+            ],
+            "Anchored": true,
+            "CanCollide": false
+          }
+        },
+        {
+          "name": "Structure",
+          "className": "MeshPart",
+          "properties": {
+            "MeshId": "rbxassetid://89881112470429",
+            "Size": [
+              42.0,
+              7.44,
+              30.0
+            ],
+            "InitialSize": [
+              42.0,
+              7.44,
+              30.0
+            ],
+            "CFrame": [
+              0.0,
+              3.72,
+              0.0,
+              1,
+              0,
+              0,
+              0,
+              1,
+              0,
+              0,
+              0,
+              1
+            ],
+            "Anchored": true,
+            "CanCollide": false
+          },
+          "children": [
+            {
+              "name": "Surface",
+              "className": "SurfaceAppearance",
+              "properties": {
+                "ColorMap": "rbxassetid://84224607838738",
+                "NormalMap": "rbxassetid://130745093940841",
+                "RoughnessMap": "rbxassetid://79356493885994",
+                "MetalnessMap": "rbxassetid://138174358531199"
+              }
+            }
+          ]
+        },
+        {
+          "name": "Windows_Neon",
+          "className": "MeshPart",
+          "properties": {
+            "MeshId": "rbxassetid://71274442684277",
+            "Size": [
+              37.53,
+              1.435,
+              26.26
+            ],
+            "InitialSize": [
+              37.53,
+              1.435,
+              26.26
+            ],
+            "CFrame": [
+              0.0,
+              3.9975,
+              0.0,
+              1,
+              0,
+              0,
+              0,
+              1,
+              0,
+              0,
+              0,
+              1
+            ],
+            "Anchored": true,
+            "CanCollide": false
+          }
+        }
+      ]
+    },
+    {
+      "name": "HousesA",
+      "className": "Folder",
+      "children": [
+        {
+          "name": "Light_Neon",
+          "className": "MeshPart",
+          "properties": {
+            "MeshId": "rbxassetid://103062181788238",
+            "Size": [
+              0.302,
+              0.29,
+              0.302
+            ],
+            "InitialSize": [
+              0.302,
+              0.29,
+              0.302
+            ],
+            "CFrame": [
+              -12.64,
+              8.675,
+              6.8,
+              1,
+              0,
+              0,
+              0,
+              1,
+              0,
+              0,
+              0,
+              1
+            ],
+            "Anchored": true,
+            "CanCollide": false
+          }
+        },
+        {
+          "name": "Structure",
+          "className": "MeshPart",
+          "properties": {
+            "MeshId": "rbxassetid://140444569258999",
+            "Size": [
+              42.0,
+              8.72,
+              30.0
+            ],
+            "InitialSize": [
+              42.0,
+              8.72,
+              30.0
+            ],
+            "CFrame": [
+              0.0,
+              4.36,
+              0.0,
+              1,
+              0,
+              0,
+              0,
+              1,
+              0,
+              0,
+              0,
+              1
+            ],
+            "Anchored": true,
+            "CanCollide": false
+          },
+          "children": [
+            {
+              "name": "Surface",
+              "className": "SurfaceAppearance",
+              "properties": {
+                "ColorMap": "rbxassetid://84224607838738",
+                "NormalMap": "rbxassetid://130745093940841",
+                "RoughnessMap": "rbxassetid://79356493885994",
+                "MetalnessMap": "rbxassetid://138174358531199"
+              }
+            }
+          ]
+        },
+        {
+          "name": "Windows_Neon",
+          "className": "MeshPart",
+          "properties": {
+            "MeshId": "rbxassetid://133918383461537",
+            "Size": [
+              37.499,
+              5.49,
+              26.007
+            ],
+            "InitialSize": [
+              37.499,
+              5.49,
+              26.007
+            ],
+            "CFrame": [
+              0.4125,
+              3.965,
+              -0.1235,
+              1,
+              0,
+              0,
+              0,
+              1,
+              0,
+              0,
+              0,
+              1
+            ],
+            "Anchored": true,
+            "CanCollide": false
+          }
+        }
+      ]
+    },
+    {
+      "name": "HousesB",
+      "className": "Folder",
+      "children": [
+        {
+          "name": "Structure",
+          "className": "MeshPart",
+          "properties": {
+            "MeshId": "rbxassetid://95922721635778",
+            "Size": [
+              42.0,
+              7.45,
+              30.0
+            ],
+            "InitialSize": [
+              42.0,
+              7.45,
+              30.0
+            ],
+            "CFrame": [
+              0.0,
+              3.725,
+              0.0,
+              1,
+              0,
+              0,
+              0,
+              1,
+              0,
+              0,
+              0,
+              1
+            ],
+            "Anchored": true,
+            "CanCollide": false
+          },
+          "children": [
+            {
+              "name": "Surface",
+              "className": "SurfaceAppearance",
+              "properties": {
+                "ColorMap": "rbxassetid://84224607838738",
+                "NormalMap": "rbxassetid://130745093940841",
+                "RoughnessMap": "rbxassetid://79356493885994",
+                "MetalnessMap": "rbxassetid://138174358531199"
+              }
+            }
+          ]
+        },
+        {
+          "name": "Windows_Neon",
+          "className": "MeshPart",
+          "properties": {
+            "MeshId": "rbxassetid://82512631674116",
+            "Size": [
+              37.173,
+              3.555,
+              26.4784
+            ],
+            "InitialSize": [
+              37.173,
+              3.555,
+              26.4784
+            ],
+            "CFrame": [
+              0.4569,
+              4.6325,
+              0.2496,
+              1,
+              0,
+              0,
+              0,
+              1,
+              0,
+              0,
+              0,
+              1
+            ],
+            "Anchored": true,
+            "CanCollide": false
+          }
+        }
+      ]
+    },
+    {
+      "name": "Market",
+      "className": "Folder",
+      "children": [
+        {
+          "name": "Structure",
+          "className": "MeshPart",
+          "properties": {
+            "MeshId": "rbxassetid://104771829658325",
+            "Size": [
+              42.0,
+              6.33,
+              30.0
+            ],
+            "InitialSize": [
+              42.0,
+              6.33,
+              30.0
+            ],
+            "CFrame": [
+              0.0,
+              3.165,
+              0.0,
+              1,
+              0,
+              0,
+              0,
+              1,
+              0,
+              0,
+              0,
+              1
+            ],
+            "Anchored": true,
+            "CanCollide": false
+          },
+          "children": [
+            {
+              "name": "Surface",
+              "className": "SurfaceAppearance",
+              "properties": {
+                "ColorMap": "rbxassetid://84224607838738",
+                "NormalMap": "rbxassetid://130745093940841",
+                "RoughnessMap": "rbxassetid://79356493885994",
+                "MetalnessMap": "rbxassetid://138174358531199"
+              }
+            }
+          ]
+        },
+        {
+          "name": "Windows_Neon",
+          "className": "MeshPart",
+          "properties": {
+            "MeshId": "rbxassetid://109399515999379",
+            "Size": [
+              37.524,
+              4.44,
+              26.374
+            ],
+            "InitialSize": [
+              37.524,
+              4.44,
+              26.374
+            ],
+            "CFrame": [
+              0.0,
+              3.95,
+              0.0,
+              1,
+              0,
+              0,
+              0,
+              1,
+              0,
+              0,
+              0,
+              1
+            ],
+            "Anchored": true,
+            "CanCollide": false
+          }
+        }
+      ]
+    },
+    {
+      "name": "RoadStraight",
+      "className": "Folder",
+      "children": [
+        {
+          "name": "Structure",
+          "className": "MeshPart",
+          "properties": {
+            "MeshId": "rbxassetid://104274118990735",
+            "Size": [
+              12.0,
+              0.1,
+              12.0
+            ],
+            "InitialSize": [
+              12.0,
+              0.1,
+              12.0
+            ],
+            "CFrame": [
+              0.0,
+              0.05,
+              0.0,
+              1,
+              0,
+              0,
+              0,
+              1,
+              0,
+              0,
+              0,
+              1
+            ],
+            "Anchored": true,
+            "CanCollide": false
+          },
+          "children": [
+            {
+              "name": "Surface",
+              "className": "SurfaceAppearance",
+              "properties": {
+                "ColorMap": "rbxassetid://84224607838738",
+                "NormalMap": "rbxassetid://130745093940841",
+                "RoughnessMap": "rbxassetid://79356493885994",
+                "MetalnessMap": "rbxassetid://138174358531199"
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

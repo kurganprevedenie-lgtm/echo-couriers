@@ -1,0 +1,349 @@
+{
+  "className": "Folder",
+  "children": [
+    {
+      "name": "Body_Tint",
+      "className": "MeshPart",
+      "properties": {
+        "MeshId": "rbxassetid://92746699777999",
+        "Size": [
+          3.54,
+          1.71,
+          3.97
+        ],
+        "InitialSize": [
+          3.54,
+          1.71,
+          3.97
+        ],
+        "Anchored": false,
+        "CanCollide": false,
+        "Massless": true,
+        "CFrame": [
+          0.0,
+          0.695,
+          0.0,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1
+        ]
+      }
+    },
+    {
+      "name": "Details",
+      "className": "MeshPart",
+      "properties": {
+        "MeshId": "rbxassetid://119166658882632",
+        "Size": [
+          3.211,
+          3.4247,
+          3.9825
+        ],
+        "InitialSize": [
+          3.211,
+          3.4247,
+          3.9825
+        ],
+        "Anchored": false,
+        "CanCollide": false,
+        "Massless": true,
+        "CFrame": [
+          0.0,
+          0.7154,
+          0.0853,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "children": [
+        {
+          "name": "Surface",
+          "className": "SurfaceAppearance",
+          "properties": {
+            "ColorMap": "rbxassetid://74858060304828",
+            "NormalMap": "rbxassetid://106010996952520",
+            "RoughnessMap": "rbxassetid://124477602233258",
+            "MetalnessMap": "rbxassetid://72598257911147"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Eye_Neon",
+      "className": "MeshPart",
+      "properties": {
+        "MeshId": "rbxassetid://86896707506382",
+        "Size": [
+          2.1757,
+          1.8241,
+          2.0251
+        ],
+        "InitialSize": [
+          2.1757,
+          1.8241,
+          2.0251
+        ],
+        "Anchored": false,
+        "CanCollide": false,
+        "Massless": true,
+        "CFrame": [
+          -0.3923,
+          1.6761,
+          0.8335,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1
+        ]
+      }
+    },
+    {
+      "name": "Parcel",
+      "className": "MeshPart",
+      "properties": {
+        "MeshId": "rbxassetid://119753505056998",
+        "Size": [
+          1.837,
+          1.001,
+          1.39
+        ],
+        "InitialSize": [
+          1.837,
+          1.001,
+          1.39
+        ],
+        "Anchored": false,
+        "CanCollide": false,
+        "Massless": true,
+        "CFrame": [
+          0.0,
+          1.041,
+          -1.07,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "children": [
+        {
+          "name": "Surface",
+          "className": "SurfaceAppearance",
+          "properties": {
+            "ColorMap": "rbxassetid://74858060304828",
+            "NormalMap": "rbxassetid://106010996952520",
+            "RoughnessMap": "rbxassetid://124477602233258",
+            "MetalnessMap": "rbxassetid://72598257911147"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Wheel_BL",
+      "className": "MeshPart",
+      "properties": {
+        "MeshId": "rbxassetid://102509572495210",
+        "Size": [
+          0.791,
+          1.56,
+          1.56
+        ],
+        "InitialSize": [
+          0.791,
+          1.56,
+          1.56
+        ],
+        "Anchored": false,
+        "CanCollide": false,
+        "Massless": true,
+        "CFrame": [
+          1.6405,
+          -0.72,
+          -1.04,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "children": [
+        {
+          "name": "Surface",
+          "className": "SurfaceAppearance",
+          "properties": {
+            "ColorMap": "rbxassetid://74858060304828",
+            "NormalMap": "rbxassetid://106010996952520",
+            "RoughnessMap": "rbxassetid://124477602233258",
+            "MetalnessMap": "rbxassetid://72598257911147"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Wheel_BR",
+      "className": "MeshPart",
+      "properties": {
+        "MeshId": "rbxassetid://117540869308001",
+        "Size": [
+          0.791,
+          1.56,
+          1.56
+        ],
+        "InitialSize": [
+          0.791,
+          1.56,
+          1.56
+        ],
+        "Anchored": false,
+        "CanCollide": false,
+        "Massless": true,
+        "CFrame": [
+          -1.6405,
+          -0.72,
+          -1.04,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "children": [
+        {
+          "name": "Surface",
+          "className": "SurfaceAppearance",
+          "properties": {
+            "ColorMap": "rbxassetid://74858060304828",
+            "NormalMap": "rbxassetid://106010996952520",
+            "RoughnessMap": "rbxassetid://124477602233258",
+            "MetalnessMap": "rbxassetid://72598257911147"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Wheel_FL",
+      "className": "MeshPart",
+      "properties": {
+        "MeshId": "rbxassetid://121176421445257",
+        "Size": [
+          0.791,
+          1.56,
+          1.56
+        ],
+        "InitialSize": [
+          0.791,
+          1.56,
+          1.56
+        ],
+        "Anchored": false,
+        "CanCollide": false,
+        "Massless": true,
+        "CFrame": [
+          1.6405,
+          -0.72,
+          1.04,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "children": [
+        {
+          "name": "Surface",
+          "className": "SurfaceAppearance",
+          "properties": {
+            "ColorMap": "rbxassetid://74858060304828",
+            "NormalMap": "rbxassetid://106010996952520",
+            "RoughnessMap": "rbxassetid://124477602233258",
+            "MetalnessMap": "rbxassetid://72598257911147"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Wheel_FR",
+      "className": "MeshPart",
+      "properties": {
+        "MeshId": "rbxassetid://126857008599558",
+        "Size": [
+          0.791,
+          1.56,
+          1.56
+        ],
+        "InitialSize": [
+          0.791,
+          1.56,
+          1.56
+        ],
+        "Anchored": false,
+        "CanCollide": false,
+        "Massless": true,
+        "CFrame": [
+          -1.6405,
+          -0.72,
+          1.04,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "children": [
+        {
+          "name": "Surface",
+          "className": "SurfaceAppearance",
+          "properties": {
+            "ColorMap": "rbxassetid://74858060304828",
+            "NormalMap": "rbxassetid://106010996952520",
+            "RoughnessMap": "rbxassetid://124477602233258",
+            "MetalnessMap": "rbxassetid://72598257911147"
+          }
+        }
+      ]
+    }
+  ]
+}

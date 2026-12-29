@@ -2,19 +2,21 @@
 local Config = require("./Config")
 local Level = require("./Level")
 
-export type Body = { x: number, z: number, yaw: number, speed: number }
+export type Body = { x: number, z: number, yaw: number, speed: number, crashes: number? }
 
 local Driving = {}
 
+-- Возвращает true, если робот врезался в стену в лоб: удары считает вызывающий код в body.crashes, с каждым робот медленнее.
 -- turn: от -1 (вправо) до 1 (влево). coast: газ отпущен, робот катится до остановки. Меняет body на месте.
-function Driving.step(body: Body, turn: number, brake: boolean, dt: number, coast: boolean?)
+function Driving.step(body: Body, turn: number, brake: boolean, dt: number, coast: boolean?): boolean
+	local top = Config.Speed * (Config.CrashSpeed[math.min(body.crashes or 0, #Config.CrashSpeed)] or 1)
 	body.yaw += math.clamp(turn, -1, 1) * Config.TurnSpeed * dt
 	if brake or coast then
 		-- Тормозим до нуля, назад робот сам не едет.
 		local drop = (if brake then Config.Brake else Config.Coast) * dt
 		body.speed = if body.speed > 0 then math.max(body.speed - drop, 0) else math.min(body.speed + drop, 0)
 	else
-		body.speed = math.min(body.speed + Config.Acceleration * dt, Config.Speed)
+		body.speed = math.min(body.speed + Config.Acceleration * dt, top)
 	end
 
 	local dx, dz = -math.sin(body.yaw), -math.cos(body.yaw)
@@ -29,17 +31,17 @@ function Driving.step(body: Body, turn: number, brake: boolean, dt: number, coas
 		body.z = nz
 	end
 	if not hitX and not hitZ then
-		return
+		return false
 	end
 
 	-- Насколько прямо врезались: 0 вскользь, 1 в лоб.
 	local impact = math.max(if hitX then math.abs(dx) else 0, if hitZ then math.abs(dz) else 0)
 	if body.speed <= 0 then
 		body.speed = 0
-		return
+		return false
 	elseif impact > Config.BounceAngle and body.speed > Config.MinBounceSpeed then
 		body.speed *= -Config.Bounce
-		return
+		return true
 	elseif impact > Config.BounceAngle then
 		body.speed = math.min(body.speed, Config.SlideSpeed)
 	else
@@ -52,7 +54,7 @@ function Driving.step(body: Body, turn: number, brake: boolean, dt: number, coas
 	if (hitX and hitZ) or math.abs(along) < 0.05 then
 		-- Угол или удар точно в лоб: уходим туда, куда рулит игрок, иначе влево.
 		body.yaw += if turn < 0 then -maxTurn else maxTurn
-		return
+		return false
 	end
 	local target
 	if hitX then
@@ -62,6 +64,7 @@ function Driving.step(body: Body, turn: number, brake: boolean, dt: number, coas
 	end
 	local diff = (target - body.yaw + math.pi) % (2 * math.pi) - math.pi
 	body.yaw += math.clamp(diff, -maxTurn, maxTurn)
+	return false
 end
 
 -- Удар об эхо. Корпуса считаем повёрнутыми прямоугольниками, то есть такими, какими их видно.
