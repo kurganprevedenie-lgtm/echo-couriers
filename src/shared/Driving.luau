@@ -20,23 +20,96 @@ function Driving.step(body: Body, turn: number, brake: boolean, dt: number)
 	local dx, dz = -math.sin(body.yaw), -math.cos(body.yaw)
 	local nx, nz = body.x + dx * body.speed * dt, body.z + dz * body.speed * dt
 	-- Оси проверяем отдельно, чтобы робот скользил вдоль стены.
-	local impact = 0 -- насколько прямо врезались: 0 вскользь, 1 в лоб
-	if Level.blocked(nx, body.z, Config.Radius) then
-		impact = math.abs(dx)
-	else
+	local hitX = Level.blocked(nx, body.z, Config.Radius)
+	if not hitX then
 		body.x = nx
 	end
-	if Level.blocked(body.x, nz, Config.Radius) then
-		impact = math.max(impact, math.abs(dz))
-	else
+	local hitZ = Level.blocked(body.x, nz, Config.Radius)
+	if not hitZ then
 		body.z = nz
 	end
+	if not hitX and not hitZ then
+		return
+	end
 
-	if impact > Config.BounceAngle then
-		body.speed = if body.speed > Config.MinBounceSpeed then -body.speed * Config.Bounce else 0
-	elseif impact > 0 then
+	-- Насколько прямо врезались: 0 вскользь, 1 в лоб.
+	local impact = math.max(if hitX then math.abs(dx) else 0, if hitZ then math.abs(dz) else 0)
+	if body.speed <= 0 then
+		body.speed = 0
+		return
+	elseif impact > Config.BounceAngle and body.speed > Config.MinBounceSpeed then
+		body.speed *= -Config.Bounce
+		return
+	elseif impact > Config.BounceAngle then
+		body.speed = math.min(body.speed, Config.SlideSpeed)
+	else
 		body.speed -= body.speed * math.min(Config.WallFriction * dt, 1)
 	end
+
+	-- Доворачиваем вдоль стены, чтобы робот не прилипал.
+	local maxTurn = Config.WallTurn * dt
+	local along = if hitX then dz else dx
+	if (hitX and hitZ) or math.abs(along) < 0.05 then
+		-- Угол или удар точно в лоб: уходим туда, куда рулит игрок, иначе влево.
+		body.yaw += if turn < 0 then -maxTurn else maxTurn
+		return
+	end
+	local target
+	if hitX then
+		target = if dz < 0 then 0 else math.pi
+	else
+		target = if dx < 0 then math.pi / 2 else -math.pi / 2
+	end
+	local diff = (target - body.yaw + math.pi) % (2 * math.pi) - math.pi
+	body.yaw += math.clamp(diff, -maxTurn, maxTurn)
+end
+
+-- Удар об эхо. Корпуса считаем повёрнутыми прямоугольниками, то есть такими, какими их видно.
+-- Если они пересеклись, выталкивает робота наружу, меняет скорость и возвращает true.
+function Driving.hitEcho(body: Body, ex: number, ez: number, eyaw: number): boolean
+	local halfW, halfL = Config.RobotWidth / 2, Config.RobotLength / 2
+	local rx, rz = body.x - ex, body.z - ez
+	local depth, nx, nz = math.huge, 0, 0
+	for _, yaw in { body.yaw, body.yaw + math.pi / 2, eyaw, eyaw + math.pi / 2 } do
+		local ax, az = -math.sin(yaw), -math.cos(yaw)
+		local reach = 0
+		for _, other in { body.yaw, eyaw } do
+			reach += halfL * math.abs(math.cos(yaw - other)) + halfW * math.abs(math.sin(yaw - other))
+		end
+		local distance = rx * ax + rz * az
+		local overlap = reach - math.abs(distance)
+		if overlap <= 0 then
+			return false
+		end
+		if overlap < depth then
+			local side = if distance < 0 then -1 else 1
+			depth, nx, nz = overlap, ax * side, az * side
+		end
+	end
+
+	local x, z = body.x + nx * (depth + 0.01), body.z + nz * (depth + 0.01)
+	local fx, fz = -math.sin(eyaw), -math.cos(eyaw)
+	if nx * fx + nz * fz > 0.5 then
+		-- Мы на пути эха: отбрасываем вбок, чтобы оно не толкало робота перед собой.
+		local side = if rx * -fz + rz * fx < 0 then -1 else 1
+		x += -fz * side * Config.SideKick * Config.MaxStep
+		z += fx * side * Config.SideKick * Config.MaxStep
+	end
+	if not Level.blocked(x, body.z, Config.Radius) then
+		body.x = x
+	end
+	if not Level.blocked(body.x, z, Config.Radius) then
+		body.z = z
+	end
+
+	-- Насколько прямо едем в эхо: 1 в лоб, 0 вбок, меньше нуля, если эхо догнало сзади.
+	local facing = math.sin(body.yaw) * nx + math.cos(body.yaw) * nz
+	if facing > Config.BounceAngle and body.speed > Config.MinBounceSpeed then
+		body.speed *= -Config.Bounce
+	elseif facing > 0 and body.speed > Config.SlideSpeed then
+		body.speed = math.max(body.speed * Config.EchoSlow, Config.SlideSpeed)
+	end
+	return true
 end
 
 return Driving

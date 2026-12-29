@@ -8,6 +8,7 @@ local Config = require(Shared:WaitForChild("Config"))
 local Driving = require(Shared:WaitForChild("Driving"))
 local Level = require(Shared:WaitForChild("Level"))
 local Recording = require(Shared:WaitForChild("Recording"))
+local RobotModel = require(Shared:WaitForChild("RobotModel"))
 local Theme = require(Shared:WaitForChild("Theme"))
 local Ui = require(script.Parent:WaitForChild("Ui"))
 
@@ -37,26 +38,16 @@ end
 local goal = part("Goal", Vector3.new(8, 0.4, 8), Vector3.zero, Theme.Goal)
 
 local function makeRobot(look: Look, transparency: number): Part
-	local body = part("Robot", Vector3.new(3, 2.5, 4), Vector3.zero, look)
-	body.Transparency = transparency
-	local eye = part("Eye", Vector3.new(2, 0.6, 0.3), Vector3.new(0, 0.4, -2.1), Theme.Eye)
-	eye.Transparency = transparency
-	eye.Anchored = false
-	eye.Massless = true
-	local weld = Instance.new("Weld")
-	weld.Part0 = body
-	weld.Part1 = eye
-	weld.C0 = CFrame.new(0, 0.4, -2.1)
-	weld.Parent = eye
-	eye.Parent = body
-	return body
+	local robot = RobotModel.new(look, Theme.Eye, transparency)
+	robot.Parent = world
+	return robot
 end
 
 local function place(robot: Part, x: number, z: number, yaw: number)
 	robot.CFrame = CFrame.new(x, 1.5, z) * CFrame.Angles(0, yaw, 0)
 end
 
-type Echo = { frames: { Recording.Frame }, robot: Part }
+type Echo = { frames: { Recording.Frame }, robot: Part, hitUntil: number }
 local echoes: { Echo } = {}
 local player = makeRobot(Theme.Robot, 0)
 local routeIndex, battery = 1, Config.Battery
@@ -73,6 +64,8 @@ local function startRoute()
 	goal.Position = Vector3.new(route.gx, 0.2, route.gz)
 	place(player, body.x, body.z, body.yaw)
 	for _, echo in echoes do
+		echo.hitUntil = 0
+		echo.robot.Parent = world
 		place(echo.robot, Recording.sample(echo.frames, 0))
 	end
 	state = "ready"
@@ -141,6 +134,21 @@ local function drive(dt: number)
 		or UserInputService:IsKeyDown(Enum.KeyCode.S)
 		or UserInputService:IsKeyDown(Enum.KeyCode.Down)
 	Driving.step(body, turn, brake, dt)
+
+	for _, echo in echoes do
+		-- Видимое эхо всегда твёрдое, доехавшее исчезает.
+		local active = Recording.active(echo.frames, clock)
+		echo.robot.Parent = if active then world else nil
+		if active then
+			local ex, ez, eyaw = Recording.sample(echo.frames, clock)
+			place(echo.robot, ex, ez, eyaw)
+			if Driving.hitEcho(body, ex, ez, eyaw) and clock >= echo.hitUntil then
+				battery -= Config.HitCost
+				echo.hitUntil = clock + Config.HitCooldown
+				hitUntil = echo.hitUntil
+			end
+		end
+	end
 	local x, z = body.x, body.z
 	place(player, x, z, body.yaw)
 
@@ -149,25 +157,13 @@ local function drive(dt: number)
 		nextSample = clock + Config.SampleRate
 	end
 
-	for _, echo in echoes do
-		local ex, ez, eyaw = Recording.sample(echo.frames, clock)
-		place(echo.robot, ex, ez, eyaw)
-		-- Доехавшее эхо больше не мешает.
-		local active = clock < echo.frames[#echo.frames].t
-		if active and clock >= hitUntil and math.sqrt((ex - x) ^ 2 + (ez - z) ^ 2) < Config.Radius * 2 then
-			battery -= Config.HitCost
-			body.speed *= Config.EchoSlow
-			hitUntil = clock + Config.HitCooldown
-		end
-	end
-
 	local route = Level.routes[routeIndex]
 	if battery <= 0 then
 		battery = 0
 		state = "over"
 	elseif math.sqrt((route.gx - x) ^ 2 + (route.gz - z) ^ 2) < Config.GoalRadius then
 		Recording.add(frames, clock + 0.001, x, z, body.yaw)
-		table.insert(echoes, { frames = frames, robot = makeRobot(Theme.Echo, Theme.EchoTransparency) })
+		table.insert(echoes, { frames = frames, robot = makeRobot(Theme.Echo, Theme.EchoTransparency), hitUntil = 0 })
 		battery += Config.DeliveryBonus
 		if routeIndex == #Level.routes then
 			state = "over"
@@ -184,7 +180,12 @@ RunService.RenderStepped:Connect(function(dt)
 	camera.CameraType = Enum.CameraType.Scriptable
 	camera.CFrame = CFrame.lookAt(Vector3.new(0, 125, 70), Vector3.new(0, 0, 5))
 	if state == "drive" then
-		drive(math.min(dt, 0.1))
+		local left = math.min(dt, 0.1)
+		while left > 0 and state == "drive" do
+			local step = math.min(left, Config.MaxStep)
+			drive(step)
+			left -= step
+		end
 	end
 	player.Color = if clock < hitUntil then Theme.HitColor else Theme.Robot.Color
 
