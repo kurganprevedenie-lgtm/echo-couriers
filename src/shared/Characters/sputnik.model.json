@@ -1,0 +1,250 @@
+{
+ "className": "Model",
+ "children": [
+  {
+   "name": "Arm_L",
+   "className": "MeshPart",
+   "properties": {
+    "MeshId": "rbxassetid://127828417135842",
+    "Size": [
+     1.6401,
+     2.1767,
+     1.2177
+    ],
+    "InitialSize": [
+     1.6401,
+     2.1767,
+     1.2177
+    ],
+    "CFrame": [
+     -1.6452,
+     3.4644,
+     -0.2444,
+     -1,
+     0,
+     0,
+     0,
+     1,
+     0,
+     0,
+     0,
+     -1
+    ],
+    "Anchored": true,
+    "CanCollide": false,
+    "TextureID": "rbxassetid://104295066019564",
+    "Color": [
+     1,
+     1,
+     1
+    ],
+    "Material": "SmoothPlastic",
+    "DoubleSided": true
+   }
+  },
+  {
+   "name": "Arm_R",
+   "className": "MeshPart",
+   "properties": {
+    "MeshId": "rbxassetid://88237773669292",
+    "Size": [
+     1.2886,
+     1.265,
+     1.8645
+    ],
+    "InitialSize": [
+     1.2886,
+     1.265,
+     1.8645
+    ],
+    "CFrame": [
+     1.4906,
+     2.8483,
+     -0.5678,
+     -1,
+     0,
+     0,
+     0,
+     1,
+     0,
+     0,
+     0,
+     -1
+    ],
+    "Anchored": true,
+    "CanCollide": false,
+    "TextureID": "rbxassetid://104295066019564",
+    "Color": [
+     1,
+     1,
+     1
+    ],
+    "Material": "SmoothPlastic",
+    "DoubleSided": true
+   }
+  },
+  {
+   "name": "Body",
+   "className": "MeshPart",
+   "properties": {
+    "MeshId": "rbxassetid://131238263771333",
+    "Size": [
+     2.52,
+     3.4,
+     2.9232
+    ],
+    "InitialSize": [
+     2.52,
+     3.4,
+     2.9232
+    ],
+    "CFrame": [
+     0.0,
+     1.7,
+     0.3316,
+     -1,
+     0,
+     0,
+     0,
+     1,
+     0,
+     0,
+     0,
+     -1
+    ],
+    "Anchored": true,
+    "CanCollide": false,
+    "TextureID": "rbxassetid://104295066019564",
+    "Color": [
+     1,
+     1,
+     1
+    ],
+    "Material": "SmoothPlastic",
+    "DoubleSided": true
+   }
+  },
+  {
+   "name": "Eye_Neon",
+   "className": "MeshPart",
+   "properties": {
+    "MeshId": "rbxassetid://91819452445213",
+    "Size": [
+     1.24,
+     0.8885,
+     0.05
+    ],
+    "InitialSize": [
+     1.24,
+     0.8885,
+     0.05
+    ],
+    "CFrame": [
+     0.0,
+     4.3243,
+     -1.335,
+     -1,
+     0,
+     0,
+     0,
+     1,
+     0,
+     0,
+     0,
+     -1
+    ],
+    "Anchored": true,
+    "CanCollide": false,
+    "Color": [
+     0.9216,
+     0.7843,
+     0.5882
+    ],
+    "Material": "Neon",
+    "DoubleSided": true
+   }
+  },
+  {
+   "name": "Head",
+   "className": "MeshPart",
+   "properties": {
+    "MeshId": "rbxassetid://129357374266178",
+    "Size": [
+     3.3381,
+     2.374,
+     2.515
+    ],
+    "InitialSize": [
+     3.3381,
+     2.374,
+     2.515
+    ],
+    "CFrame": [
+     0.1091,
+     4.487,
+     -0.0825,
+     -1,
+     0,
+     0,
+     0,
+     1,
+     0,
+     0,
+     0,
+     -1
+    ],
+    "Anchored": true,
+    "CanCollide": false,
+    "TextureID": "rbxassetid://104295066019564",
+    "Color": [
+     1,
+     1,
+     1
+    ],
+    "Material": "SmoothPlastic",
+    "DoubleSided": true
+   }
+  },
+  {
+   "name": "Satellite",
+   "className": "MeshPart",
+   "properties": {
+    "MeshId": "rbxassetid://130806682358924",
+    "Size": [
+     1.5405,
+     1.224,
+     1.4914
+    ],
+    "InitialSize": [
+     1.5405,
+     1.224,
+     1.4914
+    ],
+    "CFrame": [
+     1.6507,
+     3.7414,
+     -0.9772,
+     -1,
+     0,
+     0,
+     0,
+     1,
+     0,
+     0,
+     0,
+     -1
+    ],
+    "Anchored": true,
+    "CanCollide": false,
+    "TextureID": "rbxassetid://104295066019564",
+    "Color": [
+     1,
+     1,
+     1
+    ],
+    "Material": "SmoothPlastic",
+    "DoubleSided": true
+   }
+  }
+ ]
+}

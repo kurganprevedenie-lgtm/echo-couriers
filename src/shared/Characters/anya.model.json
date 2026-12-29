@@ -1,0 +1,250 @@
+{
+ "className": "Model",
+ "children": [
+  {
+   "name": "Arm_L",
+   "className": "MeshPart",
+   "properties": {
+    "MeshId": "rbxassetid://98721176918003",
+    "Size": [
+     1.3165,
+     1.5775,
+     1.7854
+    ],
+    "InitialSize": [
+     1.3165,
+     1.5775,
+     1.7854
+    ],
+    "CFrame": [
+     -0.9372,
+     2.2243,
+     -0.6277,
+     -1,
+     0,
+     0,
+     0,
+     1,
+     0,
+     0,
+     0,
+     -1
+    ],
+    "Anchored": true,
+    "CanCollide": false,
+    "TextureID": "rbxassetid://104295066019564",
+    "Color": [
+     1,
+     1,
+     1
+    ],
+    "Material": "SmoothPlastic",
+    "DoubleSided": true
+   }
+  },
+  {
+   "name": "Arm_R",
+   "className": "MeshPart",
+   "properties": {
+    "MeshId": "rbxassetid://74102325616021",
+    "Size": [
+     1.2056,
+     1.3969,
+     1.7994
+    ],
+    "InitialSize": [
+     1.2056,
+     1.3969,
+     1.7994
+    ],
+    "CFrame": [
+     1.0044,
+     2.3147,
+     -0.6347,
+     -1,
+     0,
+     0,
+     0,
+     1,
+     0,
+     0,
+     0,
+     -1
+    ],
+    "Anchored": true,
+    "CanCollide": false,
+    "TextureID": "rbxassetid://104295066019564",
+    "Color": [
+     1,
+     1,
+     1
+    ],
+    "Material": "SmoothPlastic",
+    "DoubleSided": true
+   }
+  },
+  {
+   "name": "Body",
+   "className": "MeshPart",
+   "properties": {
+    "MeshId": "rbxassetid://82701132358739",
+    "Size": [
+     2.5227,
+     3.7333,
+     2.57
+    ],
+    "InitialSize": [
+     2.5227,
+     3.7333,
+     2.57
+    ],
+    "CFrame": [
+     0.022,
+     1.8667,
+     0.235,
+     -1,
+     0,
+     0,
+     0,
+     1,
+     0,
+     0,
+     0,
+     -1
+    ],
+    "Anchored": true,
+    "CanCollide": false,
+    "TextureID": "rbxassetid://104295066019564",
+    "Color": [
+     1,
+     1,
+     1
+    ],
+    "Material": "SmoothPlastic",
+    "DoubleSided": true
+   }
+  },
+  {
+   "name": "Books",
+   "className": "MeshPart",
+   "properties": {
+    "MeshId": "rbxassetid://120815637898846",
+    "Size": [
+     1.5,
+     0.8,
+     1.0
+    ],
+    "InitialSize": [
+     1.5,
+     0.8,
+     1.0
+    ],
+    "CFrame": [
+     0.0,
+     2.02,
+     -1.45,
+     -1,
+     0,
+     0,
+     0,
+     1,
+     0,
+     0,
+     0,
+     -1
+    ],
+    "Anchored": true,
+    "CanCollide": false,
+    "TextureID": "rbxassetid://104295066019564",
+    "Color": [
+     1,
+     1,
+     1
+    ],
+    "Material": "SmoothPlastic",
+    "DoubleSided": true
+   }
+  },
+  {
+   "name": "Eye_Neon",
+   "className": "MeshPart",
+   "properties": {
+    "MeshId": "rbxassetid://106909090737684",
+    "Size": [
+     1.2934,
+     0.5444,
+     0.05
+    ],
+    "InitialSize": [
+     1.2934,
+     0.5444,
+     0.05
+    ],
+    "CFrame": [
+     0.0,
+     4.0284,
+     -0.98,
+     -1,
+     0,
+     0,
+     0,
+     1,
+     0,
+     0,
+     0,
+     -1
+    ],
+    "Anchored": true,
+    "CanCollide": false,
+    "Color": [
+     0.9216,
+     0.7843,
+     0.5882
+    ],
+    "Material": "Neon",
+    "DoubleSided": true
+   }
+  },
+  {
+   "name": "Head",
+   "className": "MeshPart",
+   "properties": {
+    "MeshId": "rbxassetid://106688527071707",
+    "Size": [
+     3.0,
+     2.6693,
+     2.4
+    ],
+    "InitialSize": [
+     3.0,
+     2.6693,
+     2.4
+    ],
+    "CFrame": [
+     0.0,
+     4.2846,
+     0.05,
+     -1,
+     0,
+     0,
+     0,
+     1,
+     0,
+     0,
+     0,
+     -1
+    ],
+    "Anchored": true,
+    "CanCollide": false,
+    "TextureID": "rbxassetid://104295066019564",
+    "Color": [
+     1,
+     1,
+     1
+    ],
+    "Material": "SmoothPlastic",
+    "DoubleSided": true
+   }
+  }
+ ]
+}

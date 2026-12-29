@@ -1,30 +1,31 @@
 -- Короткая сцена после доставки: персонаж выходит, танцует под салют и говорит одну фразу.
 -- Танцы: Dances.luau, салют: Fireworks.luau, звуки: SoundFx.luau.
--- На «Садовом квартале» своё место и фонарики: GardenStage.luau, свои танцы: GardenDances.luau.
+-- У остальных карт свои места и эффекты (GardenStage, MoscowStage, AbyssStage) и танцы (GardenDances, MoscowDances, AbyssDances).
 -- Модели лежат в src/shared/Characters. Нет модели или она сломана: выходит временный робот.
 local Players = game:GetService("Players")
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local Characters = Shared:WaitForChild("Characters")
 local Level = require(Shared:WaitForChild("Level"))
+local Riders = require(Shared:WaitForChild("Riders"))
 local RobotModel = require(Shared:WaitForChild("RobotModel"))
 local Theme = require(Shared:WaitForChild("Theme"))
 local Config = require(Shared:WaitForChild("Config"))
 local Dances = require(script.Parent:WaitForChild("Dances"))
 local Fireworks = require(script.Parent:WaitForChild("Fireworks"))
 local GardenStage = require(script.Parent:WaitForChild("GardenStage"))
+local MoscowStage = require(script.Parent:WaitForChild("MoscowStage"))
+local AbyssStage = require(script.Parent:WaitForChild("AbyssStage"))
 local SoundFx = require(script.Parent:WaitForChild("SoundFx"))
 
 local Cutscene = {}
 
+local PLACES = { garden = GardenStage, moscow = MoscowStage, abyss = AbyssStage } -- остальные карты: сцена «Дока 7» и салют
+
 local STAGE = Vector3.new(0, 0, 600) -- далеко от карты
 local HEIGHT, WIDTH = 6, 7 -- под этот размер подгоняем любую модель
 
-local known = {}
-for _, route in Level.routes do
-	known[route.id] = true
-end
 for _, file in Characters:GetChildren() do
-	if not known[file.Name] then
+	if not Level.couriers[file.Name] then
 		warn(`Персонаж {file.Name}: такого имени нет, список в Characters/README.md`)
 	end
 end
@@ -34,18 +35,18 @@ stage.Name = "CutsceneStage"
 local set = Instance.new("Folder") -- декорации, у каждой карты свои
 set.Name = "Set"
 set.Parent = stage
-local function block(size: Vector3, offset: Vector3, look)
-	local p = Instance.new("Part")
-	p.Anchored = true
-	p.CanCollide = false
-	p.Size = size
-	p.Position = STAGE + offset
-	p.Color = look.Color
-	p.Material = look.Material
-	p.Parent = set
-end
 -- Сцена «Дока 7».
-local function buildDock()
+local function buildDock(parent: Instance, center: Vector3)
+	local function block(size: Vector3, offset: Vector3, look)
+		local p = Instance.new("Part")
+		p.Anchored = true
+		p.CanCollide = false
+		p.Size = size
+		p.Position = center + offset
+		p.Color = look.Color
+		p.Material = look.Material
+		p.Parent = parent
+	end
 	block(Vector3.new(260, 1, 90), Vector3.new(0, -0.5, 10), Theme.Floor)
 	block(Vector3.new(260, 9, 2), Vector3.new(0, 4.5, 24), Theme.Floor)
 	block(Vector3.new(260, 0.4, 2.2), Vector3.new(0, 9, 24), Theme.Goal)
@@ -56,10 +57,19 @@ local function buildDock()
 		p.Anchored = true
 		p.CanCollide = false
 		p.Size = if i == 1 then Vector3.new(0.2, 11, 11) else Vector3.new(0.1, 11.8, 11.8)
-		p.CFrame = CFrame.new(STAGE + Vector3.new(0, p.Size.X / 2, 0)) * CFrame.Angles(0, 0, math.pi / 2)
+		p.CFrame = CFrame.new(center + Vector3.new(0, p.Size.X / 2, 0)) * CFrame.Angles(0, 0, math.pi / 2)
 		p.Color = look.Color
 		p.Material = look.Material
-		p.Parent = set
+		p.Parent = parent
+	end
+end
+-- Декорации карты на любом месте. Ими пользуется и Travel.
+function Cutscene.build(id: string, parent: Instance, center: Vector3)
+	local place = PLACES[id]
+	if place then
+		place.build(parent, center)
+	else
+		buildDock(parent, center)
 	end
 end
 -- Прожектор спереди, чтобы лицо персонажа было видно ночью.
@@ -118,6 +128,10 @@ local show: Dances.Show? = nil
 local animate: ((t: number) -> Dances.Pose)? = nil
 local fireworks: ((t: number) -> ())? = nil
 local nextSound = 1
+local peak = 0 -- как высоко персонаж подпрыгнул
+local PRESENT = 0.95 -- когда он встал на место: тихое «та-дам»
+local presented = false
+local size = 1 -- рост персонажа из Riders
 local built = "" -- для какой карты стоят декорации
 
 local function load(id: string): Model?
@@ -149,19 +163,9 @@ local function placeholder(index: number): Model
 	return model
 end
 
-function Cutscene.show(index: number)
-	local garden = Level.id == "garden"
-	if built ~= Level.id then -- карта могла смениться
-		built = Level.id
-		set:ClearAllChildren()
-		if garden then
-			GardenStage.build(set, STAGE)
-		else
-			buildDock()
-		end
-	end
-	local route = Level.routes[index]
-	local model = load(route.id) or placeholder(index)
+-- Персонаж нужного размера, опора у него под ногами. Без модели в Characters выходит временный робот.
+function Cutscene.actor(id: string, index: number, height: number, width: number): Model
+	local model = load(id) or placeholder(index)
 	-- Сварка двигает детали только в мире, поэтому ставим их на места сами. Несколько проходов для цепочек.
 	for _ = 1, 4 do
 		for _, d in model:GetDescendants() do
@@ -182,16 +186,30 @@ function Cutscene.show(index: number)
 	model.PrimaryPart = nil
 	model.WorldPivot = CFrame.new()
 	local _, size = model:GetBoundingBox()
-	model:ScaleTo(model:GetScale() * math.min(HEIGHT / size.Y, WIDTH / math.max(size.X, size.Z)))
+	model:ScaleTo(model:GetScale() * math.min(height / size.Y, width / math.max(size.X, size.Z)))
 	local box, scaled = model:GetBoundingBox()
 	model.WorldPivot = CFrame.new(box.Position - Vector3.new(0, scaled.Y / 2, 0))
+	return model
+end
+
+function Cutscene.show(index: number)
+	local place = PLACES[Level.id]
+	if built ~= Level.id then -- карта могла смениться
+		built = Level.id
+		set:ClearAllChildren()
+		Cutscene.build(Level.id, set, STAGE)
+	end
+	local route = Level.routes[index]
+	local model = Cutscene.actor(route.id, index, HEIGHT, WIDTH)
 	model.Parent = stage
 	actor = model
+	presented, size = false, Riders.get(route.id).size
 	show = Dances.get(route.id)
 	animate = Dances.rig(model, show, CFrame.new(STAGE + Vector3.new(0, 0.2, 0)))
-	fireworks = (if garden then GardenStage.effect else Fireworks.new)(stage, STAGE, show.colors)
-	nextSound = 1
-	SoundFx.entrance()
+	fireworks = (if place then place.effect else Fireworks.new)(stage, STAGE, show.colors)
+	nextSound, peak = 1, 0
+	SoundFx.ambience(Level.id)
+	SoundFx.entrance(Level.id)
 	stage.Parent = workspace
 	nameLabel.Text = route.name
 	lineLabel.Text = route.after
@@ -211,6 +229,21 @@ function Cutscene.update(t: number)
 		local cue = show.sounds[nextSound]
 		SoundFx.cue(cue[2], cue[3], cue[4])
 		nextSound += 1
+	end
+
+	if t >= PRESENT and t - PRESENT < 0.5 and not presented then
+		presented = true
+		SoundFx.present()
+	end
+	-- Приземлился после прыжка: мягкий топот, у больших персонажей ниже.
+	local y = pose.root.Y
+	if y > peak then
+		peak = y
+	elseif y < 0.12 and peak > 0.45 then
+		if t < Config.SceneTime then
+			SoundFx.land(peak, size)
+		end
+		peak = 0
 	end
 
 	-- Камера медленно облетает сцену и подъезжает ближе, при ударе о пол вздрагивает.

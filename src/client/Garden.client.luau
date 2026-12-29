@@ -1,494 +1,372 @@
--- Вид карты «Садовый квартал». Есть модель из Blender (GardenMesh): ставим её.
--- Нет модели: собираем то же самое из обычных деталей Roblox.
--- Только внешний вид: стены и доставки в src/shared/Garden.luau, рисунок карты в maps/garden/build.py.
--- Меняешь место дома или дерева: поменяй и там, и там, иначе стена останется на старом месте.
-local ReplicatedStorage = game:GetService("ReplicatedStorage")
-
-local Shared = ReplicatedStorage:WaitForChild("Shared")
+-- Вид карты «Садовый квартал»: круглый остров с садом-лабиринтом. Всё из обычных деталей Roblox.
+-- Только внешний вид. Места изгороди, домов и прудов берём из src/shared/Garden.luau, поэтому стены и картинка совпадают.
+-- Работает, только когда выбрана карта "garden". Карта меняется на ходу: Main ставит миру атрибут Level.
+local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local Garden = require(Shared:WaitForChild("Garden"))
-local Level = require(Shared:WaitForChild("Level"))
+local Level = require(Shared:WaitForChild("Level")) :: any
 -- Мир появляется только после меню, тогда карта уже выбрана.
 local world = workspace:WaitForChild("EchoCouriersWorld", math.huge)
+local MapLight = require(script.Parent:WaitForChild("MapLight"))
 
 local M = Enum.Material
-local LOOKS: { [string]: { any } } = {
-	Road = { Color3.fromRGB(132, 134, 168), M.Asphalt },
-	Walk = { Color3.fromRGB(176, 176, 200), M.Concrete },
-	Grass = { Color3.fromRGB(116, 184, 112), M.Grass },
-	Path = { Color3.fromRGB(168, 146, 146), M.Cobblestone },
-	Wood = { Color3.fromRGB(150, 112, 88), M.WoodPlanks },
-	RoofA = { Color3.fromRGB(196, 100, 84), M.RoofShingles },
-	RoofB = { Color3.fromRGB(80, 126, 164), M.RoofShingles },
-	RoofC = { Color3.fromRGB(216, 164, 90), M.RoofShingles },
-	Wall = { Color3.fromRGB(222, 210, 202), M.Plaster },
-	Metal = { Color3.fromRGB(112, 122, 148), M.Metal },
-	Dark = { Color3.fromRGB(44, 50, 70), M.SmoothPlastic },
-	Orange = { Color3.fromRGB(240, 122, 40), M.SmoothPlastic },
-	White = { Color3.fromRGB(228, 232, 240), M.SmoothPlastic },
-	LeafA = { Color3.fromRGB(92, 180, 122), M.LeafyGrass },
-	LeafB = { Color3.fromRGB(146, 200, 100), M.LeafyGrass },
-	LeafC = { Color3.fromRGB(230, 140, 194), M.LeafyGrass },
-	Flowers = { Color3.fromRGB(240, 180, 84), M.LeafyGrass },
-	Glasshouse = { Color3.fromRGB(70, 140, 104), M.SmoothPlastic },
-	Line = { Color3.fromRGB(190, 200, 222), M.SmoothPlastic },
-	Water = { Color3.fromRGB(56, 138, 184), M.SmoothPlastic },
-	Lamp = { Color3.fromRGB(255, 205, 125), M.Neon },
-	Window = { Color3.fromRGB(225, 150, 70), M.Neon },
-	Green = { Color3.fromRGB(0, 190, 80), M.Neon },
-	Core = { Color3.fromRGB(60, 170, 220), M.Neon },
-}
--- В модели из Blender светящиеся детали и стекло теплиц названы иначе.
-LOOKS.Lamp_Neon, LOOKS.Window_Neon, LOOKS.Green_Neon, LOOKS.Core_Neon = LOOKS.Lamp, LOOKS.Window, LOOKS.Green, LOOKS.Core
-local FLAT = { Road = true, Walk = true, Grass = true, Path = true, Line = true, Water = true, Green_Neon = true }
--- Газон вровень с полом, дорога чуть ниже: кружки и площадка доставки остаются сверху.
-local DOWN = 0.18
-local G = 0.12 -- верх газона до сдвига
+local rgb = Color3.fromRGB
+local GRASS, LAWN, SAND = rgb(112, 178, 92), rgb(136, 200, 104), rgb(222, 196, 150)
+local COBBLE, STONE, WHITE = rgb(198, 176, 160), rgb(206, 202, 196), rgb(246, 240, 228)
+local HEDGE, LEAF, WOOD = rgb(58, 134, 72), rgb(92, 172, 84), rgb(146, 102, 68)
+local PINK, YELLOW, RED = rgb(244, 130, 176), rgb(255, 206, 84), rgb(222, 74, 66)
+local WATER, ORANGE, VIOLET = rgb(82, 176, 218), rgb(240, 138, 52), rgb(164, 122, 220)
+local PETALS = { PINK, YELLOW, WHITE, VIOLET, RED }
+local UP = CFrame.Angles(0, 0, math.pi / 2)
 local random = Random.new(7)
+
+-- Солнечное утро: на остальных картах ночь, вечер и глубина.
+MapLight.add("garden", {
+	ClockTime = 9.5,
+	GeographicLatitude = 30,
+	Brightness = 2.7,
+	Ambient = rgb(128, 134, 130),
+	OutdoorAmbient = rgb(150, 156, 150),
+	ColorShift_Top = rgb(40, 30, 8),
+})
 
 local garden = Instance.new("Folder")
 garden.Name = "Garden"
 
-local function add(p: BasePart, look: string, size: Vector3, place: CFrame): BasePart
-	p.Name = look
+local function add(class: string, size: Vector3, place: CFrame, color: Color3, material: Enum.Material): any
+	local p = Instance.new(class) :: any
 	p.Anchored = true
 	p.CanCollide = false
 	p.CanQuery = false
 	p.CanTouch = false
-	p.Color, p.Material = LOOKS[look][1], LOOKS[look][2]
 	p.TopSurface, p.BottomSurface = Enum.SurfaceType.Smooth, Enum.SurfaceType.Smooth
-	p.CastShadow = size.Y > 1
+	p.CastShadow = size.Y > 1 and size.Magnitude > 2
 	p.Size = size
-	p.CFrame = CFrame.new(0, -DOWN, 0) * place
+	p.CFrame = place
+	p.Color = color
+	p.Material = material
 	p.Parent = garden
 	return p
 end
-
--- Коробка: центр x, z, ширина, глубина, низ и верх.
-local function box(x: number, z: number, w: number, d: number, y0: number, y1: number, look: string, turn: number?)
-	return add(Instance.new("Part"), look, Vector3.new(w, y1 - y0, d), CFrame.new(x, (y0 + y1) / 2, z) * CFrame.Angles(0, turn or 0, 0))
+local function box(place: CFrame, w: number, h: number, d: number, color: Color3, material: Enum.Material)
+	return add("Part", Vector3.new(w, h, d), place, color, material)
 end
-
-local UP = CFrame.Angles(0, 0, math.pi / 2)
-local function disc(x: number, z: number, r: number, y0: number, y1: number, look: string)
-	local p = Instance.new("Part")
+-- Круглый столбик: y0 низ, y1 верх.
+local function disc(x: number, z: number, r: number, y0: number, y1: number, color: Color3, material: Enum.Material)
+	local p = add("Part", Vector3.new(y1 - y0, r * 2, r * 2), CFrame.new(x, (y0 + y1) / 2, z) * UP, color, material)
 	p.Shape = Enum.PartType.Cylinder
-	local result = add(p, look, Vector3.new(y1 - y0, r * 2, r * 2), CFrame.new(x, (y0 + y1) / 2, z) * UP)
-	result.CastShadow = y1 - y0 > 1
-	return result
+	p.CastShadow = y1 - y0 > 1
+	return p
 end
-
-local function ball(x: number, z: number, y: number, r: number, look: string)
-	local p = Instance.new("Part")
+local function ball(x: number, y: number, z: number, r: number, color: Color3, material: Enum.Material)
+	-- Случайный поворот, чтобы рисунок листвы не повторялся.
+	local p = add("Part", Vector3.one * r * 2, CFrame.new(x, y, z) * CFrame.Angles(0, random:NextNumber(0, 6), 0), color, material)
 	p.Shape = Enum.PartType.Ball
-	-- Случайный поворот, чтобы текстура листвы не повторялась.
-	return add(p, look, Vector3.one * r * 2, CFrame.new(x, y, z) * CFrame.Angles(0, random:NextNumber(0, 6), 0))
+	return p
 end
-
--- Скат: высокая сторона смотрит туда, куда повёрнут turn (0: в сторону +Z).
-local function wedge(x: number, z: number, w: number, d: number, y0: number, y1: number, look: string, turn: number)
-	return add(Instance.new("WedgePart"), look, Vector3.new(w, y1 - y0, d), CFrame.new(x, (y0 + y1) / 2, z) * CFrame.Angles(0, turn, 0))
+-- Приплюснутый или вытянутый шар.
+local function egg(place: CFrame, size: Vector3, color: Color3, material: Enum.Material)
+	local p = add("Part", size, place, color, material)
+	local mesh = Instance.new("SpecialMesh")
+	mesh.MeshType = Enum.MeshType.Sphere
+	mesh.Parent = p
+	return p
 end
-
--- Угол четырёхскатной крыши. sx, sz: в какую сторону от угла находится конёк.
-local function corner(x: number, z: number, size: number, y0: number, y1: number, look: string, sx: number, sz: number)
-	-- У CornerWedgePart без поворота вершина над углом +X, -Z.
-	local turn = if sx > 0 then (if sz < 0 then 0 else -math.pi / 2) else (if sz < 0 then math.pi / 2 else math.pi)
-	add(Instance.new("CornerWedgePart"), look, Vector3.new(size, y1 - y0, size), CFrame.new(x, (y0 + y1) / 2, z) * CFrame.Angles(0, turn, 0))
+local function polar(a: number, r: number): (number, number)
+	return math.cos(math.rad(a)) * r, math.sin(math.rad(a)) * r
 end
-
-local function tree(x: number, z: number, r: number)
-	local pick = random:NextInteger(1, 4)
-	local look = if pick <= 2 then "LeafA" elseif pick == 3 then "LeafB" else "LeafC"
-	disc(x, z, r * 0.16, G, G + r, "Dark")
-	ball(x, z, G + r * 1.3, r * 0.92, look)
-	for i = 1, 4 do
-		local a = i * 1.57 + random:NextNumber(-0.5, 0.5)
-		ball(x + math.cos(a) * r * 0.6, z + math.sin(a) * r * 0.6, G + r * random:NextNumber(0.9, 1.4), r * random:NextNumber(0.5, 0.62), look)
-	end
+local function flower(x: number, y: number, z: number, size: number)
+	ball(x, y, z, size, PETALS[random:NextInteger(1, #PETALS)], M.SmoothPlastic)
 end
-
-local function hedge(x0: number, z0: number, x1: number, z1: number, r: number)
-	local n = math.max(1, math.floor(math.sqrt((x1 - x0) ^ 2 + (z1 - z0) ^ 2) / (r * 1.6)))
-	for i = 0, n do
-		ball(x0 + (x1 - x0) * i / n, z0 + (z1 - z0) * i / n, G + r * 0.45, r * random:NextNumber(0.9, 1.1), "LeafB")
-	end
-end
-
 local function lamp(x: number, z: number)
-	disc(x, z, 0.22, G, G + 6, "Dark")
-	disc(x, z, 0.7, G, G + 0.4, "Metal")
-	ball(x, z, G + 6.3, 0.62, "Lamp")
+	disc(x, z, 0.2, 0, 5.4, rgb(66, 74, 72), M.Metal)
+	ball(x, 5.8, z, 0.7, rgb(255, 226, 160), M.Neon)
+end
+local function tree(x: number, z: number, r: number, color: Color3)
+	disc(x, z, r * 0.24, 0, r * 1.5, WOOD, M.Wood)
+	ball(x, r * 2, z, r * 1.05, color, M.LeafyGrass)
+	for i = 1, 3 do
+		local a = i * 2.1 + random:NextNumber(-0.4, 0.4)
+		ball(x + math.cos(a) * r * 0.6, r * random:NextNumber(1.5, 2), z + math.sin(a) * r * 0.6, r * 0.7, color, M.LeafyGrass)
+	end
 end
 
-local function house(x: number, z: number, w: number, d: number, roof: string)
-	local h, long, short = 4.2, math.max(w, d), math.min(w, d)
-	local along = d > w -- конёк вдоль Z
-	box(x, z, w, d, G, G + h, "Wall")
-	box(x, z, w + 0.3, d + 0.3, G, G + 0.5, "Walk") -- цоколь
-	local eave, top = G + h - 0.1, G + h + short * 0.42
-	local a = short / 2 + 0.7 -- ширина ската
-	local ridge = (long - short) / 2 -- половина конька
-	local function at(l: number, s: number): (number, number) -- вдоль дома и поперёк
-		if along then
-			return x + s, z + l
+-- Земля: круги друг на друге, каждый следующий чуть выше
+local function ground()
+	disc(0, 0, 150, -7, -0.5, rgb(126, 98, 74), M.Ground) -- остров
+	disc(0, 0, 150, -0.6, -0.3, GRASS, M.Grass)
+	disc(0, 0, 102, -0.4, -0.02, STONE, M.Cobblestone)
+	disc(0, 0, Garden.rim, -0.4, 0.01, SAND, M.Sand) -- наружная дорога
+	disc(0, 0, 69, -0.4, 0.04, STONE, M.Cobblestone)
+	disc(0, 0, 61, -0.4, 0.07, LAWN, M.Grass) -- средняя дорога по траве
+	disc(0, 0, 37, -0.4, 0.1, STONE, M.Cobblestone)
+	disc(0, 0, 29.5, -0.4, 0.13, COBBLE, M.Cobblestone) -- площадь у оранжереи
+	-- Полосатый газон, как после газонокосилки
+	for _, r in { 41, 49, 57 } do
+		for a = 0, 354, 6 do
+			local x, z = polar(a, r)
+			box(CFrame.new(x, 0.05, z) * CFrame.Angles(0, -math.rad(a), 0), 3.6, 0.06, r * 0.107, GRASS, M.Grass)
 		end
-		return x + l, z + s
 	end
+	-- Плитка в проходах: видно, куда можно проехать
+	for i, hedge in Garden.hedges do
+		for k, arc in hedge.arcs do
+			local after = hedge.arcs[k % #hedge.arcs + 1]
+			local middle = (arc[2] + after[1] + (if after[1] < arc[2] then 360 else 0)) / 2
+			if i == 2 and k == #hedge.arcs then
+				middle = 90 -- дуги наружного кольца записаны не с нуля
+			end
+			for step = -1, 1 do
+				local x, z = polar(middle, hedge.r + step * 3.4)
+				box(CFrame.new(x, 0.09, z) * CFrame.Angles(0, -math.rad(middle), 0), 2.6, 0.14, 9, WHITE, M.Cobblestone)
+			end
+		end
+	end
+end
+
+-- Стриженая изгородь: ровный бортик, поверх пышная листва с цветами
+local function hedges()
+	for _, hedge in Garden.hedges do
+		for _, arc in hedge.arcs do
+			local n = math.ceil(math.rad(arc[2] - arc[1]) * hedge.r / 2.8)
+			for i = 0, n do
+				local a = arc[1] + (arc[2] - arc[1]) * i / n
+				local x, z = polar(a, hedge.r)
+				local turn = CFrame.Angles(0, -math.rad(a), 0)
+				box(CFrame.new(x, 1.3, z) * turn, hedge.t * 2 - 0.3, 2.6, 3.1, HEDGE, M.LeafyGrass)
+				ball(x, 2.7, z, hedge.t * random:NextNumber(0.85, 1), if i % 3 == 0 then LEAF else HEDGE, M.LeafyGrass)
+				if i % 2 == 0 then
+					local fx, fz = polar(a + random:NextNumber(-1, 1), hedge.r + random:NextNumber(-1.2, 1.2))
+					flower(fx, 4.3, fz, 0.36)
+				end
+			end
+			-- Каменные тумбы с фонарями по краям прохода
+			for _, tip in arc do
+				local x, z = polar(tip, hedge.r)
+				disc(x, z, hedge.t, 0, 3.4, WHITE, M.Cobblestone)
+				disc(x, z, hedge.t + 0.25, 3.4, 3.8, STONE, M.Concrete)
+				ball(x, 4.7, z, 0.95, rgb(255, 226, 160), M.Neon)
+			end
+		end
+	end
+	-- Край карты: белый заборчик по кругу
+	for a = 0, 357, 3 do
+		local x, z = polar(a, Garden.rim + 0.6)
+		local turn = CFrame.new(x, 0, z) * CFrame.Angles(0, -math.rad(a), 0)
+		box(turn * CFrame.new(0, 1.2, 0), 0.5, 2.6, 0.9, WHITE, M.WoodPlanks)
+		box(turn * CFrame.new(0, 1.7, 0), 0.3, 0.4, 5.4, WHITE, M.WoodPlanks)
+		box(turn * CFrame.new(0, 0.8, 0), 0.3, 0.4, 5.4, WHITE, M.WoodPlanks)
+	end
+end
+
+local build: { [string]: (x: number, z: number, t: number, a: number) -> () } = {}
+
+-- Оранжерея: стеклянный купол, внутри деревья
+function build.dome(x, z, t)
+	disc(x, z, t, 0, 1.4, WHITE, M.Cobblestone)
+	disc(x, z, t - 0.8, 1.4, 1.6, GRASS, M.Grass)
+	for i = 1, 6 do
+		local px, pz = polar(i * 60, t * 0.52)
+		tree(x + px, z + pz, 2, if i % 2 == 0 then PINK else LEAF)
+	end
+	tree(x, z, 3.4, rgb(120, 190, 96))
+	local glass = egg(CFrame.new(x, 1.5, z), Vector3.new(t * 1.88, 24, t * 1.88), rgb(190, 236, 240), M.Glass)
+	glass.Transparency = 0.72
+	glass.CastShadow = false
+	-- Белые рёбра купола
+	for i = 0, 11 do
+		local turn = CFrame.new(x, 1.5, z) * CFrame.Angles(0, i * math.pi / 6, 0)
+		for k = 0, 5 do
+			local a, b = k * math.pi / 12, (k + 1) * math.pi / 12
+			local p, q = Vector3.new(math.cos(a) * t * 0.95, math.sin(a) * 12.1, 0), Vector3.new(math.cos(b) * t * 0.95, math.sin(b) * 12.1, 0)
+			box(turn * CFrame.lookAt((p + q) / 2, q), 0.32, 0.32, (q - p).Magnitude + 0.1, WHITE, M.SmoothPlastic)
+		end
+	end
+	disc(x, z, 1.4, 13.3, 14.2, WHITE, M.SmoothPlastic)
+	ball(x, 15, z, 1, ORANGE, M.Neon)
+end
+
+function build.flowers(x, z, t)
+	disc(x, z, t, 0, 0.9, WHITE, M.Cobblestone)
+	disc(x, z, t - 0.4, 0.9, 1, rgb(110, 78, 58), M.Ground)
+	for ring = 0, 2 do
+		for i = 1, math.max(ring * 6, 1) do
+			local px, pz = polar(i * 360 / math.max(ring * 6, 1), ring * t * 0.38)
+			flower(x + px, 1.9 - ring * 0.3, z + pz, 0.55)
+		end
+	end
+end
+
+-- Пруд с кувшинками и лягушкой
+function build.pond(x, z, t)
+	disc(x, z, t, 0, 0.7, STONE, M.Slate)
+	disc(x, z, t - 1, 0.2, 0.74, WATER, M.SmoothPlastic).Reflectance = 0.15
+	for i = 1, 16 do
+		local px, pz = polar(i * 22.5, t - 0.5)
+		ball(x + px, 0.6, z + pz, random:NextNumber(0.6, 1), rgb(176, 172, 168), M.Slate)
+	end
+	for i = 1, 5 do
+		local px, pz = polar(i * 72 + 20, t * 0.5)
+		disc(x + px, z + pz, 1.05, 0.72, 0.84, LEAF, M.SmoothPlastic)
+		if i % 2 == 1 then
+			egg(CFrame.new(x + px, 1.1, z + pz), Vector3.new(0.9, 0.6, 0.9), PINK, M.SmoothPlastic)
+		end
+	end
+	egg(CFrame.new(x, 1.2, z), Vector3.new(1.8, 1.1, 2), rgb(100, 190, 80), M.SmoothPlastic)
 	for _, s in { -1, 1 } do
-		local px, pz = at(0, s * a / 2)
-		if along then
-			wedge(px, pz, ridge * 2, a, eave, top, roof, -s * math.pi / 2)
-		else
-			wedge(px, pz, ridge * 2, a, eave, top, roof, if s < 0 then 0 else math.pi)
-		end
-		for _, l in { -1, 1 } do
-			local cx, cz = at(l * (ridge + a / 2), s * a / 2)
-			corner(cx, cz, a, eave, top, roof, math.sign(x - cx), math.sign(z - cz))
-		end
-	end
-	box(x, z, if along then 0.5 else ridge * 2 + 0.4, if along then ridge * 2 + 0.4 else 0.5, top - 0.15, top + 0.15, "Metal")
-	for _, k in { -0.22, 0.2 } do
-		local px, pz = at(long * k, short * 0.22)
-		box(px, pz, 1, 1, top - 2.2, top + 0.7, "Dark")
-		box(px, pz, 0.55, 0.55, top + 0.7, top + 0.76, "Window")
-	end
-	local n = math.floor(long / 5)
-	for i = 1, n do
-		for _, s in { -1, 1 } do
-			local px, pz = at(long * ((i - 0.5) / n - 0.5), s * short / 2)
-			box(px, pz, if along then 0.2 else 1.7, if along then 1.7 else 0.2, G + 1.5, G + 3.1, "Window")
-			box(px, pz, if along then 0.14 else 2.1, if along then 2.1 else 0.14, G + 1.3, G + 3.3, "Dark")
-		end
+		ball(x + s * 0.5, 1.8, z - 0.5, 0.36, WHITE, M.SmoothPlastic)
+		ball(x + s * 0.5, 1.88, z - 0.74, 0.18, rgb(30, 34, 40), M.SmoothPlastic)
 	end
 end
 
--- Плоский прямоугольник со скруглёнными углами.
-local function slab(x0: number, x1: number, z0: number, z1: number, r: number, y1: number, look: string)
-	local x, z, w, d = (x0 + x1) / 2, (z0 + z1) / 2, x1 - x0, z1 - z0
-	box(x, z, w, d - r * 2, y1 - 0.5, y1, look)
+local function door(x: number, z: number, t: number, y: number)
+	-- Дверь смотрит вниз по карте, к камере.
+	box(CFrame.new(x, y + 1.5, z + t), 2.2, 3, 0.5, WOOD, M.WoodPlanks)
+	ball(x + 0.7, y + 1.5, z + t + 0.3, 0.15, YELLOW, M.Neon)
 	for _, s in { -1, 1 } do
-		box(x, z + s * (d - r) / 2, w - r * 2, r, y1 - 0.5, y1, look)
-		for _, t in { -1, 1 } do
-			disc(x + t * (w / 2 - r), z + s * (d / 2 - r), r, y1 - 0.5, y1, look)
-		end
+		local a = math.rad(90 + s * 42)
+		local px, pz = math.cos(a) * t, math.sin(a) * t
+		local pane = disc(x + px, z + pz, 0.8, y + 1.9, y + 2.3, rgb(255, 214, 130), M.Neon)
+		pane.CFrame = CFrame.lookAt(Vector3.new(x + px, y + 2.2, z + pz), Vector3.new(x + px * 2, y + 2.2, z + pz * 2)) * CFrame.Angles(0, math.pi / 2, 0)
 	end
 end
 
-type Points = { { number } }
--- Плавная линия через точки.
-local function smooth(points: Points, closed: boolean, steps: number): Points
-	local out, n = {}, #points
-	local function get(i: number)
-		return if closed then points[(i - 1) % n + 1] else points[math.clamp(i, 1, n)]
+-- Дом-гриб
+function build.mushroom(x, z, t)
+	disc(x, z, t * 0.72, 0, 5, WHITE, M.Plaster)
+	egg(CFrame.new(x, 5, z), Vector3.new(t * 2.1, 7, t * 2.1), RED, M.SmoothPlastic)
+	disc(x, z, t * 0.98, 4.4, 5, rgb(240, 214, 196), M.Plaster)
+	for i = 1, 7 do
+		local px, pz = polar(i * 51, t * (if i % 2 == 0 then 0.75 else 0.45))
+		egg(CFrame.new(x + px, if i % 2 == 0 then 7.2 else 8.05, z + pz), Vector3.new(1.9, 0.7, 1.9), WHITE, M.SmoothPlastic)
 	end
-	for i = 1, if closed then n else n - 1 do
-		local a, b, c, d = get(i - 1), get(i), get(i + 1), get(i + 2)
-		for j = 0, steps - 1 do
-			local t, p = j / steps, {}
-			for k = 1, 2 do
-				p[k] = 0.5 * (2 * b[k] + (c[k] - a[k]) * t + (2 * a[k] - 5 * b[k] + 4 * c[k] - d[k]) * t * t + (3 * b[k] - a[k] - 3 * c[k] + d[k]) * t ^ 3)
-			end
-			table.insert(out, p)
-		end
-	end
-	if not closed then
-		table.insert(out, points[n])
-	end
-	return out
+	door(x, z, t * 0.72, 0)
 end
 
-local function path(points: Points, width: number, top: number)
-	local line = smooth(points, false, 5)
-	for i, p in line do
-		disc(p[1], p[2], width / 2, top - 0.3, top, "Path")
-		local q = line[i + 1]
-		if q then
-			local dx, dz = q[1] - p[1], q[2] - p[2]
-			box((p[1] + q[1]) / 2, (p[2] + q[2]) / 2, math.sqrt(dx * dx + dz * dz), width, top - 0.3, top - 0.01, "Path", -math.atan2(dz, dx))
-		end
-	end
-end
-
--- Вода полосками по форме берега, по берегу камни. bank: x моста, там камней нет.
-local function pond(points: Points, bank: number)
-	local line = smooth(points, true, 10)
-	for z = 45.5, 80.5 do
-		local left, right = math.huge, -math.huge
-		for i, p in line do
-			local q = line[i % #line + 1]
-			if (p[2] <= z) ~= (q[2] <= z) then
-				local x = p[1] + (q[1] - p[1]) * (z - p[2]) / (q[2] - p[2])
-				left, right = math.min(left, x), math.max(right, x)
-			end
-		end
-		if right > left then
-			box((left + right) / 2, z, right - left, 1, -0.4, G + 0.03, "Water").Reflectance = 0.12
-		end
-	end
-	for i = 1, #line, 2 do
-		local p = line[i]
-		if math.abs(p[1] - bank) > 2 then
-			ball(p[1], p[2], G, random:NextNumber(0.55, 1), "Walk")
-		end
-	end
-end
-
-local function buildFromParts()
-	-- Земля, край карты, кварталы и дороги
-	box(0, 0, 204, 204, -1, 0, "Road")
-	for _, e in { { 0, -101, 204, 2 }, { 0, 101, 204, 2 }, { -101, 0, 2, 200 }, { 101, 0, 2, 200 } } do
-		box(e[1], e[2], e[3], e[4], 0, 4, "Metal")
-		box(e[1], e[2], math.max(e[3] - 4, 0.5), math.max(e[4] - 4, 0.5), 4, 4.15, "Green")
-	end
-	local BLOCKS = {
-		{ -89, -37, -89, -52 }, { -23, -8, -89, -52 }, { 3, 17, -89, -52 }, { 28, 41, -89, -52 }, { 55, 89, -89, -52 },
-		{ -89, -37, -38, 18 }, { -23, 41, -38, 18 }, { 55, 89, -38, 18 },
-		{ -89, -37, 32, 89 }, { -23, 41, 32, 89 }, { 55, 89, 32, 89 },
-	}
-	for _, b in BLOCKS do
-		slab(b[1], b[2], b[3], b[4], 3, 0.08, "Walk")
-		slab(b[1] + 2, b[2] - 2, b[3] + 2, b[4] - 2, 2, G, "Grass")
-	end
-	for _, x in { -95, -30, 48, 95 } do
-		for z = -91, 91, 6.5 do
-			if not (x == -30 and math.abs(z - 25) < 30) and not (x == 48 and math.abs(z - 62) < 15) then
-				box(x, z, 0.35, 2.4, 0, 0.04, "Line")
-			end
-		end
-	end
-	for _, z in { -95, -45, 25, 95 } do
-		for x = -91, 91, 6.5 do
-			if not (z == 25 and math.abs(x + 30) < 30) then
-				box(x, z, 2.4, 0.35, 0, 0.04, "Line")
-			end
-		end
-	end
-
-	-- Круглая площадь с маяком: бордюр, поверх него дорога и въезды
-	disc(-30, 25, 29, -0.4, 0.14, "Walk")
-	box(-30, 25, 14, 62, -0.4, 0.15, "Road")
-	box(-30, 25, 62, 14, -0.4, 0.155, "Road")
-	disc(-30, 25, 27, -0.4, 0.16, "Road")
-	disc(-30, 25, 12.5, 0, 0.6, "Walk")
-	disc(-30, 25, 11.2, 0, 0.8, "Grass")
-	for i = 1, 40 do
-		local a = i / 40 * 2 * math.pi
-		ball(-30 + math.cos(a) * 9.4, 25 + math.sin(a) * 9.4, 0.95, random:NextNumber(0.65, 0.9), "Flowers")
-	end
-	disc(-30, 25, 4.6, 0, 1.6, "Metal")
-	disc(-30, 25, 2.8, 1.6, 3, "White")
-	disc(-30, 25, 2.1, 3, 4.6, "White")
-	ball(-30, 25, 6.6, 2.3, "Core")
-	for i = 0, 3 do
-		local a = i * math.pi / 2 + math.pi / 4
-		box(-30 + math.cos(a) * 3.1, 25 + math.sin(a) * 3.1, 0.6, 0.6, 1.4, 8.4, "Orange", a)
-	end
-
-	-- Теплицы: лежачие цилиндры, наполовину в земле
-	local function tube(x: number, z: number, length: number, r: number, look: string)
-		local p = Instance.new("Part")
-		p.Shape = Enum.PartType.Cylinder
-		return add(p, look, Vector3.new(length, r * 2, r * 2), CFrame.new(x, G + 1.2, z))
-	end
-	for _, z in { -79, -63 } do
-		box(-63, z, 40, 10.6, G, G + 1.2, "Metal")
-		tube(-63, z, 39, 5, "Glasshouse").Reflectance = 0.08
-		for k = 0, 8 do
-			tube(-82.3 + k * 4.83, z, 0.5, 5.2, "White")
-		end
-		box(-63, z, 39, 0.6, G + 6.1, G + 6.5, "Window")
-	end
-	hedge(-85, -71, -41, -71, 0.8)
-
-	-- Рядные дома
-	for i, x in { -15.5, 10, 34.5 } do
-		house(x, -79, 7.5, 13, ({ "RoofA", "RoofB", "RoofC" })[i])
-		house(x, -62, 7.5, 13, ({ "RoofB", "RoofC", "RoofA" })[i])
-		lamp(x + 4.6, -70.5)
-		hedge(x - 5, -85, x - 5, -57, 0.6)
-	end
-
-	-- Станция связи с тарелкой
-	house(78, -60, 14, 9, "RoofB")
-	disc(68, -76, 6, G, G + 1.5, "Metal")
-	disc(68, -76, 1.4, G + 1.5, G + 7, "White")
-	local dish = CFrame.new(68, 10, -76) * CFrame.Angles(0.45, 0, -0.35)
-	for i, r in { 2.6, 4.6, 6, 6.9 } do
-		local p = Instance.new("Part")
-		p.Shape = Enum.PartType.Cylinder
-		add(p, if i == 4 then "Metal" else "White", Vector3.new(0.7, r * 2, r * 2), dish * CFrame.new(0, i * 0.6 - 2, 0) * UP)
-	end
-	local face = Instance.new("Part")
-	face.Shape = Enum.PartType.Cylinder
-	add(face, "White", Vector3.new(0.1, 12.6, 12.6), dish * CFrame.new(0, 0.8, 0) * UP)
-	add(Instance.new("Part"), "Dark", Vector3.new(0.3, 4, 0.3), dish * CFrame.new(0, 2.6, 0))
-	local eye = Instance.new("Part")
-	eye.Shape = Enum.PartType.Ball
-	add(eye, "Core", Vector3.one * 1.4, dish * CFrame.new(0, 4.8, 0))
-	lamp(66, -64)
-
-	-- Коттеджи
-	house(-76, -27, 15, 9, "RoofC")
-	house(-51, -26, 9, 14, "RoofA")
-	house(-78, -3, 9, 15, "RoofB")
-	house(-64, 8, 15, 9, "RoofA")
-	hedge(-85, -13, -68, -13, 0.9)
-	hedge(-63, -34, -63, -16, 0.9)
-	lamp(-66, -10)
-	lamp(-44, -14)
-
-	-- Парк и беседка
-	path({ { -22.6, -26 }, { -8, -24 }, { 4, -12 }, { 14, -10 }, { 28, -20 }, { 40.6, -22 } }, 5, G + 0.04)
-	path({ { 14, -10 }, { 10, 2 }, { 16, 10 }, { 15, 17.6 } }, 4.5, G + 0.05)
-	disc(14, -10, 8, -0.2, G + 0.055, "Path")
-	disc(14, -10, 4.2, G, G + 0.7, "White")
+-- Дом-тыква
+function build.pumpkin(x, z, t)
 	for i = 0, 5 do
-		disc(14, -10, 5 - i * 0.85, G + 5 + i * 0.45, G + 5.45 + i * 0.45, "RoofB")
+		egg(CFrame.new(x, 3.6, z) * CFrame.Angles(0, i * math.pi / 6, 0), Vector3.new(t * 2, 7.4, t * 0.85), if i % 2 == 0 then ORANGE else rgb(226, 118, 40), M.SmoothPlastic)
+	end
+	disc(x, z, 0.8, 6.8, 9, rgb(86, 132, 62), M.Wood)
+	egg(CFrame.new(x + 1.8, 7.8, z) * CFrame.Angles(0, 0.4, 0.4), Vector3.new(3.4, 0.4, 2), LEAF, M.LeafyGrass)
+	door(x, z, t * 0.93, 0)
+end
+
+-- Круглый домик с конусной крышей
+function build.cottage(x, z, t)
+	disc(x, z, t * 0.86, 0, 5, rgb(250, 232, 206), M.Plaster)
+	disc(x, z, t * 0.92, 0, 0.8, STONE, M.Cobblestone)
+	for i = 0, 9 do
+		disc(x, z, (t + 0.4) * (1 - i / 10.5), 4.8 + i * 0.62, 5.5 + i * 0.62, if i % 2 == 0 then rgb(92, 146, 196) else rgb(76, 126, 176), M.RoofShingles)
+	end
+	box(CFrame.new(x + t * 0.5, 9, z - 1), 1.4, 4, 1.4, rgb(186, 96, 78), M.Brick)
+	door(x, z, t * 0.86, 0)
+end
+
+-- Беседка с розовой крышей
+function build.gazebo(x, z, t)
+	disc(x, z, t, 0, 0.8, WHITE, M.WoodPlanks)
+	for i = 1, 8 do
+		local px, pz = polar(i * 45, t - 0.8)
+		disc(x + px, z + pz, 0.32, 0.8, 5.6, WHITE, M.SmoothPlastic)
+	end
+	for i = 0, 7 do
+		disc(x, z, (t + 0.3) * (1 - i / 8.5), 5.4 + i * 0.5, 6 + i * 0.5, if i % 2 == 0 then PINK else WHITE, M.SmoothPlastic)
+	end
+	ball(x, 9.9, z, 0.7, YELLOW, M.Neon)
+	disc(x, z, 1.6, 0.8, 2.4, WOOD, M.Wood)
+end
+
+local sails: { { part: BasePart, rest: CFrame } } = {}
+local hub = CFrame.new()
+-- Мельница, крылья крутятся
+function build.mill(x, z, t)
+	for i = 0, 7 do
+		disc(x, z, t * (0.9 - i * 0.055), i * 1.5, i * 1.5 + 1.6, if i % 4 == 0 then RED else WHITE, M.Plaster)
+	end
+	egg(CFrame.new(x, 12, z), Vector3.new(t * 1.15, 5, t * 1.15), RED, M.SmoothPlastic)
+	door(x, z, t * 0.88, 0)
+	hub = CFrame.new(x, 12, z + t * 0.62)
+	ball(x, 12, z + t * 0.6, 0.8, YELLOW, M.SmoothPlastic)
+	for i = 0, 3 do
+		local arm = CFrame.Angles(0, 0, i * math.pi / 2)
+		for _, d in { { CFrame.new(0, 3.6, 0.2), Vector3.new(0.4, 7.2, 0.4), WOOD }, { CFrame.new(0.9, 4.2, 0.2), Vector3.new(1.8, 5.4, 0.15), rgb(255, 246, 226) } } do
+			local rest = arm * (d[1] :: CFrame)
+			table.insert(sails, { part = add("Part", d[2] :: Vector3, hub * rest, d[3] :: Color3, M.SmoothPlastic), rest = rest })
+		end
+	end
+end
+
+local bees: { { part: BasePart, center: Vector3, phase: number } } = {}
+-- Пасека: шесть полосатых ульев, над ними пчёлы
+function build.hives(x, z, t)
+	disc(x, z, t, 0, 0.4, LAWN, M.Grass)
+	for i = 0, 5 do
+		local px, pz = polar(i * 60, if i == 0 then 0 else t * 0.6)
+		for k = 0, 3 do
+			disc(x + px, z + pz, 1.7 - math.abs(k - 0.8) * 0.36, 0.4 + k * 0.9, 1.3 + k * 0.9, if k % 2 == 0 then YELLOW else rgb(226, 162, 60), M.SmoothPlastic)
+		end
+		disc(x + px, z + pz, 0.4, 0.9, 1.5, rgb(70, 48, 36), M.SmoothPlastic).CFrame = CFrame.new(x + px, 1.4, z + pz + 1.4) * CFrame.Angles(0, math.pi / 2, 0)
 	end
 	for i = 1, 8 do
-		local a = (i - 0.5) * math.pi / 4
-		disc(14 + math.cos(a) * 3.7, -10 + math.sin(a) * 3.7, 0.25, G + 0.6, G + 5.1, "White")
-	end
-	lamp(-10, -18)
-	lamp(33, -14)
-	lamp(19, 6)
-	for k = 0, 15 do
-		local a = math.rad(-78 + k * 5.2)
-		local x, z = -30 + math.cos(a) * 31.5, 25 + math.sin(a) * 31.5
-		if z < 14 and x > -20 then
-			ball(x, z, G + 0.5, 1.05, "LeafB")
-		end
-	end
-
-	-- Мастерская с окнами в крыше
-	box(73, -10, 24, 40, G, G + 7, "Wall")
-	box(73, -10, 24.3, 40.3, G, G + 0.8, "Walk")
-	box(73, -10, 25, 41, G + 7, G + 7.8, "Metal")
-	for i = 0, 3 do
-		local z = -24.5 + i * 9.7
-		wedge(73, z, 20, 6, G + 7.8, G + 10.6, "RoofB", math.pi)
-		add(Instance.new("Part"), "Window", Vector3.new(18, 0.2, 4.6), CFrame.new(73, G + 9.25, z + 0.05) * CFrame.Angles(math.atan2(2.8, 6), 0, 0))
-	end
-	box(60.8, -10, 0.5, 9, G, G + 5, "Orange")
-	for y = 1, 4 do
-		box(60.6, -10, 0.3, 8.6, G + y - 0.06, G + y + 0.06, "Dark")
-	end
-	lamp(59, -21)
-	lamp(59, 1)
-
-	-- Посадочная площадка с челноком
-	local PX, PZ = -64, 62
-	disc(PX, PZ, 21, -0.2, G + 0.04, "Metal")
-	disc(PX, PZ, 18.6, -0.2, G + 0.06, "Dark")
-	for i = 1, 24 do
-		local a = i * math.pi / 12
-		box(PX + math.cos(a) * 17.2, PZ + math.sin(a) * 17.2, 0.7, 2.2, 0, G + 0.09, "Green", -a)
-	end
-	box(PX, PZ + 2.5, 6.6, 15, G + 1.6, G + 5.4, "White")
-	wedge(PX, PZ - 8, 6.6, 6, G + 1.6, G + 5.4, "White", 0)
-	add(Instance.new("Part"), "Core", Vector3.new(3.6, 0.2, 3.6), CFrame.new(PX, G + 4.05, PZ - 7.2) * CFrame.Angles(-math.atan2(3.8, 6), 0, 0))
-	for _, s in { -1, 1 } do
-		box(PX + s * 6, PZ + 7.5, 6, 4, G + 2.2, G + 3, "Orange")
-		-- Скошенная передняя кромка крыла: лежачий клин.
-		add(Instance.new("WedgePart"), "Orange", Vector3.new(0.8, 6, 6), CFrame.new(PX + s * 6, G + 2.6, PZ + 2.5) * CFrame.Angles(0, 0, s * math.pi / 2) * CFrame.Angles(0, 0, 0))
-		box(PX + s * 2, PZ + 10.4, 2, 0.8, G + 2.4, G + 4.4, "Core")
-		box(PX + s * 2, PZ + 9.4, 2.6, 1.6, G + 2.1, G + 4.7, "Dark")
-		box(PX + s * 2.6, PZ + 5, 0.6, 0.6, G, G + 1.7, "Dark")
-	end
-	box(PX, PZ - 7, 0.6, 0.6, G, G + 1.7, "Dark")
-	box(PX, PZ + 6.5, 0.7, 5, G + 5.4, G + 8, "Orange")
-	lamp(-43, 82)
-	lamp(-84, 41)
-
-	-- Пруд, мост и сад
-	pond({ { 41.5, 50 }, { 30, 47 }, { 18, 52 }, { 6, 58 }, { 4, 67 }, { 14, 74 }, { 26, 71 }, { 34, 77 }, { 41.5, 74 } }, 41)
-	pond({ { 54.5, 50 }, { 64, 46 }, { 76, 52 }, { 82, 62 }, { 76, 73 }, { 66, 78 }, { 54.5, 74 } }, 55)
-	box(48, 62, 14.6, 27, 0, 0.14, "Wood")
-	for i = 0, 17 do
-		box(48, 49.3 + i * 1.5, 14, 0.16, 0, 0.17, "Dark")
-	end
-	for _, x in { 41, 55 } do
-		box(x, 62, 1.2, 28, 0, 2.2, "White")
-		box(x, 62, 0.5, 27, 2.2, 2.35, "Green")
-		for _, z in { 48.5, 75.5 } do
-			box(x, z, 2, 2, 0, 3.6, "Orange")
-			ball(x, z, 4.3, 0.7, "Lamp")
-		end
-	end
-	house(5, 41.5, 14, 9, "RoofC")
-	house(-14, 78, 9, 13, "RoofB")
-	for _, p in { { 17, 42 }, { -4, 66 }, { 22, 83 }, { 70, 40 }, { 72, 84 } } do
-		lamp(p[1], p[2])
-	end
-
-	for _, t in {
-		{ 82, -80, 2.8 }, { 84, -73, 2.8 }, { 62, -60, 2.8 },
-		{ -60, -8, 3.2 }, { -54, -7, 2.4 }, { -84, 13, 2.6 }, { -84, -34, 2.6 }, { -43, -33, 2.4 },
-		{ -16, -14, 3.6 }, { -10, -6, 4.4 }, { -2, -31, 3.4 }, { 8, -31, 2.8 }, { 20, -30, 4 }, { 34, -31, 3.4 }, { 36, -4, 4.2 }, { 29, 3, 3.2 },
-		{ 35, 11, 3.6 }, { 25, 13, 2.6 }, { 3, 9, 3.4 }, { -2, 1, 2.6 }, { 24, -3, 2.4 }, { -17, -32, 2.6 }, { 4, -2, 2 }, { -84, 84, 3 },
-		{ -16, 62, 3.6 }, { -6, 58, 2.6 }, { 6, 83, 3.6 }, { 14, 82, 2.6 }, { 32, 84, 3.2 }, { 24, 40, 3.2 }, { 34, 38, 2.6 }, { 62, 38, 2.6 },
-		{ 84, 38, 2.8 }, { 84, 80, 3.2 }, { 62, 84, 2.8 },
-	} do
-		tree(t[1], t[2], t[3])
+		local body = egg(CFrame.new(x, 6, z), Vector3.new(0.5, 0.5, 0.8), if i % 2 == 0 then YELLOW else rgb(40, 36, 34), M.SmoothPlastic)
+		table.insert(bees, { part = body, center = Vector3.new(x, 5.6, z), phase = i * 0.8 })
 	end
 end
 
-local function placeModel(meshes: Instance)
-	for _, mesh in meshes:GetChildren() do
-		local p = mesh:Clone() :: MeshPart
-		local look = LOOKS[(string.gsub(p.Name, "_Neon$", ""))]
-		if look then
-			p.Color, p.Material = look[1], look[2]
-		end
-		p.CFrame = CFrame.new(0, -DOWN, 0) * p.CFrame
-		p.CastShadow = not FLAT[p.Name]
-		p.Parent = garden
-	end
+local TREES = { LEAF, PINK, rgb(236, 176, 76), rgb(126, 190, 92) }
+local treeCount = 0
+function build.tree(x, z, t)
+	treeCount += 1
+	disc(x, z, t, 0, 0.6, STONE, M.Cobblestone)
+	tree(x, z, t * 1.25, TREES[treeCount % #TREES + 1])
 end
 
-local WARM, COOL = Color3.fromRGB(255, 200, 125), Color3.fromRGB(125, 215, 255)
-local function lights()
-	local holder = Instance.new("Part") -- невидимая деталь в центре карты, на ней все фонари
-	holder.Name = "Lights"
-	holder.Anchored = true
-	holder.CanCollide = false
-	holder.CanQuery = false
-	holder.Transparency = 1
-	holder.Position = Vector3.zero
-	holder.Parent = garden
-	for _, spot in Garden.lights do
-		local at = Instance.new("Attachment")
-		at.Position = Vector3.new(spot.x, spot.y, spot.z)
-		at.Parent = holder
-		local light = Instance.new("PointLight")
-		light.Color = if spot.cool then COOL else WARM
-		light.Range = 20
-		light.Brightness = 1.2
-		light.Parent = at
+local function buildAll()
+	ground()
+	hedges()
+	for _, thing in Garden.things do
+		local x, z = polar(thing.a, thing.r)
+		build[thing.kind](x, z, thing.t, thing.a)
+	end
+	task.wait() -- дальний вид на следующем кадре, чтобы игра не замерла
+	-- За забором: рощи, грядки и облака вокруг острова
+	for i = 1, 44 do
+		local x, z = polar(i * 8.2 + random:NextNumber(-3, 3), random:NextNumber(110, 142))
+		tree(x, z, random:NextNumber(2.6, 4.4), TREES[random:NextInteger(1, #TREES)])
+	end
+	for i = 0, 11 do
+		local a = i * 30 + 14
+		for k = -2, 2 do
+			local x, z = polar(a + k * 1.6, 106)
+			egg(CFrame.new(x, 0.5, z), Vector3.new(2, 1.7, 2), if i % 3 == 0 then ORANGE elseif i % 3 == 1 then LEAF else VIOLET, M.SmoothPlastic)
+		end
+	end
+	for i = 1, 14 do
+		local x, z = polar(i * 25.7, random:NextNumber(168, 230))
+		for k = -1, 1 do
+			local cloud = egg(CFrame.new(x + k * 12, -14 + random:NextNumber(-3, 3), z), Vector3.new(26, 11, 18), WHITE, M.SmoothPlastic)
+			cloud.CastShadow = false
+			cloud.Transparency = 0.1
+		end
+	end
+	for i = 0, 9 do
+		lamp(polar(i * 36 + 9, 97.5))
 	end
 end
 
 -- Собираем один раз, при первом заходе на карту, потом только прячем и показываем.
 local built = false
 local function refresh()
-	if Level.id ~= "garden" then
-		garden.Parent = nil
-		return
-	end
-	if not built then
+	local here = Level.id == "garden"
+	garden.Parent = if here then workspace else nil
+	if here and not built then
 		built = true
-		local meshes = Shared:FindFirstChild("GardenMesh")
-		if meshes then
-			placeModel(meshes)
-		else
-			buildFromParts()
-		end
-		lights()
+		task.spawn(buildAll)
 	end
-	garden.Parent = workspace
 end
 
--- Простые коробки стен и старый пол на этой карте не видны.
+-- Старый квадратный пол на этой карте не виден.
 local function hide(child: Instance)
 	if Level.id == "garden" and child:IsA("BasePart") and (child.Name == "Wall" or child.Name == "Floor") then
 		child.Transparency = 1
@@ -501,3 +379,18 @@ world.ChildAdded:Connect(hide)
 for _, child in world:GetChildren() do
 	hide(child)
 end
+
+-- Мельница крутится, пчёлы кружат.
+game:GetService("RunService").RenderStepped:Connect(function()
+	if not garden.Parent then
+		return
+	end
+	local t = os.clock()
+	for _, s in sails do
+		s.part.CFrame = hub * CFrame.Angles(0, 0, t * 0.8) * s.rest
+	end
+	for _, b in bees do
+		local a = t * 1.5 + b.phase
+		b.part.CFrame = CFrame.new(b.center + Vector3.new(math.cos(a) * 3.6, math.sin(a * 2.3), math.sin(a) * 3.6)) * CFrame.Angles(0, -a, 0)
+	end
+end)

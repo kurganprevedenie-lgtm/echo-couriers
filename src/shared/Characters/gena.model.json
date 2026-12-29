@@ -1,0 +1,250 @@
+{
+ "className": "Model",
+ "children": [
+  {
+   "name": "Arm_L",
+   "className": "MeshPart",
+   "properties": {
+    "MeshId": "rbxassetid://87752918008843",
+    "Size": [
+     1.6044,
+     1.2873,
+     2.2691
+    ],
+    "InitialSize": [
+     1.6044,
+     1.2873,
+     2.2691
+    ],
+    "CFrame": [
+     -1.2422,
+     2.4352,
+     -0.8032,
+     -1,
+     0,
+     0,
+     0,
+     1,
+     0,
+     0,
+     0,
+     -1
+    ],
+    "Anchored": true,
+    "CanCollide": false,
+    "TextureID": "rbxassetid://104295066019564",
+    "Color": [
+     1,
+     1,
+     1
+    ],
+    "Material": "SmoothPlastic",
+    "DoubleSided": true
+   }
+  },
+  {
+   "name": "Arm_R",
+   "className": "MeshPart",
+   "properties": {
+    "MeshId": "rbxassetid://112077184883058",
+    "Size": [
+     1.6036,
+     1.2873,
+     2.2691
+    ],
+    "InitialSize": [
+     1.6036,
+     1.2873,
+     2.2691
+    ],
+    "CFrame": [
+     1.2572,
+     2.4352,
+     -0.8032,
+     -1,
+     0,
+     0,
+     0,
+     1,
+     0,
+     0,
+     0,
+     -1
+    ],
+    "Anchored": true,
+    "CanCollide": false,
+    "TextureID": "rbxassetid://104295066019564",
+    "Color": [
+     1,
+     1,
+     1
+    ],
+    "Material": "SmoothPlastic",
+    "DoubleSided": true
+   }
+  },
+  {
+   "name": "Body",
+   "className": "MeshPart",
+   "properties": {
+    "MeshId": "rbxassetid://138136016665666",
+    "Size": [
+     2.75,
+     3.15,
+     2.115
+    ],
+    "InitialSize": [
+     2.75,
+     3.15,
+     2.115
+    ],
+    "CFrame": [
+     0.0,
+     1.575,
+     -0.0625,
+     -1,
+     0,
+     0,
+     0,
+     1,
+     0,
+     0,
+     0,
+     -1
+    ],
+    "Anchored": true,
+    "CanCollide": false,
+    "TextureID": "rbxassetid://104295066019564",
+    "Color": [
+     1,
+     1,
+     1
+    ],
+    "Material": "SmoothPlastic",
+    "DoubleSided": true
+   }
+  },
+  {
+   "name": "Eye_Neon",
+   "className": "MeshPart",
+   "properties": {
+    "MeshId": "rbxassetid://80010779062536",
+    "Size": [
+     1.4084,
+     0.5444,
+     0.05
+    ],
+    "InitialSize": [
+     1.4084,
+     0.5444,
+     0.05
+    ],
+    "CFrame": [
+     0.0,
+     3.9284,
+     -1.055,
+     -1,
+     0,
+     0,
+     0,
+     1,
+     0,
+     0,
+     0,
+     -1
+    ],
+    "Anchored": true,
+    "CanCollide": false,
+    "Color": [
+     0.9216,
+     0.7843,
+     0.5882
+    ],
+    "Material": "Neon",
+    "DoubleSided": true
+   }
+  },
+  {
+   "name": "Head",
+   "className": "MeshPart",
+   "properties": {
+    "MeshId": "rbxassetid://72048805017554",
+    "Size": [
+     2.77,
+     2.42,
+     2.57
+    ],
+    "InitialSize": [
+     2.77,
+     2.42,
+     2.57
+    ],
+    "CFrame": [
+     0.0,
+     4.41,
+     -0.215,
+     -1,
+     0,
+     0,
+     0,
+     1,
+     0,
+     0,
+     0,
+     -1
+    ],
+    "Anchored": true,
+    "CanCollide": false,
+    "TextureID": "rbxassetid://104295066019564",
+    "Color": [
+     1,
+     1,
+     1
+    ],
+    "Material": "SmoothPlastic",
+    "DoubleSided": true
+   }
+  },
+  {
+   "name": "Wheel",
+   "className": "MeshPart",
+   "properties": {
+    "MeshId": "rbxassetid://101265279244284",
+    "Size": [
+     2.0512,
+     1.9786,
+     0.7736
+    ],
+    "InitialSize": [
+     2.0512,
+     1.9786,
+     0.7736
+    ],
+    "CFrame": [
+     0.0,
+     2.2,
+     -1.78,
+     -1,
+     0,
+     0,
+     0,
+     1,
+     0,
+     0,
+     0,
+     -1
+    ],
+    "Anchored": true,
+    "CanCollide": false,
+    "TextureID": "rbxassetid://104295066019564",
+    "Color": [
+     1,
+     1,
+     1
+    ],
+    "Material": "SmoothPlastic",
+    "DoubleSided": true
+   }
+  }
+ ]
+}

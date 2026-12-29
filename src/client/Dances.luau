@@ -1,7 +1,7 @@
 -- Своё выступление у каждого персонажа в сцене: выход, танец, звуки по смыслу и цвета салюта.
 -- Двигаем детали по именам из Characters/README.md: Head, Arm_L, Arm_R и груз в руках.
 -- Персонажа с другими именами деталей танцует целиком, поэтому новая модель не сломается.
--- На «Садовом квартале» выступления другие: GardenDances.luau.
+-- У персонажей остальных карт: GardenDances.luau, MoscowDances.luau, AbyssDances.luau.
 local Level = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("Level"))
 
 local Dances = {}
@@ -18,12 +18,16 @@ export type Pose = {
 	lid: CFrame?,
 	peek: CFrame?,
 	cable: CFrame?,
+	wingL: CFrame?,
+	wingR: CFrame?,
+	extra: CFrame?, -- голубь, руль, спутник: крутится вокруг своей середины
 	shake: number?, -- насколько трясётся камера
 }
 export type Show = {
 	beat: number, -- секунд на долю
 	sounds: { { any } }, -- секунда сцены, имя звука из SoundFx, громкость, скорость
 	colors: { Color3 },
+	groups: { [string]: string }?, -- если деталь этого персонажа двигается не так, как в GROUPS
 	dance: (t: number, b: number) -> Pose, -- t: секунды сцены, b: доли от начала танца
 }
 
@@ -252,36 +256,62 @@ local GROUPS = {
 	Paper = "armR", -- газету Фотон Петрович держит правой рукой
 	Bulbs_Neon = "prop", Carrier = "prop", Crate = "prop", Bolt = "prop", Cactus = "prop", Manual = "prop",
 	Lid = "lid", Peek_Neon = "peek", Cable = "cable",
+	-- «Москва»
+	Bag = "armR", Broom = "armR", Coffee = "armR", Baton = "armR", Case = "armL", Lamp_Case = "armL", Books = "prop",
+	Pigeon = "extra", Wheel = "extra", Satellite = "extra",
+	-- «Abyss 8»
+	Pearl = "extra",
+	-- «Садовый квартал»
+	Wing_L = "wingL", Wing_R = "wingR",
 }
 
-local gardenShows: { [string]: Show } = require(script.Parent:WaitForChild("GardenDances"))({
+local kit = {
 	move = move,
 	turn = turn,
 	ramp = ramp,
 	bump = bump,
 	hop = hop,
 	rgb = rgb,
-})
+}
+-- Для каждой карты свой список. На «Доке 7» работает shows из этого файла.
+local byLevel: { [string]: { [string]: Show } } = {
+	garden = require(script.Parent:WaitForChild("GardenDances"))(kit),
+	moscow = require(script.Parent:WaitForChild("MoscowDances"))(kit),
+	abyss = require(script.Parent:WaitForChild("AbyssDances"))(kit),
+}
 
 function Dances.get(id: string): Show
-	return (if Level.id == "garden" then gardenShows[id] else shows[id]) or common
+	return (byLevel[Level.id] or shows)[id] or common
 end
 
 -- Возвращает функцию, которая ставит персонажа в позу. Ноги модели стоят в model.WorldPivot.
 function Dances.rig(model: Model, show: Show, stage: CFrame): (t: number) -> Pose
 	local base = model.WorldPivot
 	local parts = {}
+	local extraAt: Vector3? = nil
 	local byName: { [string]: { at: Vector3, size: Vector3 } } = {}
 	for _, d in model:GetDescendants() do
 		if d:IsA("BasePart") then
 			local rest = base:ToObjectSpace(d.CFrame)
-			table.insert(parts, { part = d, rest = rest, group = GROUPS[d.Name] })
-			byName[d.Name] = { at = rest.Position, size = d.Size }
+			table.insert(parts, { part = d, rest = rest, group = (show.groups and show.groups[d.Name]) or GROUPS[d.Name] })
+			if parts[#parts].group == "extra" then
+				extraAt = rest.Position
+			end
+			-- Голова или рука может быть из многих деталей: берём общую коробку.
+			local low, high = rest.Position - d.Size / 2, rest.Position + d.Size / 2
+			local known = byName[d.Name]
+			if known then
+				low, high = low:Min(known.at - known.size / 2), high:Max(known.at + known.size / 2)
+			end
+			byName[d.Name] = { at = (low + high) / 2, size = high - low }
 		end
 	end
 
 	-- Вокруг каких точек крутятся части: шея, плечи, петля крышки.
 	local joint: { [string]: Vector3 } = {}
+	if extraAt then
+		joint.extra = extraAt
+	end
 	local head, left, right, lid = byName.Head, byName.Arm_L, byName.Arm_R, byName.Lid
 	if head then
 		joint.head = head.at - Vector3.new(0, head.size.Y * 0.45, 0)
@@ -289,10 +319,21 @@ function Dances.rig(model: Model, show: Show, stage: CFrame): (t: number) -> Pos
 	if left and right then
 		-- Плечи на одной высоте, чтобы руки и груз двигались вместе.
 		local y = math.max(left.at.Y + left.size.Y * 0.4, right.at.Y + right.size.Y * 0.4)
+		if math.abs(left.at.Y - right.at.Y) > 0.45 then
+			-- Одна рука в модели уже поднята: плечо там, где кончается опущенная.
+			local low = if left.at.Y < right.at.Y then left else right
+			y = low.at.Y + low.size.Y * 0.4
+		end
 		local z = math.max(left.at.Z + left.size.Z * 0.35, right.at.Z + right.size.Z * 0.35)
 		joint.armL = Vector3.new(left.at.X * 0.7, y, z)
 		joint.armR = Vector3.new(right.at.X * 0.7, y, z)
 		joint.prop = Vector3.new(0, y, z)
+	end
+	-- Крылья машут от спины.
+	for name, wing in { wingL = byName.Wing_L or false, wingR = byName.Wing_R or false } :: { [string]: any } do
+		if wing then
+			joint[name] = Vector3.new(0, wing.at.Y, wing.at.Z)
+		end
 	end
 	if lid then
 		joint.lid = lid.at + Vector3.new(0, -lid.size.Y * 0.4, lid.size.Z * 0.45)
@@ -318,6 +359,9 @@ function Dances.rig(model: Model, show: Show, stage: CFrame): (t: number) -> Pos
 			lid = prop * around("lid", pose.lid),
 			peek = prop * around("peek", pose.peek),
 			cable = around("cable", pose.cable),
+			wingL = around("wingL", pose.wingL),
+			wingR = around("wingR", pose.wingR),
+			extra = prop * around("extra", pose.extra),
 		}
 		for _, p in parts do
 			local group = p.group and groups[p.group]

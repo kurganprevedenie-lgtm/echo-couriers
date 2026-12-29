@@ -31,7 +31,6 @@ timer.AnchorPoint = Vector2.new(0.5, 0)
 timer.Position = UDim2.new(0.5, 0, 0, 0)
 timer.Size = UDim2.fromOffset(200, 44)
 timer.BackgroundTransparency = 1
-timer.TextStrokeTransparency = 0.4
 timer.TextSize = 42
 timer.Font = Enum.Font.GothamBlack
 timer.Parent = gui
@@ -43,11 +42,18 @@ label.Size = UDim2.new(0.9, 0, 0, 50)
 label.TextYAlignment = Enum.TextYAlignment.Top
 label.BackgroundTransparency = 1
 label.TextColor3 = Color3.new(1, 1, 1)
-label.TextStrokeTransparency = 0.4
 label.TextSize = 20
 label.TextWrapped = true
 label.Font = Enum.Font.GothamBold
 label.Parent = gui
+
+-- Тёмный контур: белый текст читается и на светлом небе «Москвы».
+for _, target in { timer, label } do
+	local outline = Instance.new("UIStroke")
+	outline.Color = Color3.fromRGB(18, 24, 42)
+	outline.Thickness = if target == timer then 3 else 2
+	outline.Parent = target
+end
 
 local function panel(parent, name, x, y, width, height, color, radius)
 	local frame = Instance.new("Frame")
@@ -210,7 +216,7 @@ end
 
 function Ui.update(view: View)
 	Sounds.update(view)
-	gui.Enabled = view.state ~= "scene"
+	gui.Enabled = view.state ~= "scene" and view.state ~= "travel"
 	retry.Visible = view.state == "drive"
 	updateBattery(view.battery)
 	-- Только самое нужное: длинный текст во время езды никто не читает.

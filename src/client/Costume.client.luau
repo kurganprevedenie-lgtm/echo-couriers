@@ -1,5 +1,5 @@
 -- Кто едет: после доставки игрок пересаживается за персонажа, которого только что открыл.
--- Первая поездка за курьера, вторая за Бип-3, третья за Тётю Гайку и так далее.
+-- Первая поездка за курьера, вторая за Бип-3, третья за Тётю Гайку и так далее. Рост и скорость у всех разные: Riders.luau.
 -- Файл графики (klarik9107). Только внешний вид: езда и столкновения остаются прежними.
 -- Нет модели персонажа в Characters: поездку ведёт обычный курьер.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -7,7 +7,8 @@ local RunService = game:GetService("RunService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Characters = Shared:WaitForChild("Characters")
-local Level = require(Shared:WaitForChild("Level"))
+local Level = require(Shared:WaitForChild("Level")) :: any
+local Riders = require(Shared:WaitForChild("Riders"))
 local Theme = require(Shared:WaitForChild("Theme"))
 -- Мир появляется только после меню, ждать можно сколько угодно.
 local world = workspace:WaitForChild("EchoCouriersWorld", math.huge)
@@ -53,6 +54,9 @@ local function makeGhost(p: BasePart)
 			child:Destroy()
 		end
 	end
+	if p:IsA("MeshPart") then
+		p.TextureID = ""
+	end
 	p.Transparency = Theme.EchoTransparency
 	if p.Name == "Eye_Neon" then
 		p.Color, p.Material = Theme.Eye.Color, Theme.Eye.Material
@@ -72,7 +76,7 @@ local function makeCostume(id: string, root: BasePart, isEcho: boolean): Costume
 	model.PrimaryPart = nil
 	model.WorldPivot = CFrame.new()
 	local _, size = model:GetBoundingBox()
-	model:ScaleTo(model:GetScale() * math.min(HEIGHT / size.Y, WIDTH / math.max(size.X, size.Z)))
+	model:ScaleTo(model:GetScale() * math.min(HEIGHT / size.Y, WIDTH / math.max(size.X, size.Z)) * Riders.get(id).size)
 	local box, scaled = model:GetBoundingBox()
 	local ground = CFrame.new(box.Position - Vector3.new(0, scaled.Y / 2, 0))
 
@@ -143,12 +147,6 @@ local function wear(rider: Rider, id: string?, isEcho: boolean)
 	end
 end
 
--- Кого игрок открыл перед этой поездкой.
-local function riderFor(route: number): string?
-	local previous = Level.routes[route - 1]
-	return if previous then previous.id else nil
-end
-
 -- Номер поездки узнаём по месту доставки: у каждой поездки оно своё.
 local function currentRoute(): number
 	for i, route in Level.routes do
@@ -161,7 +159,7 @@ end
 
 local function dressPlayer()
 	if player then
-		wear(player, riderFor(currentRoute()), false)
+		wear(player, Level.rider(currentRoute()), false)
 	end
 end
 
@@ -182,7 +180,7 @@ local function added(child: Instance)
 	if child:GetAttribute("Echo") then
 		local rider = newRider(child)
 		table.insert(echoes, rider)
-		wear(rider, riderFor(#echoes), true)
+		wear(rider, Level.rider(#echoes), true)
 	elseif not player then
 		player = newRider(child)
 		dressPlayer()
