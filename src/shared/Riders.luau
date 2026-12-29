@@ -57,6 +57,15 @@ local rides: { [string]: Ride } = {
 	village_tools = ride(0.88, 0.8, 0.95, 1.12),
 	village_jam = ride(0.94, 0.9, 1.05, 0.86),
 	village_rooster = ride(1.12, 1.25, 1.1, 0.84),
+	-- «Ночная кухня»: рост по моделям, мелкие быстрее
+	kit_baty = ride(0.98, 1, 1, 1.04),
+	kit_klesh = ride(0.86, 0.75, 0.94, 1.16),
+	kit_lumen = ride(1.08, 1.2, 1.1, 0.82),
+	kit_manta = ride(0.92, 0.85, 1.08, 1.1),
+	kit_okto = ride(1.12, 1.3, 1.12, 0.78),
+	kit_naut = ride(1.1, 1.2, 1.08, 0.8),
+	kit_aqua = ride(0.96, 0.95, 1.05, 0.98),
+	kit_mayak = ride(1.02, 1.05, 1, 0.94),
 }
 
 function Riders.get(id: string?): Ride
