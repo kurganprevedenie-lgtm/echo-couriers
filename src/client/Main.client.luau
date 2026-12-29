@@ -5,6 +5,7 @@ local UserInputService = game:GetService("UserInputService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared:WaitForChild("Config"))
+local Driving = require(Shared:WaitForChild("Driving"))
 local Level = require(Shared:WaitForChild("Level"))
 local Recording = require(Shared:WaitForChild("Recording"))
 local Theme = require(Shared:WaitForChild("Theme"))
@@ -60,16 +61,17 @@ local echoes: { Echo } = {}
 local player = makeRobot(Theme.Robot, 0)
 local routeIndex, battery = 1, Config.Battery
 local state = "ready" -- ready | drive | over
-local x, z, yaw, clock, nextSample, hitUntil = 0, 0, 0, 0, 0, 0
+local body: Driving.Body = { x = 0, z = 0, yaw = 0, speed = 0 }
+local clock, nextSample, hitUntil = 0, 0, 0
 local frames: { Recording.Frame } = {}
 
 local function startRoute()
 	local route = Level.routes[routeIndex]
-	x, z, yaw = route.sx, route.sz, route.yaw
+	body = { x = route.sx, z = route.sz, yaw = route.yaw, speed = 0 }
 	clock, nextSample, hitUntil = 0, 0, 0
 	frames = {}
 	goal.Position = Vector3.new(route.gx, 0.2, route.gz)
-	place(player, x, z, yaw)
+	place(player, body.x, body.z, body.yaw)
 	for _, echo in echoes do
 		place(echo.robot, Recording.sample(echo.frames, 0))
 	end
@@ -96,7 +98,7 @@ local function steering(): number
 	return turn
 end
 
--- На телефоне: палец на левой половине экрана поворачивает влево, на правой вправо.
+-- На телефоне: палец слева поворачивает влево, справа вправо, оба сразу тормозят.
 local touches: { [InputObject]: number } = {}
 UserInputService.InputBegan:Connect(function(input, processed)
 	if processed then
@@ -129,23 +131,21 @@ local function drive(dt: number)
 	battery -= dt
 
 	local turn = steering()
+	local left, right = false, false
 	for _, side in touches do
 		turn += side
+		left = left or side > 0
+		right = right or side < 0
 	end
-	yaw += math.clamp(turn, -1, 1) * Config.TurnSpeed * dt
-	local nx = x - math.sin(yaw) * Config.Speed * dt
-	local nz = z - math.cos(yaw) * Config.Speed * dt
-	-- Оси проверяем отдельно, чтобы робот скользил вдоль стены.
-	if not Level.blocked(nx, z, Config.Radius) then
-		x = nx
-	end
-	if not Level.blocked(x, nz, Config.Radius) then
-		z = nz
-	end
-	place(player, x, z, yaw)
+	local brake = (left and right)
+		or UserInputService:IsKeyDown(Enum.KeyCode.S)
+		or UserInputService:IsKeyDown(Enum.KeyCode.Down)
+	Driving.step(body, turn, brake, dt)
+	local x, z = body.x, body.z
+	place(player, x, z, body.yaw)
 
 	if clock >= nextSample then
-		Recording.add(frames, clock, x, z, yaw)
+		Recording.add(frames, clock, x, z, body.yaw)
 		nextSample = clock + Config.SampleRate
 	end
 
@@ -156,6 +156,7 @@ local function drive(dt: number)
 		local active = clock < echo.frames[#echo.frames].t
 		if active and clock >= hitUntil and math.sqrt((ex - x) ^ 2 + (ez - z) ^ 2) < Config.Radius * 2 then
 			battery -= Config.HitCost
+			body.speed *= Config.EchoSlow
 			hitUntil = clock + Config.HitCooldown
 		end
 	end
@@ -165,7 +166,7 @@ local function drive(dt: number)
 		battery = 0
 		state = "over"
 	elseif math.sqrt((route.gx - x) ^ 2 + (route.gz - z) ^ 2) < Config.GoalRadius then
-		Recording.add(frames, clock + 0.001, x, z, yaw)
+		Recording.add(frames, clock + 0.001, x, z, body.yaw)
 		table.insert(echoes, { frames = frames, robot = makeRobot(Theme.Echo, Theme.EchoTransparency) })
 		battery += Config.DeliveryBonus
 		if routeIndex == #Level.routes then
