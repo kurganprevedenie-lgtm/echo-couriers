@@ -1,10 +1,11 @@
--- Режим «Облава»: собери все посылки в огромном лабиринте и не попадись дронам.
+-- Режим «Облава»: собирай посылки в огромном лабиринте, вози их на склад и не попадись дронам.
 -- Отдельный режим: обычную смену не трогает, Main только передаёт управление сюда.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
 local Lighting = game:GetService("Lighting")
+local SoundService = game:GetService("SoundService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Chase = require(Shared:WaitForChild("Chase"))
@@ -14,21 +15,23 @@ local Level = require(Shared:WaitForChild("Level"))
 local Recording = require(Shared:WaitForChild("Recording"))
 local RobotModel = require(Shared:WaitForChild("RobotModel"))
 local Theme = require(Shared:WaitForChild("Theme"))
+local ChaseView = require(script.Parent:WaitForChild("ChaseView"))
 local Effects = require(script.Parent:WaitForChild("Effects"))
 local ItemsView = require(script.Parent:WaitForChild("ItemsView"))
 local Sounds = require(script.Parent:WaitForChild("Sounds"))
 
 local rgb = Color3.fromRGB
 local CELL, TUNNEL = Chase.CELL, Chase.TUNNEL
-local PARCELS, LIVES = 30, 3
-local START_DRONES, MAX_DRONES, DRONE_EVERY = 6, 16, 12
+local PARCELS, CARRY, LIVES = Chase.PARCELS, Chase.CARRY, 3
 local CAMERA_OFFSET = Vector3.new(0, 66, 36)
 
 local ChaseMode = {}
 
 function ChaseMode.run()
 	-- Езда берёт стены у Level.blocked. Обычная смена в этом режиме не запускается, поэтому подменяем.
+	local usualBlocked = Level.blocked
 	Level.blocked = Chase.blocked
+	local connections: { RBXScriptConnection } = {}
 
 	local playerGui = Players.LocalPlayer:WaitForChild("PlayerGui")
 	local normal = playerGui:FindFirstChild("EchoCouriersUi") :: ScreenGui?
@@ -47,31 +50,11 @@ function ChaseMode.run()
 		return p
 	end
 
-	-- Пол и стены. Соседние клетки стен склеены в одну деталь.
-	local floor = block(Vector3.new(Chase.SIZE, 1, Chase.SIZE), Vector3.new(0, -0.5, 0), rgb(30, 34, 52), Enum.Material.Slate)
-	floor.CanCollide = true
-	local runs: { { number } } = {}
-	for j = 0, Chase.N - 1 do
-		local from: number? = nil
-		for i = 0, Chase.N do
-			local wall = i < Chase.N and not Chase.open(i, j)
-			if wall and not from then
-				from = i
-			elseif not wall and from then
-				table.insert(runs, { from, i - 1, j })
-				from = nil
-			end
-		end
-	end
-	for index, run in runs do
-		local x1, z = Chase.world(run[1], run[3])
-		local x2 = Chase.world(run[2], run[3])
-		local size = Vector3.new(x2 - x1 + CELL, 5, CELL)
-		local at = Vector3.new((x1 + x2) / 2, 2.5, z)
-		local tint = ({ rgb(62, 74, 120), rgb(78, 64, 118), rgb(52, 90, 118) })[index % 3 + 1]
-		block(size, at, tint, Enum.Material.SmoothPlastic)
-		block(Vector3.new(size.X - 2, 0.3, CELL - 2), at + Vector3.new(0, 2.6, 0), tint:Lerp(rgb(120, 230, 255), 0.45), Enum.Material.SmoothPlastic)
-	end
+	local runs = Chase.runs()
+	ChaseView.city(world)
+	local showDelivered = ChaseView.depot(world, PARCELS)
+	local showStack = ChaseView.stack(world, CARRY)
+	local showArrow = ChaseView.arrow(world)
 
 	local cells = Chase.cells()
 	local rng = Random.new()
@@ -86,6 +69,24 @@ function ChaseMode.run()
 				return c
 			end
 		end
+	end
+
+	-- Свободная клетка недалеко от места: сюда рассыпается груз пойманного робота.
+	local function nearCell(used: { [number]: boolean }, i: number, j: number): { number }
+		local field = Chase.field(i % Chase.N, j)
+		local near = {}
+		for _, c in cells do
+			local steps = Chase.distance(field, c[1], c[2])
+			if steps >= 2 and steps <= 7 and not used[c[2] * Chase.N + c[1]] and not Chase.depot(c[1], c[2]) then
+				table.insert(near, c)
+			end
+		end
+		if #near == 0 then
+			return freeCell(used)
+		end
+		local c = near[rng:NextInteger(1, #near)]
+		used[c[2] * Chase.N + c[1]] = true
+		return c
 	end
 
 	-- Посылки и предметы.
@@ -106,6 +107,7 @@ function ChaseMode.run()
 	end
 
 	local function put(thing: Thing, c: { number })
+		used[thing.cell[2] * Chase.N + thing.cell[1]] = nil -- прежнее место снова свободно
 		thing.cell = c
 		thing.x, thing.z = Chase.world(c[1], c[2])
 		thing.back = 0
@@ -127,33 +129,12 @@ function ChaseMode.run()
 	local KINDS = {
 		{ id = "hound", color = rgb(255, 70, 70), speed = 1, size = 1 }, -- едет прямо за тобой
 		{ id = "ambush", color = rgb(255, 120, 220), speed = 1.05, size = 1 }, -- перехватывает впереди
-		{ id = "guard", color = rgb(90, 235, 130), speed = 0.95, size = 1 }, -- сторожит свой квартал
+		{ id = "guard", color = rgb(186, 240, 84), speed = 0.95, size = 1 }, -- сторожит свой квартал
 		{ id = "heavy", color = rgb(255, 165, 50), speed = 0.7, size = 1.6 }, -- медленный, но широкий
 	}
 	local HOMES = { { 5, 5 }, { Chase.N - 6, Chase.N - 6 }, { Chase.N - 6, 5 }, { 5, Chase.N - 6 } }
 	type Drone = { kind: any, model: Model, x: number, z: number, i: number, j: number, ti: number, tj: number, home: { number }, roam: any, wait: number }
 	local drones: { Drone } = {}
-
-	local function droneModel(color: Color3, size: number): Model
-		local model = Instance.new("Model")
-		local function add(shape: Enum.PartType, s: Vector3, at: CFrame, c: Color3, glow: boolean?): Part
-			local p = block(s * size, at.Position * size, c, if glow then Enum.Material.Neon else Enum.Material.SmoothPlastic, model)
-			p.Shape = shape
-			p.CFrame = CFrame.new(at.Position * size) * at.Rotation
-			return p
-		end
-		local up = CFrame.Angles(0, 0, math.pi / 2)
-		local body = add(Enum.PartType.Cylinder, Vector3.new(1.2, 4, 4), CFrame.new(0, 2, 0) * up, rgb(45, 48, 70))
-		add(Enum.PartType.Cylinder, Vector3.new(0.3, 4.6, 4.6), CFrame.new(0, 2, 0) * up, color, true)
-		add(Enum.PartType.Ball, Vector3.new(2.6, 2.6, 2.6), CFrame.new(0, 2.6, 0), color)
-		add(Enum.PartType.Ball, Vector3.new(1, 1, 1), CFrame.new(0, 2.9, -1.1), rgb(255, 255, 255), true)
-		add(Enum.PartType.Ball, Vector3.new(0.45, 0.45, 0.45), CFrame.new(0, 2.9, -1.6), rgb(20, 20, 30))
-		add(Enum.PartType.Block, Vector3.new(0.2, 1.4, 0.2), CFrame.new(0, 4.3, 0), rgb(200, 205, 220))
-		add(Enum.PartType.Ball, Vector3.new(0.55, 0.55, 0.55), CFrame.new(0, 5.1, 0), color, true)
-		body.PivotOffset = body.CFrame:Inverse()
-		model.PrimaryPart = body
-		return model
-	end
 
 	local function sendHome(d: Drone, wait: number)
 		d.i, d.j = d.home[1], d.home[2]
@@ -166,7 +147,7 @@ function ChaseMode.run()
 	local function addDrone()
 		local n = #drones
 		local kind = KINDS[n % #KINDS + 1]
-		local model = droneModel(kind.color, kind.size)
+		local model = ChaseView.drone(kind.id, kind.color, kind.size)
 		model.Parent = world
 		local d: Drone = { kind = kind, model = model, x = 0, z = 0, i = 0, j = 0, ti = 0, tj = 0, home = HOMES[n % #HOMES + 1], roam = nil, wait = 0 }
 		sendHome(d, 2)
@@ -208,7 +189,20 @@ function ChaseMode.run()
 		l.Parent = gui
 		return l
 	end
-	local status, active, message = text(56, 24), text(92, 18), text(150, 26)
+	local status, active, message = text(56, 24), text(108, 18), text(150, 26)
+	active.TextColor3 = rgb(255, 225, 120)
+	message.Size = UDim2.new(0.8, 0, 0, 100)
+	message.TextYAlignment = Enum.TextYAlignment.Top
+	local alarmBars: { Frame } = {} -- пять чёрточек тревоги
+	for n = 1, 5 do
+		local f = Instance.new("Frame")
+		f.AnchorPoint = Vector2.new(0.5, 0)
+		f.Position = UDim2.new(0.5, (n - 3) * 38, 0, 94)
+		f.Size = UDim2.fromOffset(34, 8)
+		f.BorderSizePixel = 0
+		f.Parent = gui
+		alarmBars[n] = f
+	end
 
 	local MAP = 180
 	local map = Instance.new("Frame")
@@ -227,7 +221,7 @@ function ChaseMode.run()
 		return f
 	end
 	for _, run in runs do
-		local f = dot(1, rgb(90, 105, 160), 1)
+		local f = dot(1, ChaseView.districts[run[4]].line:Lerp(rgb(16, 20, 34), 0.45), 1)
 		f.AnchorPoint = Vector2.zero
 		f.Position = UDim2.fromOffset(run[1] * unit, run[3] * unit)
 		f.Size = UDim2.fromOffset((run[2] - run[1] + 1) * unit, unit)
@@ -235,6 +229,7 @@ function ChaseMode.run()
 	local function onMap(f: Frame, x: number, z: number)
 		f.Position = UDim2.fromOffset((x / CELL + Chase.N / 2) * unit, (z / CELL + Chase.N / 2) * unit)
 	end
+	onMap(dot(unit * 3, rgb(255, 206, 78), 1), 0, 0) -- склад
 	local myDot = dot(8, Theme.Robot.Color, 5)
 	local parcelDots, droneDots, itemDots = {}, {}, {}
 
@@ -242,7 +237,10 @@ function ChaseMode.run()
 	local state = "ready" -- ready | drive | over
 	local body: Driving.Body = { x = 0, z = 0, yaw = 0, speed = 0 }
 	local effects: { [string]: number } = {}
-	local clock, lives, collected, safe, shake = 0, LIVES, 0, 0, 0
+	local clock, lives, delivered, safe, shake, lean = 0, LIVES, 0, 0, 0, 0
+	local carried: { Thing } = {} -- посылки на роботе
+	local place = 0 -- район, где сейчас робот
+	local best: number? = nil -- лучшее время за эту игру
 	local note, noteUntil = "", 0
 
 	local function has(kind: string): boolean
@@ -286,23 +284,53 @@ function ChaseMode.run()
 		for n = 0, 31 do
 			newItem(Chase.BAD[n % #Chase.BAD + 1])
 		end
-		clock, lives, collected = 0, LIVES, 0
-		for _ = 1, START_DRONES do
+		table.clear(carried)
+		clock, lives, delivered, place = 0, LIVES, 0, 0
+		showDelivered(0)
+		for _ = 1, Chase.DRONES[1] do
 			addDrone()
 		end
 		respawn()
 		state = "ready"
-		say("Собери все посылки и не попадись! Жми газ (W)", 1e9)
+		say("Вози посылки на склад, до 5 за раз.\nТам дроны не достанут. Газ: W, рывок: W дважды", 1e9)
 	end
 
 	local function take(parcel: Thing)
 		parcel.back = math.huge
 		parcel.model.Parent = nil
-		collected += 1
+		table.insert(carried, parcel)
 		Sounds.pickup()
-		if collected >= PARCELS then
+		if #carried == CARRY then
+			say("Больше не поместится: вези на склад!")
+		end
+	end
+
+	-- Груз рассыпается: посылки снова лежат на дороге рядом.
+	local function spill(count: number): number
+		local i, j = Chase.cell(body.x, body.z)
+		local lost = math.min(count, #carried)
+		for _ = 1, lost do
+			put(table.remove(carried) :: Thing, nearCell(used, i, j))
+		end
+		return lost
+	end
+
+	local function deliver()
+		local before = Chase.alert(delivered)
+		delivered += #carried
+		say(`Сдано: {#carried}!`)
+		table.clear(carried)
+		showDelivered(delivered)
+		Sounds.pickup()
+		Effects.burst(world, Vector3.new(body.x, 4, body.z), { Color = rgb(255, 206, 78), Material = Enum.Material.Neon }, 10)
+		if delivered >= PARCELS then
 			state = "over"
-			say(`Победа! Все посылки за {math.floor(clock)} с. R: ещё раз`, 1e9)
+			local time = math.floor(clock)
+			best = math.min(best or time, time)
+			say(`Победа! Все посылки на складе за {time} с.\nЛучшее время: {best} с. R: ещё раз`, 1e9)
+		elseif Chase.alert(delivered) > before then
+			Sounds.start()
+			say(`Тревога {Chase.alert(delivered)}! {if Chase.alert(delivered) == 5 then "Все дроны едут за тобой" else "Дроны быстрее, и их больше"}`, 3)
 		end
 	end
 
@@ -335,13 +363,8 @@ function ChaseMode.run()
 			body.speed = 0
 			safe = clock + 1.5
 		elseif kind == "thief" then
-			local lost = 0
-			for _, parcel in parcels do
-				if lost < 3 and parcel.back == math.huge then
-					lost += 1
-					collected -= 1
-					put(parcel, freeCell(used))
-				end
+			if spill(3) == 0 then
+				say("Воришка ушёл ни с чем: на роботе пусто")
 			end
 		end
 	end
@@ -351,9 +374,10 @@ function ChaseMode.run()
 		Sounds.boom()
 		lives -= 1
 		shake = 0.6
+		spill(CARRY)
 		if lives <= 0 then
 			state = "over"
-			say(`Поймали! Собрано {collected} из {PARCELS}. R: ещё раз`, 1e9)
+			say(`Поймали! Сдано {delivered} из {PARCELS}. R: ещё раз`, 1e9)
 		else
 			respawn()
 			say("Поймали! Осталось жизней: " .. lives)
@@ -365,6 +389,8 @@ function ChaseMode.run()
 	local nextFields = 0
 	local function moveDrones(dt: number)
 		local pi, pj = Chase.cell(body.x, body.z)
+		local hidden = Chase.depot(pi, pj) -- на складе робота не видно
+		local alert = Chase.alert(delivered)
 		if clock >= nextFields then
 			nextFields = clock + 0.25
 			fields.player = Chase.field(pi % Chase.N, pj)
@@ -372,14 +398,14 @@ function ChaseMode.run()
 			local ai, aj = pi, pj
 			for n = 3, 1, -1 do
 				local i, j = Chase.cell(body.x - math.sin(body.yaw) * CELL * n, body.z - math.cos(body.yaw) * CELL * n)
-				if Chase.open(i, j) then
+				if Chase.open(i, j) and not Chase.depot(i, j) then
 					ai, aj = i % Chase.N, j
 					break
 				end
 			end
 			fields.ahead = Chase.field(ai, aj)
 		end
-		local base = math.min(14 + #drones * 0.35, 20)
+		local base = Chase.SPEED[alert]
 		for _, d in drones do
 			if d.wait > 0 then
 				d.wait -= dt
@@ -401,32 +427,35 @@ function ChaseMode.run()
 			-- Доехал до середины клетки: выбираем следующую.
 			d.x, d.z, d.i, d.j = tx, tz, d.ti, d.tj
 			local field, flee = fields.player, false
-			if has("jammer") then
-				flee = true
-			elseif has("alarm") then
-				field = fields.player
-			elseif d.kind.id == "ambush" then
-				field = if Chase.distance(fields.player, d.i, d.j) > 4 then fields.ahead else fields.player
-			elseif d.kind.id == "guard" and Chase.distance(fields.player, d.i, d.j) > 8 then
+			local far = Chase.distance(fields.player, d.i, d.j)
+			if hidden or (d.kind.id == "guard" and alert < 5 and not has("alarm") and far > 8) then
+				-- Робота не видно: объезжает свой квартал.
 				if not d.roam or Chase.distance(d.roam, d.i, d.j) == 0 then
 					local c
 					repeat
 						c = cells[rng:NextInteger(1, #cells)]
-					until math.abs(c[1] - d.home[1]) + math.abs(c[2] - d.home[2]) < 10
+					until math.abs(c[1] - d.home[1]) + math.abs(c[2] - d.home[2]) < 10 and not Chase.depot(c[1], c[2])
 					d.roam = Chase.field(c[1], c[2])
 				end
 				field = d.roam
+			elseif has("jammer") then
+				flee = true
+			elseif d.kind.id == "ambush" and alert < 5 and far > 4 and not has("alarm") then
+				field = fields.ahead
 			end
-			local best, score = nil, math.huge
+			local nextCell, score = nil, math.huge
 			for _, to in Chase.neighbors(d.i, d.j) do
+				if Chase.depot(to[1], to[2]) then
+					continue
+				end
 				local s = Chase.distance(field, to[1], to[2])
 				s = (if flee then -s else s) + rng:NextNumber() * 0.5
 				if s < score then
-					best, score = to, s
+					nextCell, score = to, s
 				end
 			end
-			if best then
-				d.ti, d.tj = best[1], best[2]
+			if nextCell then
+				d.ti, d.tj = nextCell[1], nextCell[2]
 				-- Туннель: переезжаем на другой край карты.
 				if math.abs(d.ti - d.i) > 1 then
 					d.x = Chase.world(d.ti, d.tj)
@@ -440,7 +469,61 @@ function ChaseMode.run()
 	local function gas(): boolean
 		return UserInputService:IsKeyDown(Enum.KeyCode.W) or UserInputService:IsKeyDown(Enum.KeyCode.Up)
 	end
-	UserInputService.InputBegan:Connect(function(input, processed)
+	-- Рывок: W два раза, на телефоне кнопка.
+	local function dash(now: number)
+		if state == "drive" and not has("anchor") and Driving.pressDash(body, now) then
+			local behind = Vector3.new(body.x + math.sin(body.yaw) * 2, 0.45, body.z + math.cos(body.yaw) * 2)
+			Effects.burst(world, behind, { Color = rgb(239, 193, 139), Material = Enum.Material.SmoothPlastic }, 6)
+		end
+	end
+
+	local function button(words: string, anchor: Vector2, position: UDim2, size: UDim2, color: Color3): TextButton
+		local b = Instance.new("TextButton")
+		b.AnchorPoint, b.Position, b.Size = anchor, position, size
+		b.BackgroundColor3, b.TextColor3 = color, rgb(23, 30, 50)
+		b.Font, b.TextSize, b.Text = Enum.Font.GothamBlack, 16, words
+		local corner = Instance.new("UICorner")
+		corner.CornerRadius = UDim.new(0, 12)
+		corner.Parent = b
+		b.Parent = gui
+		return b
+	end
+	local dashButton = button("Рывок", Vector2.new(0.5, 1), UDim2.new(0.5, 0, 1, -20), UDim2.fromOffset(130, 54), rgb(255, 206, 78))
+	dashButton.Activated:Connect(function()
+		local now = os.clock()
+		if now >= (body.dashReadyAt or 0) then
+			body.dashTap = now
+			dash(now)
+		end
+	end)
+
+	-- Выход в меню: все скрипты игрока запускаются заново, как при входе в игру.
+	local leave = button("В меню", Vector2.new(1, 0), UDim2.new(1, -12, 0, 60), UDim2.fromOffset(110, 38), rgb(255, 241, 202))
+	local sure = 0
+	leave.Activated:Connect(function()
+		if state == "drive" and os.clock() > sure then
+			sure = os.clock() + 3
+			leave.Text = "Точно?"
+			task.delay(3, function()
+				leave.Text = "В меню"
+			end)
+			return
+		end
+		state = "left"
+		world:Destroy()
+		for _, connection in connections do
+			connection:Disconnect()
+		end
+		Level.blocked = usualBlocked
+		playerGui:ClearAllChildren()
+		SoundService:ClearAllChildren()
+		local old = script.Parent
+		local fresh = old:Clone()
+		fresh.Parent = old.Parent
+		old:Destroy()
+	end)
+
+	table.insert(connections, UserInputService.InputBegan:Connect(function(input, processed)
 		if processed then
 			return
 		end
@@ -455,11 +538,13 @@ function ChaseMode.run()
 		elseif state == "ready" and (usesTouch or gas()) then
 			state = "drive"
 			say("Беги!", 2)
+		elseif input.KeyCode == Enum.KeyCode.W or input.KeyCode == Enum.KeyCode.Up then
+			dash(os.clock())
 		end
-	end)
-	UserInputService.InputEnded:Connect(function(input)
+	end))
+	table.insert(connections, UserInputService.InputEnded:Connect(function(input)
 		touches[input] = nil
-	end)
+	end))
 
 	local function step(dt: number)
 		clock += dt
@@ -486,7 +571,8 @@ function ChaseMode.run()
 			turn *= 0.35
 			brake = false
 		end
-		body.power = 0.85 * (if has("turbo") then 1.45 else 1) * (if has("slime") then 0.5 else 1)
+		lean += (turn * 0.09 * math.min(body.speed / 20, 1) - lean) * math.min(dt * 8, 1)
+		body.power = 0.85 * Chase.load(#carried) * (if has("turbo") then 1.45 else 1) * (if has("slime") then 0.5 else 1)
 		if has("anchor") then
 			body.speed = 0
 		else
@@ -500,7 +586,7 @@ function ChaseMode.run()
 		end
 
 		for _, parcel in parcels do
-			if parcel.back == 0 then
+			if parcel.back == 0 and #carried < CARRY then
 				local reach = if has("magnet") then 34 else 5
 				if (parcel.x - body.x) ^ 2 + (parcel.z - body.z) ^ 2 < reach ^ 2 then
 					take(parcel)
@@ -517,7 +603,19 @@ function ChaseMode.run()
 			end
 		end
 
-		while #drones < math.min(START_DRONES + math.floor(clock / DRONE_EVERY), MAX_DRONES) do
+		local ci, cj = Chase.cell(body.x, body.z)
+		if #carried > 0 and Chase.depot(ci, cj) then
+			deliver()
+		end
+		local here = Chase.district(ci, cj)
+		if here ~= place and not Chase.depot(ci, cj) then
+			place = here
+			if os.clock() >= noteUntil then
+				say(ChaseView.districts[here].name, 1.2)
+			end
+		end
+
+		while #drones < Chase.DRONES[Chase.alert(delivered)] do
 			addDrone()
 		end
 		moveDrones(dt)
@@ -556,17 +654,23 @@ function ChaseMode.run()
 		end
 	end
 
+	local light = { ClockTime = Lighting.ClockTime, Brightness = Lighting.Brightness, Ambient = Lighting.Ambient, OutdoorAmbient = Lighting.OutdoorAmbient }
+	table.insert(connections, world.Destroying:Connect(function()
+		for name, value in light do
+			(Lighting :: any)[name] = value
+		end
+	end))
 	Lighting.ClockTime = 0
-	Lighting.Brightness = 2
-	Lighting.Ambient = rgb(120, 125, 165)
-	Lighting.OutdoorAmbient = rgb(120, 125, 165)
+	Lighting.Brightness = 3
+	Lighting.Ambient = rgb(205, 206, 226)
+	Lighting.OutdoorAmbient = rgb(205, 206, 226)
 
 	world.Parent = workspace
 	restart()
 
 	-- Камера всегда у робота: вид всей карты Roblox издалека прорисовывает не целиком, для этого есть мини-карта.
 	local eye, focus = CAMERA_OFFSET, Vector3.zero
-	RunService.RenderStepped:Connect(function(dt)
+	table.insert(connections, RunService.RenderStepped:Connect(function(dt)
 		if state == "drive" then
 			local left = math.min(dt, 0.1)
 			while left > 0 and state == "drive" do
@@ -576,6 +680,10 @@ function ChaseMode.run()
 			end
 		end
 		robot.CFrame = CFrame.new(body.x, 1.5, body.z) * CFrame.Angles(0, body.yaw, 0)
+		showStack(#carried, robot.CFrame, lean)
+		showArrow(#carried > 0 and state ~= "over", body.x, body.z)
+		dashButton.Visible = usesTouch and state == "drive"
+		dashButton.BackgroundTransparency = if os.clock() >= (body.dashReadyAt or 0) then 0 else 0.6
 		robot.Transparency = if has("phantom") or (state == "drive" and clock < safe) then 0.5 else 0
 		smoke.Enabled = has("slime")
 
@@ -600,7 +708,10 @@ function ChaseMode.run()
 			end
 		end
 
-		status.Text = `Посылки {collected}/{PARCELS}   Жизни {string.rep("♥", lives)}   Дроны {#drones}`
+		status.Text = `Сдано {delivered}/{PARCELS}   На роботе {#carried}/{CARRY}   Жизни {string.rep("♥", lives)}`
+		for n, f in alarmBars do
+			f.BackgroundColor3 = if n > Chase.alert(delivered) then rgb(60, 66, 92) else rgb(120, 230, 120):Lerp(rgb(255, 70, 60), (n - 1) / 4)
+		end
 		local words = {}
 		for kind, info in Chase.ITEMS do
 			if has(kind) then
@@ -634,7 +745,7 @@ function ChaseMode.run()
 				onMap(droneDots[i], d.x, d.z)
 			end
 		end
-	end)
+	end))
 end
 
 return ChaseMode
