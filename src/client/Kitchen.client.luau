@@ -4,6 +4,7 @@
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local Level = require(Shared:WaitForChild("Level")) :: any
 local Data = require(Shared:WaitForChild("KitchenData")) :: any
+local Room = require(Shared:WaitForChild("KitchenRoom")) :: any -- комната вокруг стола
 local world = workspace:WaitForChild("EchoCouriersWorld", math.huge)
 local MapLight = require(script.Parent:WaitForChild("MapLight"))
 
@@ -21,7 +22,7 @@ local station = Instance.new("Folder")
 station.Name = "Kitchen"
 
 local count = 0
-local function make(shape: Enum.PartType, size: Vector3, place: CFrame, color: Color3, material: Enum.Material, alpha: number)
+local function make(shape: Enum.PartType, size: Vector3, place: CFrame, color: Color3, material: Enum.Material, alpha: number): Part
 	local p = Instance.new("Part")
 	p.Shape = shape
 	p.Size = size
@@ -39,6 +40,7 @@ local function make(shape: Enum.PartType, size: Vector3, place: CFrame, color: C
 	if count % BATCH == 0 then
 		task.wait()
 	end
+	return p
 end
 
 local function build()
@@ -57,6 +59,17 @@ local function build()
 	for _, row in Data.parts do
 		local _, shape, size, place, color, material, alpha = table.unpack(row)
 		make((Enum.PartType :: any)[shape], Vector3.new(table.unpack(size)), CFrame.new(table.unpack(place)), Color3.fromRGB(table.unpack(color)), (Enum.Material :: any)[material], alpha)
+	end
+	for _, d in Room do
+		-- Деталь-шар в Roblox всегда круглая, поэтому "Egg" это блок со сферой внутри.
+		local egg = d[1] == "Egg"
+		local place = CFrame.new(d[2], d[3], d[4]) * CFrame.Angles(math.rad(d[12]), math.rad(d[13]), math.rad(d[14]))
+		local p = make((Enum.PartType :: any)[if egg then "Block" else d[1]], Vector3.new(d[5], d[6], d[7]), place, Color3.fromRGB(d[8], d[9], d[10]), (Enum.Material :: any)[d[11]], 0)
+		if egg then
+			local mesh = Instance.new("SpecialMesh")
+			mesh.MeshType = Enum.MeshType.Sphere
+			mesh.Parent = p
+		end
 	end
 end
 
