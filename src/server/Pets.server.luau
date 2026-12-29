@@ -18,6 +18,7 @@ local Stars = require(Shared:WaitForChild("Stars"))
 local Quests = require(Shared:WaitForChild("Quests"))
 local Purchases = require(script.Parent:WaitForChild("Purchases"))
 local Rewards = require(script.Parent:WaitForChild("Rewards"))
+local Stats = require(script.Parent:WaitForChild("Stats"))
 
 -- Промокоды: сколько бесплатных спинов дают. Каждый игрок вводит код один раз. Добавляй новые для роликов и обновлений.
 local CODES = { ["СТАРТ"] = 2, ["ЭХО"] = 2, ["START"] = 2 }
@@ -28,7 +29,7 @@ local SAVE_EVERY = 60
 
 type Session = {
 	profile: PetRules.Profile, saves: boolean, paid: boolean, passes: { [string]: boolean },
-	freeAt: number, tripAt: number, routes: { [number]: boolean }, map: string, time: number, crashes: number, honest: boolean, calls: number, callsAt: number, busy: boolean, closed: boolean,
+	freeAt: number, tripAt: number, routes: { [number]: boolean }, map: string, time: number, crashes: number, honest: boolean, calls: number, callsAt: number, busy: boolean, closed: boolean, since: number, trips: number,
 }
 local sessions: { [Player]: Session } = {}
 
@@ -130,6 +131,9 @@ local function announce(player: Player, session: Session, extra: any?)
 	player:SetAttribute("Trail", session.profile.trail)
 	player:SetAttribute("Skin", session.profile.skin)
 	player:SetAttribute("Sign", Collections.badges(session.profile.trails, session.profile.signs))
+	if session.saves then
+		Stats.progress(player, session.profile)
+	end
 	push:FireClient(player, view(session), extra)
 end
 
@@ -194,7 +198,7 @@ local function join(player: Player)
 	end
 	local session: Session = {
 		profile = profile or PetRules.new(), saves = profile ~= nil, paid = paid, passes = passes,
-		freeAt = os.clock() + PetRules.FREE_TIME, tripAt = 0, routes = {}, map = "", time = 0, crashes = 0, honest = false, calls = 0, callsAt = 0, busy = false, closed = false,
+		freeAt = os.clock() + PetRules.FREE_TIME, tripAt = 0, routes = {}, map = "", time = 0, crashes = 0, honest = false, calls = 0, callsAt = 0, busy = false, closed = false, since = os.clock(), trips = 0,
 	}
 	sessions[player] = session
 	Quests.roll(session.profile.quests, today())
@@ -207,6 +211,9 @@ local function leave(player: Player)
 	if session then
 		sessions[player] = nil
 		session.closed = true
+		-- На какой карте ушёл и сколько минут играл.
+		Stats.event(player, "Leave", if session.map ~= "" then session.map else "menu", math.floor((os.clock() - session.since) / 60))
+		Stats.event(player, "LeaveTrips", `{math.min(session.trips, 20)}`)
 		for try = 1, 3 do
 			if not session.saves or save(player, session, true) then
 				break
@@ -230,6 +237,10 @@ function actions.open(player, session, chest, pay)
 	local result, why = PetRules.open(session.profile, chest, pay, random:NextNumber(), session.paid)
 	if not result then
 		return { error = why }
+	end
+	Stats.event(player, "Chest", `{chest} {pay}`)
+	if pay == "coins" then
+		Stats.coins(player, -(Pets.chestById[chest].coins or 0), session.profile.coins, "chest")
 	end
 	-- Ключи куплены за Robux: такое открытие сохраняем сразу.
 	if pay == "keys" then
@@ -255,8 +266,13 @@ function actions.skin(player, session, id)
 	if type(id) ~= "string" then
 		return nil
 	end
+	local before, had = session.profile.coins, session.profile.skins[id]
 	local why = PetRules.useSkin(session.profile, id)
 	if not why then
+		if not had then
+			Stats.event(player, "Skin", id)
+			Stats.coins(player, session.profile.coins - before, session.profile.coins, "skin")
+		end
 		announce(player, session)
 	end
 	return { error = why }
@@ -289,6 +305,7 @@ function actions.trip(player, session, map, route, report)
 	end
 	session.routes[route] = true
 	session.profile.trips += 1
+	session.trips += 1
 	local happened: { any } = { { "trip", 1, map } }
 	if Stars.honest(map, route, report, wall) then
 		if report.crashes == 0 then
@@ -322,6 +339,10 @@ function actions.trip(player, session, map, route, report)
 		end
 	end
 	local got = PetRules.earn(session.profile, base, vip(session))
+	Stats.coins(player, got, session.profile.coins, "trip")
+	if shift then
+		Stats.event(player, "ShiftStars", `{map} {shift.stars}`, shift.time)
+	end
 	local quest = PetRules.quest(session.profile, happened)
 	xp += if quest then #quest.texts * Season.XP.quest else 0
 	announce(player, session, { coins = got, shift = shift, quest = quest, steps = PetRules.season(session.profile, xp) })
@@ -354,6 +375,7 @@ end
 
 local function give(player: Player, session: Session, item: Shop.Item, receipt: string)
 	PetRules.grant(session.profile, item, receipt)
+	Stats.event(player, "Purchase", item.key, item.price)
 	announce(player, session, { bought = item.key })
 end
 
@@ -375,6 +397,7 @@ Rewards.race = function(player, coins)
 	local session = sessions[player]
 	if session then
 		local got = PetRules.earn(session.profile, coins, vip(session))
+		Stats.coins(player, got, session.profile.coins, "race")
 		announce(player, session, { coins = got })
 	end
 end

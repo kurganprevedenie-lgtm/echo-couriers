@@ -39,6 +39,7 @@ jobs:
           luau tests/skins.luau
           luau tests/season.luau
           luau tests/lang.luau
+          luau tests/funnel.luau
           python3 tests/lang.py
       - name: Build
         run: rojo build -o game.rbxl
