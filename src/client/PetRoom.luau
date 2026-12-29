@@ -10,6 +10,8 @@ local PetModel = require(Shared:WaitForChild("PetModel"))
 local PetMoves = require(Shared:WaitForChild("PetMoves"))
 local Pets = require(Shared:WaitForChild("Pets"))
 local PetSounds = require(script.Parent:WaitForChild("PetSounds"))
+local PetDecor = require(script.Parent:WaitForChild("PetDecor"))
+local PetFinales = require(script.Parent:WaitForChild("PetFinales"))
 
 local rgb, V, at, turn = Color3.fromRGB, Vector3.new, CFrame.new, CFrame.Angles
 local pi = math.pi
@@ -68,6 +70,12 @@ local rays: { Part } = {}
 for i = 1, 14 do
 	rays[i] = part(stage, "box", V(if i % 2 == 0 then 1.7 else 0.8, 80, 0.1), BASE, rgb(255, 255, 255), true, 1)
 end
+-- Свет из-под крышки: веер лучей и мягкий столб
+local shafts: { Part } = {}
+for i = 1, 9 do
+	shafts[i] = part(stage, "box", V(if i % 2 == 0 then 0.5 else 0.85, 9, 0.12), BASE, rgb(255, 255, 255), true, 1)
+end
+local column = part(stage, "tube", V(12, 3.2, 3.2), BASE, rgb(255, 255, 255), true, 1)
 -- Кольца ударной волны
 local waves: { Part } = {}
 for i = 1, 4 do
@@ -461,6 +469,8 @@ function FINALES.grifon(parent)
 	end
 end
 PetRoom.FINALES = FINALES
+local EPICS = PetFinales(part, BASE) -- у эпических концовки поменьше
+PetRoom.EPICS = EPICS
 
 -- Состояние ----------------------------------------------------------------------
 local opened = false
@@ -473,7 +483,7 @@ local accent = rgb(90, 220, 255)
 
 type Show = {
 	pet: Pets.Pet, body: any, t: number, wait: number, props: { any }, folder: Folder, color: Color3,
-	finale: ((number, CFrame) -> ())?, nextCue: number, cues: { { any } }, dark: boolean, landed: boolean,
+	finale: ((number, CFrame) -> ())?, epicAt: number?, nextCue: number, cues: { { any } }, dark: boolean, landed: boolean,
 }
 local show: Show? = nil
 local shake, flash = 0, 0
@@ -496,6 +506,20 @@ local function paint(color: Color3)
 	pedestal.Color = rgb(52, 58, 104):Lerp(color, 0.1)
 end
 
+-- power: от 0 до 1, box: где стоит сундук.
+local function shine(power: number, box: CFrame)
+	for i, p in shafts do
+		p.Transparency = if power <= 0 then 1 else 1 - power * (if i % 2 == 0 then 0.55 else 0.35)
+		if power > 0 then
+			local long = 4 + power * 9
+			p.Size = V(p.Size.X, long, 0.12)
+			p.CFrame = box * at(0, 2.1, 0.2) * turn(0, 0, (i - 5) * 0.17 + math.sin(clock * 1.4 + i) * 0.05) * at(0, long / 2, 0)
+		end
+	end
+	column.Transparency = if power <= 0 then 1 else 1 - power * 0.3
+	column.CFrame = box * at(0, 8, 0) * UP
+end
+
 local function clearShow()
 	if show then
 		show.body.model:Destroy()
@@ -508,6 +532,7 @@ local function clearShow()
 	for _, p in waves do
 		p.Transparency = 1
 	end
+	shine(0, CFrame.identity)
 	for _, bolt in bolts do
 		bolt.born = -9
 	end
@@ -553,6 +578,8 @@ function PetRoom.close()
 	table.clear(hazes)
 end
 
+local decor: Folder? = nil
+local decors: { [string]: Folder } = {}
 -- Поставить сундук. Новый падает сверху.
 function PetRoom.chest(id: string)
 	clearShow()
@@ -563,6 +590,17 @@ function PetRoom.chest(id: string)
 		chest = ChestModel.new(id)
 		chest.model.Parent = stage
 		chestId, chestT = id, 0
+		-- Комната карты: собираем один раз, потом только меняем.
+		if decor then
+			decor.Parent = nil
+		end
+		decor = decors[id] or PetDecor.new(id, BASE)
+		decors[id] = decor :: Folder
+		decor.Parent = stage
+		for _, p in shafts do
+			p.Color = ChestModel.glow[id]:Lerp(WHITE, 0.45)
+		end
+		column.Color = ChestModel.glow[id]
 	end
 	paint(ChestModel.glow[id])
 end
@@ -699,9 +737,11 @@ local function updateShow(s: Show, dt: number)
 			local spin = if legend then ease((t - 1.5) / 4) ^ 2 * 26 else 0
 			local shrink = if legend then 1 - ease((t - wait + 0.4) / 0.4) * 0.75 else 1 + math.sin(t * 22) * 0.03 * k
 			ChestModel.pose(chest, BASE * at(math.sin(t * 47) * power, lift, 0) * turn(0, spin, math.sin(t * 39) * power * 0.3), k * 0.12 * math.abs(math.sin(t * 16)), shrink)
+			shine(ease((k - 0.35) / 0.65) * (0.4 + 0.25 * math.abs(math.sin(t * 16))), BASE * at(0, lift, 0)) -- свет рвётся наружу всё сильнее
 		else
 			local k = ease((t - wait) / 0.35)
 			local gone = ease((t - wait - 0.35) / 0.4)
+			shine(math.min(k * 1.6, 1) * (1 - ease((t - wait - 0.2) / 0.7)), BASE * at(0, if legend then 3 else 0, 0))
 			ChestModel.pose(chest, BASE * at(0, (if legend then 3 else 0) - gone * 2, gone * 3), k, 1 - gone * 0.98)
 			if gone >= 1 then
 				ChestModel.pose(chest, BASE * at(0, -80, 0), 0)
@@ -759,6 +799,14 @@ local function updateShow(s: Show, dt: number)
 		local make = FINALES[s.pet.id]
 		s.finale = if make then make(s.folder) else nil
 	end
+	-- Эпический встал на место: за спиной вырастает его концовка.
+	if not legend and EPICS[s.pet.id] and after > ENTER + 0.2 then
+		if not s.finale then
+			s.finale = EPICS[s.pet.id](s.folder)
+			s.epicAt = after
+		end
+		(s.finale :: any)(after - (s.epicAt or 0), place)
+	end
 	-- Предметы вокруг
 	local since = after - (if legend then ENTER + 0.4 else 0.5)
 	if since > 0 and not s.dark then
@@ -767,7 +815,7 @@ local function updateShow(s: Show, dt: number)
 			local px, py, pz, ps = move(i, n, since)
 			PetModel.place(p, BASE * at(px, py, pz) * turn(since * 1.2 + i, since * 1.7 + i * 2, 0), {}, math.max(ps * size, 0.02))
 		end
-		if s.finale then
+		if s.finale and legend then
 			s.finale(since, place)
 		end
 	end
@@ -791,6 +839,7 @@ function PetRoom.update(dt: number)
 		local beat = (chestT % 3.4) / 0.6
 		local hop = if chestT > 1 and beat < 1 then math.sin(beat * pi) else 0
 		ChestModel.pose(chest, BASE * at(0, (1 - fall * fall) * 9 + hop * 0.6, 0) * turn(0, math.sin(chestT * 0.8) * 0.28, math.sin(beat * pi * 3) * hop * 0.07), hop * 0.16, 1)
+		shine(hop * 0.35, BASE * at(0, hop * 0.6, 0))
 	end
 	for _, star in stars do
 		star.part.Transparency = 0.45 + 0.45 * math.sin(clock * 2 + star.phase * 1.7)
