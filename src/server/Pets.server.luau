@@ -16,6 +16,7 @@ local Shop = require(Shared:WaitForChild("Shop"))
 local Stars = require(Shared:WaitForChild("Stars"))
 local Quests = require(Shared:WaitForChild("Quests"))
 local Purchases = require(script.Parent:WaitForChild("Purchases"))
+local Rewards = require(script.Parent:WaitForChild("Rewards"))
 
 -- Промокоды: сколько бесплатных спинов дают. Каждый игрок вводит код один раз. Добавляй новые для роликов и обновлений.
 local CODES = { ["СТАРТ"] = 2, ["ЭХО"] = 2, ["START"] = 2 }
@@ -349,6 +350,15 @@ function actions.test(player, session, key)
 	end
 	give(player, session, item, HttpService:GenerateGUID(false))
 	return true
+end
+
+-- Монеты за место в гонке: с питомцами и VIP, в пределах дневного потолка.
+Rewards.race = function(player, coins)
+	local session = sessions[player]
+	if session then
+		local got = PetRules.earn(session.profile, coins, vip(session))
+		announce(player, session, { coins = got })
+	end
 end
 
 ask.OnServerInvoke = function(player, action, a, b, c)

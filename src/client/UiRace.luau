@@ -48,6 +48,19 @@ count.TextSize = 110
 count.Font = Enum.Font.GothamBlack
 count.Parent = gui
 
+-- Какая карта выпала, видно во время отсчёта.
+local mapLabel = Instance.new("TextLabel")
+mapLabel.Name = "Map"
+mapLabel.AnchorPoint = Vector2.new(0.5, 0.5)
+mapLabel.Position = UDim2.fromScale(0.5, 0.26)
+mapLabel.Size = UDim2.fromOffset(500, 40)
+mapLabel.BackgroundTransparency = 1
+mapLabel.TextStrokeTransparency = 0.3
+mapLabel.TextColor3 = cream
+mapLabel.TextSize = 30
+mapLabel.Font = Enum.Font.GothamBlack
+mapLabel.Parent = gui
+
 local places = Instance.new("TextLabel")
 places.Name = "Places"
 places.AutomaticSize = Enum.AutomaticSize.XY
@@ -72,7 +85,7 @@ local function list(racers: { any }, me: number): string
 	for i, racer in racers do
 		local result = if racer.time then clock(racer.time) else `{racer.done}/{#Level.routes}`
 		local name = if racer.id == me then "Ты" else racer.name
-		table.insert(lines, `{i}. {name} · {result}{if racer.out then " · выбыл" else ""}`)
+		table.insert(lines, `{i}. {name} · {result}{if racer.out then " · выбыл" else ""}{if racer.coins and racer.coins > 0 then `  +{racer.coins} мон.` else ""}`)
 	end
 	return table.concat(lines, "\n")
 end
@@ -81,9 +94,9 @@ local lastNumber = 0
 local hidPlayers = false
 
 function UiRace.update(view: any)
-	gui.Enabled = view.state ~= "scene"
+	gui.Enabled = view.state ~= "scene" and view.state ~= "travel" and view.state ~= "parade"
 
-	button.Visible = not view.active and Level.id == "dock" -- гонка пока только на «Доке 7»
+	button.Visible = not view.active
 	button.Text = if not view.queued
 		then "Гонка"
 		elseif view.phase == "gather" then `Старт через {math.max(math.ceil(view.wait), 0)}\nОтмена`
@@ -96,6 +109,10 @@ function UiRace.update(view: any)
 	count.Visible = number >= 0
 	count.Text = if number > 0 then tostring(number) else "СТАРТ!"
 	count.TextSize = if number > 0 then 110 else 64
+	mapLabel.Visible = number > 0
+	if number > 0 then
+		mapLabel.Text = Level.nameOf(view.map)
+	end
 	if number ~= lastNumber then
 		if number > 0 then
 			Sounds.menu(false)
@@ -121,7 +138,7 @@ function UiRace.update(view: any)
 		places.Position = UDim2.fromScale(0.5, 0.45)
 		places.TextSize = 22
 		local first = view.results[1]
-		places.Text = (if first and first.id == view.me then "Ты победил!\n" else "Гонка окончена\n") .. list(view.results, view.me)
+		places.Text = (if first and first.id == view.me then "Победа!\n" else "Гонка окончена\n") .. list(view.results, view.me)
 	end
 
 	-- Стандартный список игроков занимает то же место.

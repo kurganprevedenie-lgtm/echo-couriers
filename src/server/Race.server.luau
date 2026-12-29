@@ -8,6 +8,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared:WaitForChild("Config"))
 local Level = require(Shared:WaitForChild("Level"))
 local Rules = require(Shared:WaitForChild("RaceRules"))
+local Rewards = require(script.Parent:WaitForChild("Rewards"))
 
 local net = Instance.new("Folder")
 net.Name = "RaceNet"
@@ -27,6 +28,7 @@ local function snapshot()
 	return {
 		phase = state.phase,
 		round = state.round,
+		map = state.map,
 		queue = state.queue,
 		racers = Rules.standings(state.racers),
 		results = state.results,
@@ -47,7 +49,7 @@ event.OnServerEvent:Connect(function(player, action, index)
 			return
 		end
 		joinedAt[player] = now
-		Rules.join(state, player.UserId, player.DisplayName)
+		Rules.join(state, player.UserId, player.DisplayName, index) -- index здесь карта, где нажали кнопку
 		announce()
 	elseif action == "leave" then
 		local before = #state.queue
@@ -101,11 +103,22 @@ Players.PlayerRemoving:Connect(function(player)
 end)
 
 local nextSend = 0
+local paid = 0 -- за какую гонку монеты уже выданы
 RunService.Heartbeat:Connect(function()
 	local now = workspace:GetServerTimeNow()
 	if Rules.tick(state, now, #Players:GetPlayers()) then
 		if state.phase ~= "running" then
 			spots = {}
+		end
+		-- Гонка только что кончилась: монеты за места.
+		if state.phase == "idle" and state.round > paid then
+			paid = state.round
+			for _, racer in state.results do
+				local player = Players:GetPlayerByUserId(racer.id)
+				if player and Rewards.race and racer.coins and racer.coins > 0 then
+					Rewards.race(player, racer.coins)
+				end
+			end
 		end
 		announce()
 	end

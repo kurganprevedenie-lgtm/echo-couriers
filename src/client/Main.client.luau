@@ -593,8 +593,8 @@ Race.onStart = function()
 	Cutscene.hide()
 	Travel.hide()
 	travelTo = nil
-	if Level.id ~= "dock" then
-		buildLevel("dock") -- гонка у всех на одной карте
+	if Level.id ~= Race.map then
+		buildLevel(Race.map) -- гонка у всех на одной карте
 	end
 	restartShift()
 	raced = true

@@ -3,6 +3,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared:WaitForChild("Config"))
+local Level = require(Shared:WaitForChild("Level"))
 local RobotModel = require(Shared:WaitForChild("RobotModel"))
 local Theme = require(Shared:WaitForChild("Theme"))
 local Effects = require(script.Parent:WaitForChild("Effects"))
@@ -20,6 +21,7 @@ type Rival = { robot: Part, smoke: ParticleEmitter, x: number, z: number, yaw: n
 local rivals: { [number]: Rival } = {}
 
 local Race = {
+	map = "dock", -- карта этой гонки, выбирают игроки голосами
 	active = false, -- игрок сейчас в гонке (отсчёт или заезд)
 	onStart = nil :: (() -> ())?,
 	onEnd = nil :: (() -> ())?,
@@ -75,6 +77,7 @@ event.OnClientEvent:Connect(function(new)
 		playing = new.round
 		results = nil
 		clearRivals()
+		Race.map = new.map
 		Race.active = true
 		if Race.onStart then
 			Race.onStart()
@@ -122,8 +125,9 @@ local function queued(): boolean
 	return view ~= nil and myPlace(view.queue) ~= nil
 end
 
-function Race.join()
-	event:FireServer("join")
+-- map: карта, на которой игрок сейчас. nil: всё равно какая.
+function Race.join(map: string?)
+	event:FireServer("join", map)
 end
 
 function Race.delivered(index: number)
@@ -152,7 +156,7 @@ UiRace.button:Connect(function()
 		event:FireServer("leave")
 	elseif not Race.active then
 		results = nil
-		Race.join()
+		Race.join(Level.id)
 	end
 end)
 
@@ -192,6 +196,7 @@ function Race.update(dt: number, x: number, z: number, yaw: number, crashes: num
 		active = Race.active,
 		queued = queued(),
 		phase = if view then view.phase else "idle",
+		map = Race.map,
 		waiting = if view then #view.queue else 0,
 		racers = if view then view.racers else {},
 		results = results,
