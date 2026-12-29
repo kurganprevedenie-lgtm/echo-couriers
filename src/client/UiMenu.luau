@@ -91,12 +91,12 @@ function Menu.show(bag: Frame, panel): boolean
 	rules.Name = "Rules"
 	rules.BackgroundTransparency = 1
 	rules.Position = UDim2.fromOffset(9, 34)
-	rules.Size = UDim2.fromOffset(226, 73)
+	rules.Size = UDim2.fromOffset(226, 84)
 	rules.Font = Enum.Font.GothamMedium
 	rules.TextSize = 10
 	rules.TextColor3 = cream
 	rules.TextWrapped = true
-	rules.Text = "Довези посылку до светящейся точки.\nТвои прошлые поездки станут эхом.\nКружок по пути даёт секунды, удар об эхо отнимает.\nС каждым ударом едешь медленнее, после пятого взрыв.\nГонка: побеждает тот, кто первым развезёт всё.\nW — газ, A/D — поворот, S — тормоз, R — на старт (−2 с).\nНа телефоне зажми край экрана для поворота, оба края для торможения."
+	rules.Text = "Вези посылку по зелёной стрелке.\nТвои прошлые поездки едут рядом и мешают.\nКружок на полу даёт секунды, удар об эхо отнимает.\nПять ударов, и машина взорвётся.\nW: газ, S: тормоз, A и D: поворот, R: на старт\nТелефон: зажми край экрана"
 	rules.Visible = false
 	rules.Parent = pocket
 
