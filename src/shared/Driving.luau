@@ -64,4 +64,52 @@ function Driving.step(body: Body, turn: number, brake: boolean, dt: number)
 	body.yaw += math.clamp(diff, -maxTurn, maxTurn)
 end
 
+-- Удар об эхо. Корпуса считаем повёрнутыми прямоугольниками, то есть такими, какими их видно.
+-- Если они пересеклись, выталкивает робота наружу, меняет скорость и возвращает true.
+function Driving.hitEcho(body: Body, ex: number, ez: number, eyaw: number): boolean
+	local halfW, halfL = Config.RobotWidth / 2, Config.RobotLength / 2
+	local rx, rz = body.x - ex, body.z - ez
+	local depth, nx, nz = math.huge, 0, 0
+	for _, yaw in { body.yaw, body.yaw + math.pi / 2, eyaw, eyaw + math.pi / 2 } do
+		local ax, az = -math.sin(yaw), -math.cos(yaw)
+		local reach = 0
+		for _, other in { body.yaw, eyaw } do
+			reach += halfL * math.abs(math.cos(yaw - other)) + halfW * math.abs(math.sin(yaw - other))
+		end
+		local distance = rx * ax + rz * az
+		local overlap = reach - math.abs(distance)
+		if overlap <= 0 then
+			return false
+		end
+		if overlap < depth then
+			local side = if distance < 0 then -1 else 1
+			depth, nx, nz = overlap, ax * side, az * side
+		end
+	end
+
+	local x, z = body.x + nx * (depth + 0.01), body.z + nz * (depth + 0.01)
+	local fx, fz = -math.sin(eyaw), -math.cos(eyaw)
+	if nx * fx + nz * fz > 0.5 then
+		-- Мы на пути эха: отбрасываем вбок, чтобы оно не толкало робота перед собой.
+		local side = if rx * -fz + rz * fx < 0 then -1 else 1
+		x += -fz * side * Config.SideKick * Config.MaxStep
+		z += fx * side * Config.SideKick * Config.MaxStep
+	end
+	if not Level.blocked(x, body.z, Config.Radius) then
+		body.x = x
+	end
+	if not Level.blocked(body.x, z, Config.Radius) then
+		body.z = z
+	end
+
+	-- Насколько прямо едем в эхо: 1 в лоб, 0 вбок, меньше нуля, если эхо догнало сзади.
+	local facing = math.sin(body.yaw) * nx + math.cos(body.yaw) * nz
+	if facing > Config.BounceAngle and body.speed > Config.MinBounceSpeed then
+		body.speed *= -Config.Bounce
+	elseif facing > 0 and body.speed > Config.SlideSpeed then
+		body.speed = math.max(body.speed * Config.EchoSlow, Config.SlideSpeed)
+	end
+	return true
+end
+
 return Driving

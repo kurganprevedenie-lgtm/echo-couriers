@@ -94,6 +94,40 @@ for _ = 1, 20000 do
 	Driving.step(body, math.random(-1, 1), math.random() < 0.1, 0.1)
 	assert(not Level.blocked(body.x, body.z, Config.Radius), "робот внутри стены")
 end
+-- Эхо твёрдое: с любой стороны и под любым углом удар срабатывает, сквозь проехать нельзя.
+for from = 0, 345, 15 do
+	for eyaw = 0, 345, 15 do
+		local a, e = math.rad(from), math.rad(eyaw)
+		local cx, cz = 0, 50 -- свободное место у нижней стены
+		body = { x = cx + math.sin(a) * 6.5, z = cz + math.cos(a) * 6.5, yaw = a, speed = Config.Speed }
+		if not Level.blocked(body.x, body.z, Config.Radius) then
+			local hit = false
+			for _ = 1, 20 do
+				Driving.step(body, 0, false, Config.MaxStep)
+				if Driving.hitEcho(body, cx, cz, e) then
+					hit = true
+					assert(not Driving.hitEcho({ x = body.x, z = body.z, yaw = body.yaw, speed = 0 }, cx, cz, e), "робот остался внутри эха")
+				end
+			end
+			assert(hit, `удар не сработал: {from}, {eyaw}`)
+			assert((body.x - cx) * math.sin(a) + (body.z - cz) * math.cos(a) > 0, `проехал насквозь: {from}, {eyaw}`)
+		end
+	end
+end
+assert(not Driving.hitEcho({ x = 0, z = 50, yaw = 0, speed = 10 }, 4.3, 50, 0), "удар без касания")
+
+-- Встречное эхо не тащит робота перед собой через всю карту.
+for _, offset in { -1.5, 0, 1.5 } do
+	body = { x = offset, z = 52, yaw = 0, speed = 0 }
+	local ez = 30
+	for _ = 1, 60 do
+		ez += Config.Speed * Config.MaxStep
+		Driving.step(body, 0, false, Config.MaxStep)
+		Driving.hitEcho(body, 0, math.min(ez, 58), math.pi)
+	end
+	assert(math.abs(body.x) > 3, `эхо не отбросило робота вбок, смещение {offset}`)
+end
+
 -- Робот-водитель проезжает всю смену по настоящей физике и не объезжает эхо.
 local function clear(ax, az, bx, bz)
 	local steps = math.max(1, math.ceil(math.sqrt((bx - ax) ^ 2 + (bz - az) ^ 2)))
@@ -150,12 +184,13 @@ for index, r in Level.routes do
 		clock += dt
 		Recording.add(rec, clock, car.x, car.z, car.yaw)
 		for _, echo in echoes do
-			local ex, ez = Recording.sample(echo, clock)
-			if clock < echo[#echo].t and clock >= hitUntil and math.sqrt((ex - car.x) ^ 2 + (ez - car.z) ^ 2) < Config.Radius * 2 then
-				hits += 1
-				battery -= Config.HitCost
-				car.speed *= Config.EchoSlow
-				hitUntil = clock + Config.HitCooldown
+			if Recording.active(echo.rec, clock) then
+				local ex, ez, eyaw = Recording.sample(echo.rec, clock)
+				if Driving.hitEcho(car, ex, ez, eyaw) and clock >= echo.hitUntil then
+					hits += 1
+					battery -= Config.HitCost
+					echo.hitUntil = clock + Config.HitCooldown
+				end
 			end
 		end
 		assert(clock < 20, r.name .. ": робот-водитель не доехал за 20 секунд")
@@ -163,7 +198,10 @@ for index, r in Level.routes do
 	battery -= clock
 	assert(battery > 0, r.name .. ": не хватило заряда")
 	battery += Config.DeliveryBonus
-	table.insert(echoes, rec)
+	table.insert(echoes, { rec = rec, hitUntil = 0 })
+	for _, echo in echoes do
+		echo.hitUntil = 0
+	end
 	print(string.format("  %d. %s: %.1f с, ударов об эхо: %d, заряд %.0f", index, r.name, clock, hits, battery))
 end
 print("OK: запись, маршруты, езда и вся смена")
