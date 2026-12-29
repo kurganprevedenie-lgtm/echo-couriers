@@ -34,6 +34,22 @@ local function strip(crew: Crew)
 	end
 end
 
+-- Посылку отдали: багажник пустой до следующей поездки.
+local function load(crew: Crew)
+	local alpha = if crew.root:GetAttribute("Empty") then 1 else 0
+	if crew.car then
+		for _, piece in crew.car.body.pieces do
+			if piece.group == "parcel" then
+				piece.part.Transparency = alpha
+			end
+		end
+	end
+	local own = crew.root:FindFirstChild("Parcel")
+	if own and own:IsA("BasePart") and not crew.root:FindFirstChild("Costume") then
+		own.Transparency = alpha
+	end
+end
+
 local function dress(crew: Crew)
 	strip(crew)
 	-- TrySkin: примерка, её видит только сам игрок
@@ -80,6 +96,7 @@ local function dress(crew: Crew)
 			table.insert(crew.fx, at)
 		end
 	end
+	load(crew)
 	crew.root:SetAttribute("Seat", seat) -- Costume.client.luau поднимает персонажа на эту высоту
 end
 
@@ -125,6 +142,9 @@ local function add(root: Instance)
 		if crew.car then
 			SkinModel.damage(crew.car, crew.motion.crashes)
 		end
+	end)
+	on(root:GetAttributeChangedSignal("Empty"), function()
+		load(crew)
 	end)
 	on(root:GetAttributeChangedSignal("Tricks"), function()
 		crew.motion.thrillUntil = if (root:GetAttribute("Tricks") or 0) > 0 then os.clock() + 1.2 else 0

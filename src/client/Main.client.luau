@@ -9,6 +9,7 @@ local CellModel = require(Shared:WaitForChild("CellModel"))
 local Driving = require(Shared:WaitForChild("Driving"))
 local Checkpoint = require(script.Parent:WaitForChild("Checkpoint"))
 local Cutscene = require(script.Parent:WaitForChild("Cutscene"))
+local Doorstep = require(script.Parent:WaitForChild("Doorstep"))
 local Effects = require(script.Parent:WaitForChild("Effects"))
 local Level = require(Shared:WaitForChild("Level"))
 local Recording = require(Shared:WaitForChild("Recording"))
@@ -37,6 +38,7 @@ local UiHint = require(script.Parent:WaitForChild("UiHint"))
 local Silly = require(script.Parent:WaitForChild("Silly"))
 local Tricks = require(Shared:WaitForChild("Tricks"))
 local UiTricks = require(script.Parent:WaitForChild("UiTricks"))
+local UiReceipt = require(script.Parent:WaitForChild("UiReceipt"))
 local UiStars = require(script.Parent:WaitForChild("UiStars"))
 local Parade = require(Shared:WaitForChild("Parade"))
 local UiParade = require(script.Parent:WaitForChild("UiParade"))
@@ -153,6 +155,8 @@ local function startRoute()
 	end
 	goal.Position = Vector3.new(route.gx, 0.2, route.gz)
 	Checkpoint.show(world, route.gx, route.gz)
+	Doorstep.show(world, routeIndex) -- дверь и получатель
+	player:SetAttribute("Empty", false) -- посылка снова в багажнике
 	place(player, body.x, body.z, body.yaw)
 	for _, echo in echoes do
 		echo.hitUntil = 0
@@ -393,6 +397,7 @@ local function drive(dt: number)
 	if not taken[routeIndex] and math.sqrt((cell.cx - x) ^ 2 + (cell.cz - z) ^ 2) < Config.CellRadius then
 		taken[routeIndex] = true
 		cellModels[routeIndex].Parent = nil
+		Effects.pop(world, Vector3.new(cell.cx, 0.5, cell.cz), Theme.Cell.Color)
 		battery += Config.CellBonus
 		Ui.addSeconds(Config.CellBonus)
 		Sounds.pickup()
@@ -416,6 +421,12 @@ local function drive(dt: number)
 	elseif math.sqrt((route.gx - x) ^ 2 + (route.gz - z) ^ 2) < Config.GoalRadius then
 		Recording.add(frames, clock + 0.001, x, z, body.yaw)
 		state = "cheer"
+		Doorstep.deliver(Vector3.new(x, 0, z))
+		Checkpoint.delivered()
+		player:SetAttribute("Empty", true)
+		if not Race.active then
+			UiReceipt.expect(route.name, tricks.count, legCrashes)
+		end
 		Race.delivered(routeIndex)
 		Lesson.delivered(lesson)
 		shiftTricks += tricks.count
@@ -440,6 +451,7 @@ local function startParade()
 	effects = {}
 	Silly.stop()
 	ItemsView.show(world, {})
+	Doorstep.hide()
 	UiParade.show(#paradeTrips, bumps, shiftTricks)
 	state = "parade"
 end
@@ -535,6 +547,7 @@ end
 local function travel(dt: number)
 	travelTime += dt
 	if travelTo and travelTime >= Travel.switchAt then
+		Doorstep.hide()
 		buildLevel(travelTo)
 		travelTo = nil
 	end
@@ -691,6 +704,7 @@ RunService.RenderStepped:Connect(function(dt)
 	end
 	ItemsView.update(player, effects, clock)
 	Silly.update(player.CFrame, os.clock())
+	Doorstep.update(dt, focus, state == "cheer")
 	Checkpoint.update(Vector3.new(body.x, 0, body.z), state == "ready" or state == "drive" or state == "grid", if state == "drive" then 24 else 300)
 	Continue.update(state == "over" and canContinue)
 	local _, nextName = Level.next()

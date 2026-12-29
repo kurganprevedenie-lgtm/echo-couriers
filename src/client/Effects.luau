@@ -62,6 +62,29 @@ function Effects.boom(parent: Instance, position: Vector3, look: { Color: Color3
 	Effects.burst(parent, position, look, 12)
 end
 
+-- Кружок с секундами лопнул: кольцо расходится по полу, пузырьки взлетают.
+function Effects.pop(parent: Instance, position: Vector3, color: Color3)
+	local out = TweenInfo.new(0.45, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
+	local function piece(shape: Enum.PartType, size: Vector3, at: CFrame, alpha: number): Part
+		local p = Instance.new("Part")
+		p.Name, p.Shape, p.Size, p.CFrame = "Debris", shape, size, at
+		p.Color, p.Material, p.Transparency = color, Enum.Material.Neon, alpha
+		p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow = true, false, false, false, false
+		p.Parent = parent
+		Debris:AddItem(p, 0.6)
+		return p
+	end
+	local ring = piece(Enum.PartType.Cylinder, Vector3.new(0.1, 7, 7), CFrame.new(position) * CFrame.Angles(0, 0, math.pi / 2), 0.35)
+	TweenService:Create(ring, out, { Size = Vector3.new(0.1, 13, 13), Transparency = 1 }):Play()
+	for i = 1, 8 do
+		local a = i / 8 * math.pi * 2
+		local side = Vector3.new(math.cos(a), 0, math.sin(a))
+		local bubble = piece(Enum.PartType.Ball, Vector3.one * (0.7 + i % 3 * 0.25), CFrame.new(position + side * 2.4), 0.1)
+		bubble.Color = color:Lerp(Color3.new(1, 1, 1), i % 2 * 0.5)
+		TweenService:Create(bubble, out, { Position = position + side * 5.5 + Vector3.new(0, 3 + i % 3, 0), Size = Vector3.one * 0.15, Transparency = 0.7 }):Play()
+	end
+end
+
 -- Разлетающиеся куски, через пару секунд тают.
 function Effects.burst(parent: Instance, position: Vector3, look: { Color: Color3, Material: Enum.Material }, count: number)
 	for _ = 1, count do

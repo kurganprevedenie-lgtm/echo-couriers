@@ -38,6 +38,9 @@ timer.TextSize = 42
 timer.Font = Enum.Font.GothamBlack
 timer.Parent = gui
 
+local timerScale = Instance.new("UIScale")
+timerScale.Parent = timer
+
 local label = Instance.new("TextLabel")
 label.AnchorPoint = Vector2.new(0.5, 0)
 label.Position = UDim2.new(0.5, 0, 0, 46)
@@ -237,6 +240,9 @@ function Ui.update(view: View)
 	bag.Visible = not (view.state == "over" and view.battery > 0) -- место для звёзд и кнопки
 	retry.Visible = view.state == "drive"
 	updateBattery(view.battery)
+	-- Последние секунды: таймер мягко бьётся, как сердце.
+	local hurry = view.state == "drive" and view.battery > 0 and view.battery <= 6
+	timerScale.Scale = if hurry then 1.06 + 0.1 * math.sin(view.battery * math.pi * 2) else 1
 	-- Только самое нужное: длинный текст во время езды никто не читает.
 	local touch = UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
 	local words

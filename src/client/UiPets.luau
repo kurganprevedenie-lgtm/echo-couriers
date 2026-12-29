@@ -13,6 +13,7 @@ local Pets = require(Shared:WaitForChild("Pets"))
 local Quests = require(Shared:WaitForChild("Quests"))
 local Season = require(Shared:WaitForChild("Season"))
 local Shop = require(Shared:WaitForChild("Shop"))
+local UiReceipt = require(script.Parent:WaitForChild("UiReceipt"))
 local SkinModel = require(Shared:WaitForChild("SkinModel"))
 local Skins = require(Shared:WaitForChild("Skins"))
 local Stars = require(Shared:WaitForChild("Stars"))
@@ -1367,7 +1368,9 @@ PetData.changed:Connect(function(extra)
 		end
 	end
 	if extra.coins and extra.coins > 0 then
-		popCoins(extra.coins)
+		if not UiReceipt.print(extra.coins) then -- после доставки монеты показывает чек
+			popCoins(extra.coins)
+		end
 	end
 	if extra.bought then
 		local item = Shop.byKey[extra.bought]
