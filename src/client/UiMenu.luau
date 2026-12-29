@@ -1,6 +1,7 @@
 local Input = game:GetService("UserInputService")
 local StarterGui = game:GetService("StarterGui")
 local TweenService = game:GetService("TweenService")
+local Sounds = require(script.Parent:WaitForChild("Sounds"))
 
 local Menu = {}
 
@@ -110,6 +111,7 @@ function Menu.show(bag: Frame, panel)
 	local started = Instance.new("BindableEvent")
 	local function toggleRules()
 		rules.Visible = not rules.Visible
+		Sounds.menu(rules.Visible)
 		start.Parent.Visible = not rules.Visible
 		title.Text = if rules.Visible then "Как играть" else "ЭХО-КУРЬЕРЫ"
 		title.TextSize = if rules.Visible then 17 else 26
@@ -140,6 +142,7 @@ function Menu.show(bag: Frame, panel)
 		Position = UDim2.fromScale(0.5, 0.5),
 	}):Play()
 	started.Event:Wait()
+	Sounds.start()
 	keyboard:Disconnect()
 	started:Destroy()
 	gui:Destroy()
