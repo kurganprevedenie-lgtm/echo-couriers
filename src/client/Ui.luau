@@ -1,6 +1,7 @@
 -- Надписи на экране. Файл интерфейса (WhoisGregory).
 -- Main вызывает Ui.update каждый кадр и ничего не знает о том, как всё нарисовано.
 local Players = game:GetService("Players")
+local UserInputService = game:GetService("UserInputService")
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local Config = require(Shared:WaitForChild("Config"))
 
@@ -20,12 +21,13 @@ gui.Parent = Players.LocalPlayer:WaitForChild("PlayerGui")
 
 local label = Instance.new("TextLabel")
 label.AnchorPoint = Vector2.new(0.5, 0)
-label.Position = UDim2.fromScale(0.5, 0.03)
-label.Size = UDim2.new(0.9, 0, 0, 80)
+label.Position = UDim2.new(0.5, 0, 0, 4)
+label.Size = UDim2.new(0.9, 0, 0, 50)
+label.TextYAlignment = Enum.TextYAlignment.Top
 label.BackgroundTransparency = 1
 label.TextColor3 = Color3.new(1, 1, 1)
 label.TextStrokeTransparency = 0.4
-label.TextSize = 22
+label.TextSize = 20
 label.TextWrapped = true
 label.Font = Enum.Font.GothamBold
 label.Parent = gui
@@ -154,12 +156,16 @@ local Ui = {}
 
 function Ui.update(view: View)
 	updateBattery(view.battery)
+	-- Только самое нужное: длинный текст во время езды никто не читает.
+	local touch = UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
 	if view.state == "over" then
-		label.Text = (if view.battery > 0 then "Смена закончена!" else "Батарея села.")
-			.. "\nR или касание: новая смена"
+		label.Text = (if view.battery > 0 then "Смена закончена" else "Батарея села")
+			.. (if touch then "\nКоснись: ещё раз" else "\nR: ещё раз")
 	else
-		label.Text = `{view.name} ({view.routeIndex}/{view.routeCount})\n{view.line}`
-			.. (if view.state == "ready" then "\nЛюбая клавиша: поехали. A/D: поворот, R: заново" else "")
+		label.Text = `{view.name} · {view.routeIndex}/{view.routeCount}`
+		if view.state == "ready" then
+			label.Text ..= if touch then "\nКоснись: поехали" else "\nA/D: поворот · S: тормоз"
+		end
 	end
 end
 

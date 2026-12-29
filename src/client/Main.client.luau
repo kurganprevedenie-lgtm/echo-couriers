@@ -8,6 +8,7 @@ local Config = require(Shared:WaitForChild("Config"))
 local Driving = require(Shared:WaitForChild("Driving"))
 local Level = require(Shared:WaitForChild("Level"))
 local Recording = require(Shared:WaitForChild("Recording"))
+local RobotModel = require(Shared:WaitForChild("RobotModel"))
 local Theme = require(Shared:WaitForChild("Theme"))
 local Ui = require(script.Parent:WaitForChild("Ui"))
 
@@ -37,19 +38,9 @@ end
 local goal = part("Goal", Vector3.new(8, 0.4, 8), Vector3.zero, Theme.Goal)
 
 local function makeRobot(look: Look, transparency: number): Part
-	local body = part("Robot", Vector3.new(3, 2.5, 4), Vector3.zero, look)
-	body.Transparency = transparency
-	local eye = part("Eye", Vector3.new(2, 0.6, 0.3), Vector3.new(0, 0.4, -2.1), Theme.Eye)
-	eye.Transparency = transparency
-	eye.Anchored = false
-	eye.Massless = true
-	local weld = Instance.new("Weld")
-	weld.Part0 = body
-	weld.Part1 = eye
-	weld.C0 = CFrame.new(0, 0.4, -2.1)
-	weld.Parent = eye
-	eye.Parent = body
-	return body
+	local robot = RobotModel.new(look, Theme.Eye, transparency)
+	robot.Parent = world
+	return robot
 end
 
 local function place(robot: Part, x: number, z: number, yaw: number)
