@@ -6,8 +6,8 @@ return {
 	Wall = { Color = Color3.fromRGB(125, 148, 190), Material = Enum.Material.Metal },
 	Goal = { Color = Color3.fromRGB(0, 190, 60), Material = Enum.Material.Neon },
 	Eye = { Color = Color3.fromRGB(190, 245, 255), Material = Enum.Material.Neon },
-	Robot = { Color = Color3.fromRGB(255, 145, 30), Material = Enum.Material.SmoothPlastic },
+	Robot = { Color = Color3.fromRGB(225, 75, 0), Material = Enum.Material.Neon }, -- светится, чтобы был заметнее эха
 	Echo = { Color = Color3.fromRGB(60, 160, 255), Material = Enum.Material.Neon }, -- светится, как голограмма
-	HitColor = Color3.fromRGB(255, 45, 85), -- цвет робота при ударе об эхо
+	HitColor = Color3.fromRGB(225, 0, 40), -- цвет робота при ударе об эхо
 	EchoTransparency = 0.35,
 }
