@@ -7,15 +7,16 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared:WaitForChild("Config"))
 local CellModel = require(Shared:WaitForChild("CellModel"))
 local Driving = require(Shared:WaitForChild("Driving"))
+local Checkpoint = require(script.Parent:WaitForChild("Checkpoint"))
 local Cutscene = require(script.Parent:WaitForChild("Cutscene"))
 local Effects = require(script.Parent:WaitForChild("Effects"))
-local GoalArrow = require(Shared:WaitForChild("GoalArrow"))
 local Level = require(Shared:WaitForChild("Level"))
 local Recording = require(Shared:WaitForChild("Recording"))
 local RobotModel = require(Shared:WaitForChild("RobotModel"))
 local Theme = require(Shared:WaitForChild("Theme"))
 local Sounds = require(script.Parent:WaitForChild("Sounds"))
 local Ui = require(script.Parent:WaitForChild("Ui"))
+local Continue = require(script.Parent:WaitForChild("Continue"))
 local Race = require(script.Parent:WaitForChild("Race")) -- после Ui: он ждёт, пока закроют меню
 
 type Look = { Color: Color3, Material: Enum.Material }
@@ -62,9 +63,9 @@ type Echo = { frames: { Recording.Frame }, robot: Part, joy: ParticleEmitter, sm
 local echoes: { Echo } = {}
 local player = makeRobot(Theme.Robot, 0)
 local smoke, joy = Effects.smoke(player), Effects.joy(player)
-local arrow = GoalArrow.new(Theme.Goal)
 local routeIndex, battery = 1, Config.Battery
 local state = "ready" -- ready | drive | cheer | scene | boom | grid | over. grid: ждём общего старта гонки
+local canContinue = false -- проиграл в одиночной смене, раунд можно продолжить за Robux
 local finished = false -- все посылки доставлены
 local crashes, nextCrash, boomTime = 0, 0, 0
 local sceneTime = 0
@@ -88,6 +89,7 @@ local function startRoute()
 		model.Parent = if i == routeIndex and not taken[i] then world else nil
 	end
 	goal.Position = Vector3.new(route.gx, 0.2, route.gz)
+	Checkpoint.show(world, route.gx, route.gz)
 	place(player, body.x, body.z, body.yaw)
 	for _, echo in echoes do
 		echo.hitUntil = 0
@@ -99,6 +101,14 @@ local function startRoute()
 	state = "ready"
 end
 
+-- Время кончилось.
+local function lose()
+	battery = 0
+	state = "over"
+	canContinue = not Race.active
+	Race.quit()
+end
+
 -- Назад на старт поездки, стоит несколько секунд.
 local function retryRoute()
 	battery = math.max(battery - Config.RetryCost, 0)
@@ -106,8 +116,7 @@ local function retryRoute()
 	if battery > 0 then
 		startRoute()
 	else
-		state = "over"
-		Race.quit()
+		lose()
 	end
 end
 
@@ -119,6 +128,7 @@ local function restartShift()
 	taken = {}
 	routeIndex, battery = 1, Config.Battery
 	finished = false
+	canContinue = false
 	startRoute()
 end
 
@@ -151,7 +161,7 @@ UserInputService.InputBegan:Connect(function(input, processed)
 		return
 	end
 	usesTouch = input.UserInputType == Enum.UserInputType.Touch
-	if state == "cheer" or state == "boom" or state == "grid" then
+	if state == "cheer" or state == "boom" or state == "grid" or Continue.busy then
 		return
 	elseif state == "scene" then
 		-- Небольшая пауза, чтобы не пропустить сцену случайно.
@@ -272,9 +282,7 @@ local function drive(dt: number)
 	if state == "boom" then
 		return
 	elseif battery <= 0 then
-		battery = 0
-		state = "over"
-		Race.quit()
+		lose()
 	elseif math.sqrt((route.gx - x) ^ 2 + (route.gz - z) ^ 2) < Config.GoalRadius then
 		Recording.add(frames, clock + 0.001, x, z, body.yaw)
 		state = "cheer"
@@ -356,21 +364,6 @@ local function updateCamera(dt: number)
 	camera.CFrame = CFrame.lookAt(eye, focus)
 end
 
-local function updateArrow()
-	local route = Level.routes[routeIndex]
-	-- Выше стен (6 studs), чтобы стрелка не пряталась внутри ящиков.
-	local from = Vector3.new(body.x, 7.5, body.z)
-	local to = Vector3.new(route.gx, 7.5, route.gz)
-	local distance = (to - from).Magnitude
-	-- Возле самой цели стрелка не нужна.
-	local visible = (state == "ready" or state == "drive") and distance > 10
-	arrow.Parent = if visible then world else nil
-	if visible then
-		local direction = (to - from) / distance
-		arrow.CFrame = CFrame.lookAt(from + direction * 6, to)
-	end
-end
-
 startRoute()
 
 -- Гонка: у всех новая смена и общий старт. После неё можно ехать дальше одному.
@@ -383,6 +376,12 @@ Race.onEnd = function()
 	if state ~= "over" then
 		state = "over" -- время гонки вышло
 	end
+end
+-- Раунд продолжается с той же поездки, эхо остаются.
+Continue.onUse = function()
+	canContinue = false
+	battery = Config.ContinueBattery
+	startRoute()
 end
 if Ui.wantsRace then
 	Race.join()
@@ -419,7 +418,8 @@ RunService.RenderStepped:Connect(function(dt)
 	if state ~= "scene" then
 		updateCamera(dt)
 	end
-	updateArrow()
+	Checkpoint.update(Vector3.new(body.x, 0, body.z), state == "ready" or state == "drive" or state == "grid")
+	Continue.update(state == "over" and canContinue)
 	player.Color = if clock < hitUntil then Theme.HitColor else Theme.Robot.Color
 
 	local route = Level.routes[routeIndex]
