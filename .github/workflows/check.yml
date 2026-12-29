@@ -34,5 +34,6 @@ jobs:
           luau tests/tricks.luau
           luau tests/parade.luau
           luau tests/stars.luau
+          luau tests/quests.luau
       - name: Build
         run: rojo build -o game.rbxl

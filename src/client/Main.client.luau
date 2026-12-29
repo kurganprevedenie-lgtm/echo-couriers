@@ -415,7 +415,7 @@ local function drive(dt: number)
 		Race.delivered(routeIndex)
 		Lesson.delivered(lesson)
 		shiftTricks += tricks.count
-		PetData.trip(Level.id, routeIndex, { tricks = tricks.points, time = if Race.active then nil else legTime, crashes = legCrashes }) -- монеты и звёзды считает сервер
+		PetData.trip(Level.id, routeIndex, { tricks = tricks.points, count = tricks.count, time = if Race.active then nil else legTime, crashes = legCrashes }) -- монеты и звёзды считает сервер
 		legTime, legCrashes = 0, 0
 	end
 end

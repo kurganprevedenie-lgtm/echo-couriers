@@ -2,6 +2,7 @@
 -- Без Roblox API: решает только сервер (Pets.server.luau), тест tests/pets.luau проверяет без Studio.
 local Pets = require("./Pets")
 local Shop = require("./Shop")
+local Quests = require("./Quests")
 local Stars = require("./Stars")
 
 export type Profile = {
@@ -13,6 +14,7 @@ export type Profile = {
 	codes: { [string]: boolean }, bought: { [string]: boolean }, receipts: { string },
 	trips: number, -- сколько посылок доставлено за всё время
 	maps: { [string]: Stars.Best }, -- звёзды и рекорды
+	quests: Quests.Progress, -- задания дня
 }
 
 local PetRules = {
@@ -30,7 +32,7 @@ local PetRules = {
 
 function PetRules.new(): Profile
 	return { version = 1, coins = 200, free = 0, keys = 0, pets = {}, worn = {}, trails = {}, trail = "", pity = {}, opened = 0,
-		day = 0, streak = 0, today = 0, codes = {}, bought = {}, receipts = {}, trips = 0, maps = {} }
+		day = 0, streak = 0, today = 0, codes = {}, bought = {}, receipts = {}, trips = 0, maps = {}, quests = Quests.new() }
 end
 
 -- Старое сохранение без новых полей не ломается.
@@ -44,6 +46,7 @@ function PetRules.repair(saved: any): Profile
 		end
 	end
 	fresh.maps = Stars.repair(fresh.maps)
+	fresh.quests = Quests.repair(fresh.quests)
 	return fresh
 end
 
@@ -83,6 +86,27 @@ function PetRules.trickCoins(route: number, points: any): number
 		return 0
 	end
 	return math.clamp(math.floor(points), 0, math.min((route - 1) * 8, PetRules.TRICKS_TRIP))
+end
+
+-- Событие для заданий дня: сразу выдаёт награду. list: { { event, amount, map? } }. Возвращает, что показать игроку, или nil.
+function PetRules.quest(p: Profile, list: { any }): any
+	local texts, coins, spins = {}, 0, 0
+	for _, entry in list do
+		local done, got, all = Quests.event(p.quests, entry[1], entry[2], entry[3])
+		for _, text in done do
+			table.insert(texts, text)
+		end
+		coins += got
+		if all then
+			spins += Quests.SPINS
+		end
+	end
+	if #texts == 0 then
+		return nil
+	end
+	p.coins += coins -- сверх дневного предела: заданий всего три
+	PetRules.addFree(p, spins)
+	return { texts = texts, coins = coins, spins = spins }
 end
 
 -- Какой питомец выпал. random: число от 0 до 1. sure: легендарный гарантирован.

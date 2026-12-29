@@ -69,6 +69,10 @@ function Level.select(id: string)
 	Level.firstRider = map.firstRider
 end
 
+function Level.nameOf(id: string): string
+	return maps[id].name
+end
+
 -- Маршруты любой карты, не переключая текущую: нужны серверу.
 function Level.routesOf(id: string): { Route }
 	return maps[id].routes

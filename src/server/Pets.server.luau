@@ -13,6 +13,7 @@ local PetRules = require(Shared:WaitForChild("PetRules"))
 local Pets = require(Shared:WaitForChild("Pets"))
 local Shop = require(Shared:WaitForChild("Shop"))
 local Stars = require(Shared:WaitForChild("Stars"))
+local Quests = require(Shared:WaitForChild("Quests"))
 local Purchases = require(script.Parent:WaitForChild("Purchases"))
 
 -- Промокоды: сколько бесплатных спинов дают. Каждый игрок вводит код один раз. Добавляй новые для роликов и обновлений.
@@ -106,7 +107,7 @@ local function view(session: Session)
 	return {
 		coins = p.coins, free = p.free, keys = p.keys, pets = p.pets, worn = p.worn, trails = p.trails, trail = p.trail,
 		pity = p.pity, bought = p.bought, streak = p.streak, today = p.today, paid = session.paid, passes = session.passes,
-		trips = p.trips, maps = p.maps, opened = p.opened, slots = slots(session), saves = session.saves or STUDIO, nextFree = math.max(session.freeAt - os.clock(), 0),
+		trips = p.trips, maps = p.maps, quests = p.quests, opened = p.opened, slots = slots(session), saves = session.saves or STUDIO, nextFree = math.max(session.freeAt - os.clock(), 0),
 	}
 end
 
@@ -187,6 +188,7 @@ local function join(player: Player)
 		freeAt = os.clock() + PetRules.FREE_TIME, tripAt = 0, routes = {}, map = "", time = 0, crashes = 0, honest = false, calls = 0, callsAt = 0, busy = false, closed = false,
 	}
 	sessions[player] = session
+	Quests.roll(session.profile.quests, today())
 	local gift = PetRules.daily(session.profile, today(), vip(session))
 	announce(player, session, { gift = gift, streak = session.profile.streak })
 end
@@ -224,7 +226,7 @@ function actions.open(player, session, chest, pay)
 	if pay == "keys" then
 		task.spawn(save, player, session, false)
 	end
-	announce(player, session)
+	announce(player, session, { quest = PetRules.quest(session.profile, { { "chest", 1 } }) })
 	return result
 end
 
@@ -243,7 +245,7 @@ function actions.trail(player, session, id)
 end
 
 -- Доставка. Езду считает игра игрока, поэтому сервер следит за временем между доставками, порядком и дневным пределом.
--- report: { tricks, time, crashes }, рассказ игры игрока. Монеты за трюки ограничены, время и аварии проверяет Stars.honest.
+-- report: { tricks, count, time, crashes }, рассказ игры игрока. Монеты за трюки ограничены, время и аварии проверяет Stars.honest.
 function actions.trip(player, session, map, route, report)
 	local now = os.clock()
 	if type(map) ~= "string" or type(route) ~= "number" or not table.find(Level.ids, map) or route % 1 ~= 0 or route < 1 or route > 8 then
@@ -262,7 +264,15 @@ function actions.trip(player, session, map, route, report)
 	end
 	session.routes[route] = true
 	session.profile.trips += 1
+	local happened: { any } = { { "trip", 1, map } }
 	if Stars.honest(map, route, report, wall) then
+		if report.crashes == 0 then
+			table.insert(happened, { "clean", 1 })
+		end
+		if route > 1 then
+			-- Не больше двух трюков на каждое эхо.
+			table.insert(happened, { "trick", math.min(math.ceil(PetRules.trickCoins(route, report.count)), (route - 1) * 2) })
+		end
 		session.time += report.time
 		session.crashes += report.crashes
 	else
@@ -276,13 +286,17 @@ function actions.trip(player, session, map, route, report)
 			all = all and session.routes[i] == true
 		end
 		base += if all then PetRules.COINS_SHIFT else 0
+		if all then
+			table.insert(happened, { "shift", 1 })
+		end
 		if all and session.honest then
 			shift = Stars.finish(session.profile.maps, map, session.time, session.crashes)
+			table.insert(happened, { "stars", shift.stars })
 			session.profile.coins += shift.coins -- за новую звезду, один раз и сверх дневного предела
 		end
 	end
 	local got = PetRules.earn(session.profile, base, vip(session))
-	announce(player, session, { coins = got, shift = shift })
+	announce(player, session, { coins = got, shift = shift, quest = PetRules.quest(session.profile, happened) })
 	return got
 end
 
@@ -395,8 +409,9 @@ task.spawn(function()
 				PetRules.addFree(session.profile, 1)
 				announce(player, session)
 			end
+			local fresh = Quests.roll(session.profile.quests, today())
 			local gift = PetRules.daily(session.profile, today(), vip(session))
-			if gift > 0 then
+			if gift > 0 or fresh then
 				announce(player, session, { gift = gift, streak = session.profile.streak })
 			end
 			if saving then

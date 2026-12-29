@@ -9,6 +9,7 @@ local ChestModel = require(Shared:WaitForChild("ChestModel"))
 local PetModel = require(Shared:WaitForChild("PetModel"))
 local PetRules = require(Shared:WaitForChild("PetRules"))
 local Pets = require(Shared:WaitForChild("Pets"))
+local Quests = require(Shared:WaitForChild("Quests"))
 local Shop = require(Shared:WaitForChild("Shop"))
 local PetData = require(script.Parent:WaitForChild("PetData"))
 local PetRoom = require(script.Parent:WaitForChild("PetRoom"))
@@ -135,8 +136,8 @@ local function selectTab(name: string)
 	Sounds.menu(true)
 	refresh()
 end
-for i, info in { { "chests", "Сундуки" }, { "pets", "Питомцы" }, { "shop", "Магазин" } } do
-	tabs[info[1]] = button(header, 16 + (i - 1) * 134, 10, 126, 42, info[2], 18, SLATE, function()
+for i, info in { { "chests", "Сундуки" }, { "pets", "Питомцы" }, { "quests", "Задания" }, { "shop", "Магазин" } } do
+	tabs[info[1]] = button(header, 16 + (i - 1) * 128, 10, 120, 42, info[2], 17, SLATE, function()
 		selectTab(info[1])
 	end)
 end
@@ -772,6 +773,49 @@ local function refreshShop()
 	oddsButton.Visible = PetData.view ~= nil and PetData.view.paid
 end
 
+-- Вкладка «Задания» ------------------------------------------------------------------------
+local questPanel = frame(page, 130, 76, 700, 430, INK, 18)
+questPanel.BackgroundTransparency = 0.08
+panels.quests = questPanel
+text(questPanel, 20, 12, 660, 36, "Задания дня", 26, CREAM, Enum.Font.GothamBlack)
+type Row = { frame: Frame, name: TextLabel, count: TextLabel, fill: Frame, coins: TextLabel, tick: TextLabel }
+local questRows: { Row } = {}
+for i = 1, 3 do
+	local f = frame(questPanel, 20, 58 + (i - 1) * 92, 660, 82, NIGHT, 14)
+	local track = frame(f, 18, 52, 440, 16, INK, 8)
+	local name = text(f, 18, 8, 440, 38, "", 21, CREAM, Enum.Font.GothamBlack)
+	name.TextXAlignment = Enum.TextXAlignment.Left
+	coin(f, 560, 28, 26)
+	questRows[i] = {
+		frame = f, name = name, fill = frame(track, 0, 0, 440, 16, MINT, 8),
+		count = text(f, 466, 44, 74, 30, "", 17, CREAM, Enum.Font.GothamBlack),
+		coins = text(f, 590, 24, 60, 34, "", 20, GOLD, Enum.Font.GothamBlack),
+		tick = text(f, 466, 6, 74, 36, "✅", 26),
+	}
+end
+local allQuests = text(questPanel, 20, 340, 660, 34, "", 21, GOLD, Enum.Font.GothamBlack)
+text(questPanel, 20, 380, 660, 28, "Награда приходит сама. Завтра будут новые", 16, rgb(196, 206, 230))
+
+local function refreshQuests()
+	local progress = PetData.view and PetData.view.quests
+	if not progress then
+		return
+	end
+	for i, quest in Quests.list(progress.day) do
+		local row, done = questRows[i], progress.done[i]
+		local ready = done >= quest.goal
+		row.name.Text = quest.text
+		row.count.Text = `{done}/{quest.goal}`
+		row.coins.Text = tostring(quest.coins)
+		row.fill.Size = UDim2.fromScale(done / quest.goal, 1)
+		row.fill.Visible = done > 0
+		row.tick.Visible = ready
+		row.frame.BackgroundColor3 = if ready then NIGHT:Lerp(MINT, 0.22) else NIGHT
+	end
+	local count = Quests.complete(progress)
+	allQuests.Text = if count == 3 then "Все три готовы! Спин уже твой 🎁" else `Все три: ещё +{Quests.SPINS} спин 🎁  ({count}/3)`
+end
+
 -- Всё вместе -------------------------------------------------------------------------------
 refresh = function()
 	if not UiPets.open then
@@ -802,6 +846,8 @@ refresh = function()
 		refreshButtons()
 	elseif tab == "pets" then
 		refreshPets()
+	elseif tab == "quests" then
+		refreshQuests()
 	else
 		refreshShop()
 	end
@@ -818,6 +864,12 @@ local function badge(parent: Instance): TextLabel
 	return b
 end
 local badges = { badge(paw) }
+-- Кнопка заданий под лапкой: сколько из трёх готово.
+local todo = new("TextButton", hud, { Name = "Todo", AnchorPoint = V2(0, 0.5), Position = UDim2.new(0, 14, 0.5, 70), Size = UDim2.fromOffset(60, 60), BackgroundColor3 = BLUE, Text = "", Visible = false })
+round(todo, 18)
+edge(todo, INK, 4)
+text(todo, 0, 4, 60, 32, "📋", 26)
+local todoCount = text(todo, 0, 34, 60, 22, "", 16, INK, Enum.Font.GothamBlack)
 local function refreshBadges()
 	local free = if PetData.view then PetData.view.free else 0
 	for i = #badges, 1, -1 do
@@ -847,13 +899,44 @@ local function popCoins(amount: number)
 	task.delay(1.5, label.Destroy, label)
 end
 
+-- Задание выполнено: плашка сверху, играть не мешает.
+local questPop: Frame? = nil
+local function popQuest(quest: { texts: { string }, coins: number, spins: number })
+	if questPop then
+		questPop:Destroy()
+	end
+	local box = frame(if UiPets.open then page else hud, 0, 0, 380, 64, INK, 16)
+	box.Name, box.AnchorPoint, box.ZIndex = "QuestDone", V2(0.5, 0.5), 60
+	edge(box, MINT, 3)
+	local size = hud.AbsoluteSize
+	new("UIScale", box, { Scale = math.clamp(size.X / 900, 0.7, 1.2) })
+	text(box, 10, 6, 360, 26, "✅ " .. table.concat(quest.texts, ", "), 17, CREAM, Enum.Font.GothamBlack).TextTruncate = Enum.TextTruncate.AtEnd
+	text(box, 10, 32, 360, 26, `+{quest.coins} монет` .. (if quest.spins > 0 then `  и  +{quest.spins} спин 🎁` else ""), 17, GOLD, Enum.Font.GothamBlack)
+	questPop = box
+	box.Position = UDim2.fromScale(0.5, -0.1)
+	TweenService:Create(box, TweenInfo.new(0.4, Enum.EasingStyle.Back), { Position = UDim2.fromScale(0.5, 0.17) }):Play()
+	PetSounds.play("coins", 0.6)
+	task.delay(2.6, function()
+		if questPop == box then
+			questPop = nil
+		end
+		box:Destroy()
+	end)
+end
+
 PetData.changed:Connect(function(extra)
 	local view = PetData.view
 	if view then
 		freeSince, freeLeft = os.clock(), view.nextFree
 	end
 	refreshBadges()
+	if view and view.quests then
+		todoCount.Text = `{Quests.complete(view.quests)}/3`
+	end
 	refresh()
+	if extra.quest then
+		popQuest(extra.quest)
+	end
 	if extra.coins and extra.coins > 0 then
 		popCoins(extra.coins)
 	end
@@ -919,10 +1002,13 @@ end
 
 -- Каждый кадр из Main: показывать ли кнопку с лапкой.
 function UiPets.update(visible: boolean)
-	paw.Visible = visible
+	paw.Visible, todo.Visible = visible, visible and PetData.view ~= nil
 end
 paw.Activated:Connect(function()
 	UiPets.show()
+end)
+todo.Activated:Connect(function()
+	UiPets.show("quests")
 end)
 
 UserInputService.InputBegan:Connect(function(input, processed)
