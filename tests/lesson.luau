@@ -43,6 +43,7 @@ assert(Lesson.update(l, moment("drive", 2), 0.1) == nil, "подсказка н�
 -- Третья: приглашение к сундуку, кружок, рывок. На телефоне вместо рывка тормоз.
 assert(Lesson.invites(l, view(), 3, "ready", false))
 assert(not Lesson.invites(l, view(), 2, "ready", false) and not Lesson.invites(l, view(), 3, "drive", false))
+assert(Lesson.invites(l, view(), 4, "ready", false), "уехал слишком быстро: позовём перед следующей поездкой")
 assert(not Lesson.invites(l, view(), 3, "ready", true) and not Lesson.invites(l, nil, 3, "ready", false))
 assert(not Lesson.invites(l, { free = 0, opened = 0 }, 3, "ready", false), "нечего открывать: не зовём")
 l.done.invite = true

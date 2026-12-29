@@ -37,6 +37,8 @@ local UiHint = require(script.Parent:WaitForChild("UiHint"))
 local Silly = require(script.Parent:WaitForChild("Silly"))
 local Tricks = require(Shared:WaitForChild("Tricks"))
 local UiTricks = require(script.Parent:WaitForChild("UiTricks"))
+local Parade = require(Shared:WaitForChild("Parade"))
+local UiParade = require(script.Parent:WaitForChild("UiParade"))
 local UiInvite = require(script.Parent:WaitForChild("UiInvite"))
 
 type Look = { Color: Color3, Material: Enum.Material }
@@ -96,12 +98,12 @@ local function place(robot: Part, x: number, z: number, yaw: number, hop: number
 	robot.CFrame = CFrame.new(x, 1.5 + (hop or 0), z) * CFrame.Angles(0, yaw, 0)
 end
 
-type Echo = { frames: { Recording.Frame }, robot: Part, joy: ParticleEmitter, smoke: ParticleEmitter, crashedAt: number?, hitUntil: number }
+type Echo = { frames: { Recording.Frame }, robot: Part, joy: ParticleEmitter, smoke: ParticleEmitter, crashedAt: number?, crashes: { number }, hitUntil: number }
 local echoes: { Echo } = {}
 local player = makeRobot(Theme.Robot, 0)
 local smoke, joy = Effects.smoke(player), Effects.joy(player)
 local routeIndex, battery = 1, Config.Battery
-local state = "ready" -- ready | drive | cheer | scene | boom | grid | over | travel. grid: ждём общего старта гонки, travel: все едут на следующую карту
+local state = "ready" -- ready | drive | cheer | scene | boom | grid | parade | over | travel. parade: все поездки смены разом, grid: ждём общего старта гонки, travel: все едут на следующую карту
 local canContinue = false -- проиграл в одиночной смене, раунд можно продолжить за Robux
 local finished = false -- все посылки доставлены
 local raced = false -- эта смена была гонкой
@@ -119,6 +121,11 @@ local items: { Items.Item } = {} -- бусты и помехи этой поез
 local effects: Items.Effects = {}
 local lesson = Lesson.new(not Ui.wantsRace and Ui.level == "dock" and Lesson.newcomer(PetData.view))
 UiInvite.onOpen = UiPets.show
+local crashTimes: { number } = {} -- когда врезался в этой поездке, для парада
+local shiftTricks = 0 -- трюков за смену
+local paradeTrips: { Parade.Trip } = {}
+local paradePlan: Parade.Plan? = nil
+local paradeTime, paradeShot = 0, 0
 local tricks = Tricks.new() -- «впритирку» в этой поездке
 
 local function startRoute()
@@ -132,6 +139,7 @@ local function startRoute()
 	player.Parent = world
 	effects = {}
 	tricks = Tricks.new()
+	crashTimes = {}
 	Silly.stop()
 	items = if Race.active then {} else Items.place(routeIndex) -- в гонке без предметов
 	ItemsView.show(world, items)
@@ -178,6 +186,7 @@ local function restartShift()
 	taken = {}
 	routeIndex, battery = 1, Config.Battery
 	finished, raced = false, false
+	shiftTricks = 0
 	canContinue = false
 	startRoute()
 end
@@ -223,6 +232,10 @@ UserInputService.InputBegan:Connect(function(input, processed)
 	elseif state == "travel" then
 		if travelTime > 0.7 then
 			travelTime = Travel.time
+		end
+	elseif state == "parade" then
+		if paradeTime > 0.7 and paradePlan then
+			paradeTime = paradePlan.time
 		end
 	elseif input.KeyCode == Enum.KeyCode.R then
 		if state == "over" and not Race.active then
@@ -278,6 +291,7 @@ local function crash()
 	end
 	nextCrash = clock + Config.CrashCooldown
 	crashes += 1
+	table.insert(crashTimes, clock)
 	body.crashes = crashes
 	Tricks.crash(tricks)
 	Silly.crash(world, Vector3.new(body.x, 1.5, body.z), crashes >= Config.MaxCrashes)
@@ -393,19 +407,70 @@ local function drive(dt: number)
 		state = "cheer"
 		Race.delivered(routeIndex)
 		Lesson.delivered(lesson)
+		shiftTricks += tricks.count
 		PetData.trip(Level.id, routeIndex, tricks.points) -- монеты за доставку считает сервер
 	end
+end
+
+-- Парад эхо: все поездки смены едут одновременно и быстро. Это награда за пройденную смену.
+local function startParade()
+	paradeTrips = {}
+	local bumps = 0
+	for _, echo in echoes do
+		table.insert(paradeTrips, { frames = echo.frames, crashes = echo.crashes })
+	end
+	table.insert(paradeTrips, { frames = frames, crashes = crashTimes })
+	for _, trip in paradeTrips do
+		bumps += #trip.crashes
+	end
+	paradePlan = Parade.plan(paradeTrips)
+	paradeTime, paradeShot, clock, hitUntil = 0, 0, 0, 0
+	effects = {}
+	Silly.stop()
+	ItemsView.show(world, {})
+	UiParade.show(#paradeTrips, bumps, shiftTricks)
+	state = "parade"
+end
+
+local function parade(dt: number)
+	local plan = paradePlan :: Parade.Plan
+	local before = clock
+	paradeTime = math.min(paradeTime + dt, plan.time)
+	clock = Parade.clock(plan, paradeTime)
+	for _, echo in echoes do
+		moveEcho(echo)
+	end
+	local x, z, yaw = Recording.sample(frames, clock)
+	body.x, body.z, body.yaw = x, z, yaw
+	place(player, x, z, yaw)
+	if paradeTime < plan.time then
+		for _, index in Parade.crashed(paradeTrips, before, clock) do
+			local cx, cz = Recording.sample(paradeTrips[index].frames, clock)
+			Silly.crash(world, Vector3.new(cx, 1.5, cz), false)
+			Sounds.bump()
+		end
+		return
+	end
+	-- Дальше cheer: все стоят у своих точек и радуются.
+	clock = plan.length
+	cheerTime = Config.CheerTime
+	UiParade.hide()
+	state = "over"
 end
 
 -- Следующая поездка или конец смены. Законченная поездка становится эхом.
 local function nextTrip()
 	if routeIndex == #Level.routes then
 		finished = true
-		state = "over"
+		if Race.active or raced then
+			state = "over"
+		else
+			startParade()
+		end
 		return
 	end
 	local robot = makeRobot(Theme.Echo, Theme.EchoTransparency)
-	table.insert(echoes, { frames = frames, robot = robot, joy = Effects.joy(robot), smoke = Effects.smoke(robot), crashedAt = crashedAt, hitUntil = 0 })
+	table.insert(echoes, { frames = frames, robot = robot, joy = Effects.joy(robot), smoke = Effects.smoke(robot), crashedAt = crashedAt, crashes = crashTimes, hitUntil = 0 })
 	routeIndex += 1
 	startRoute()
 end
@@ -472,7 +537,32 @@ local OVERVIEW_EYE, OVERVIEW_FOCUS = Vector3.new(0, 1.12, 0.55) * Level.size, Ve
 local FOLLOW_OFFSET = Vector3.new(0, 52, 30)
 local eye, focus = OVERVIEW_EYE, OVERVIEW_FOCUS
 
+local CLOSE_OFFSET = Vector3.new(0, 34, 22) -- крупный план парада
+
+-- Камера парада: вся карта, потом по очереди самые интересные машины. План меняется сразу, как в кино.
+local function paradeCamera(dt: number)
+	local shot, index = Parade.shot(paradePlan :: Parade.Plan, paradeTime)
+	local wantedEye, wantedFocus = OVERVIEW_EYE * 0.72, OVERVIEW_FOCUS
+	if shot.trip then
+		local x, z = Recording.sample(paradeTrips[shot.trip].frames, clock)
+		wantedFocus = Vector3.new(x, 0, z)
+		wantedEye = wantedFocus + CLOSE_OFFSET
+	end
+	local cut = index ~= paradeShot and shot.trip ~= nil
+	paradeShot = index
+	local k = if cut then 1 else 1 - math.exp(-Config.CameraSpeed * 1.6 * dt)
+	eye = eye:Lerp(wantedEye, k)
+	focus = focus:Lerp(wantedFocus, k)
+	local camera = workspace.CurrentCamera
+	camera.CameraType = Enum.CameraType.Scriptable
+	camera.CFrame = CFrame.lookAt(eye, focus)
+end
+
 local function updateCamera(dt: number)
+	if state == "parade" then
+		paradeCamera(dt)
+		return
+	end
 	local wantedEye, wantedFocus = OVERVIEW_EYE, OVERVIEW_FOCUS
 	if state == "drive" or state == "cheer" or state == "boom" then
 		wantedFocus = Vector3.new(body.x, 0, body.z)
@@ -491,6 +581,7 @@ startRoute()
 -- Гонка: у всех новая смена и общий старт. После неё можно ехать дальше одному.
 Race.onStart = function()
 	UiInvite.hide()
+	UiParade.hide()
 	Cutscene.hide()
 	Travel.hide()
 	travelTo = nil
@@ -563,13 +654,15 @@ RunService.RenderStepped:Connect(function(dt)
 		travel(dt)
 	elseif state == "boom" then
 		boom(dt)
+	elseif state == "parade" then
+		parade(dt)
 	end
 	local won = state == "cheer" or (state == "over" and finished)
 	if won then
 		cheer(dt)
 	end
-	joy.Enabled = won and state ~= "ready"
-	smoke.Enabled = crashedAt ~= nil
+	joy.Enabled = (won and state ~= "ready") or (state == "parade" and not Recording.active(frames, clock))
+	smoke.Enabled = crashedAt ~= nil and (state ~= "parade" or clock >= crashedAt)
 	smoke.Rate = 15 + crashes * 12 -- чем больше ударов, тем гуще дым
 	if state ~= "scene" and state ~= "travel" then
 		updateCamera(dt)

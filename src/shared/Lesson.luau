@@ -37,7 +37,7 @@ end
 
 -- Пора ли звать к бесплатному сундуку: две посылки доставлены, сундук ещё ни разу не открывали.
 function Lesson.invites(l: Lesson, view: any, route: number, state: string, race: boolean): boolean
-	return l.active and not race and not l.done.invite and state == "ready" and route == 3
+	return l.active and not race and not l.done.invite and state == "ready" and route >= 3
 		and view ~= nil and view.free > 0 and (view.opened or 0) == 0
 end
 

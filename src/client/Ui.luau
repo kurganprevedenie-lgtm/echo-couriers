@@ -9,7 +9,7 @@ local Config = require(Shared:WaitForChild("Config"))
 local Sounds = require(script.Parent:WaitForChild("Sounds"))
 
 export type View = {
-	state: string, -- ready | drive | cheer | scene | boom | grid | over
+	state: string, -- ready | drive | cheer | scene | boom | grid | parade | over
 	battery: number,
 	routeIndex: number,
 	routeCount: number,
@@ -221,7 +221,7 @@ end
 function Ui.update(view: View)
 	Sounds.update(view)
 	VillageTerrainWidget.update(terrainLabel, view.state, view.surface)
-	gui.Enabled = view.state ~= "scene" and view.state ~= "travel"
+	gui.Enabled = view.state ~= "scene" and view.state ~= "travel" and view.state ~= "parade"
 	retry.Visible = view.state == "drive"
 	updateBattery(view.battery)
 	-- Только самое нужное: длинный текст во время езды никто не читает.

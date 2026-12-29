@@ -136,6 +136,12 @@ function SoundFx.crash()
 	task.delay(0.12, play, IDS.spring, 0.1, vary(0.2), 0.6) -- смешное «боинг»
 end
 
+-- Авария в параде: тише обычной, их там много.
+function SoundFx.bump()
+	play(IDS.thud, 0.22, 0.7 * vary(0.15), 0.35)
+	play(IDS.spring, 0.06, vary(0.25), 0.5)
+end
+
 -- Впритирку: лёгкий свист и колокольчик, в серии всё выше.
 function SoundFx.trick(combo: number)
 	play(IDS.whoosh, 0.12, 1.7, 0.4)

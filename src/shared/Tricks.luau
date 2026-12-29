@@ -3,7 +3,7 @@
 local Config = require("./Config")
 
 type Pass = { near: boolean, spoiled: boolean, front: boolean, readyAt: number }
-export type Tricks = { passes: { [any]: Pass }, combo: number, comboUntil: number, points: number }
+export type Tricks = { passes: { [any]: Pass }, combo: number, comboUntil: number, points: number, count: number }
 
 local Tricks = {
 	NEAR = 1.7, -- ближе этого между корпусами: впритирку, studs
@@ -16,7 +16,7 @@ local Tricks = {
 }
 
 function Tricks.new(): Tricks
-	return { passes = {}, combo = 0, comboUntil = 0, points = 0 }
+	return { passes = {}, combo = 0, comboUntil = 0, points = 0, count = 0 }
 end
 
 -- Просвет между двумя корпусами. Меньше нуля: пересеклись.
@@ -64,6 +64,7 @@ function Tricks.step(t: Tricks, key: any, me: any, speed: number, echo: any, hit
 	t.comboUntil = clock + Tricks.COMBO_TIME
 	local coins = Tricks.COINS * t.combo
 	t.points += coins
+	t.count += 1
 	return { combo = t.combo, coins = coins, front = front }
 end
 
