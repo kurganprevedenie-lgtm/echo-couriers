@@ -28,12 +28,12 @@ local rides: { [string]: Ride } = {
 	-- «Москва»
 	anya = quick,
 	plie = quick,
-	eduard = usual,
+	eduard = ride(1.05, 1.1, 1, 1), -- деловой, всегда спешит
 	tonya = usual,
 	metelkin = usual,
 	lusya = heavy,
 	sputnik = ride(1, 1, 1, 1.12), -- космонавт: большой, но в невесомости не тормозит
-	gena = ride(1.09, 1.15, 1.08, 1), -- таксист: роста обычного, а едет как шустрый
+	gena = ride(1.15, 1.2, 1, 1), -- таксист: роста обычного, а гоняет как молния
 	-- «Садовый квартал»
 	zhuzha = bolt,
 	gnom = quick,
