@@ -61,7 +61,7 @@ local function buildLevel(id: string)
 	for i, route in Level.routes do
 		cellModels[i] = CellModel.new(Theme.Cell, route.cx, route.cz, Config.CellBonus)
 	end
-	Ui.setLevel(Level.name)
+	Ui.setLevel(Level.badge)
 end
 buildLevel(Ui.level)
 world.Parent = workspace

@@ -68,9 +68,14 @@ function GardenStage.build(stage: Instance, center: Vector3)
 		ball(x - 3 * k, 7.6 * k, z - 0.6, 5.4 * k, color, M.LeafyGrass)
 		ball(x + 3 * k, 7.9 * k, z + 0.6, 5.6 * k, color, M.LeafyGrass)
 	end
-	for i = 0, 9 do
+	-- Клумбы: зелёные кусты, на них цветы.
+	for i = 0, 4 do
 		for _, s in { -1, 1 } do
-			ball(s * (7.5 + i * 0.9), 0.4, 8 + i * 0.7, 1.3 + (i % 3) * 0.2, if i % 2 == 0 then Color3.fromRGB(240, 180, 90) else PINK, M.LeafyGrass)
+			local x, z = s * (8 + i * 2), 8 + i * 1.5
+			ball(x, 0.3, z, 2.2, LEAF, M.LeafyGrass)
+			for k = 0, 2 do
+				ball(x + (k - 1) * 0.7, 1.3 + (k % 2) * 0.2, z - 0.5 + k * 0.2, 0.55, if (i + k) % 2 == 0 then Color3.fromRGB(255, 200, 90) else Color3.fromRGB(255, 130, 180), M.SmoothPlastic)
+			end
 		end
 	end
 	-- Гирлянда над двором
@@ -109,7 +114,7 @@ function GardenStage.effect(parent: Instance, center: Vector3, colors: { Color3 
 		})
 	end
 	for i = 1, 9 do
-		local p = piece(Vector3.new(1.1, 1.4, 1.1), colors[i % #colors + 1]:Lerp(WARM, 0.5), Enum.Material.Neon)
+		local p = piece(Vector3.new(1.1, 1.4, 1.1), Color3.fromRGB(214, 112, 38), Enum.Material.Neon)
 		local light = Instance.new("PointLight")
 		light.Color = WARM
 		light.Range = 12

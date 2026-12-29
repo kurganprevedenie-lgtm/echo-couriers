@@ -163,10 +163,9 @@ lastUpdate = os.clock()
 
 local Ui = { wantsRace = wantsRace, level = level }
 
--- Название карты на сумке.
-function Ui.setLevel(name: string)
-	badge.Text = if name == "Док 7" then "ДОК 7" else name
-	badge.TextSize = if name == "Док 7" then 17 else 9
+-- Короткое название карты на сумке, длинное туда не влезает.
+function Ui.setLevel(badgeText: string)
+	badge.Text = badgeText
 end
 
 -- Кнопка возврата на старт: на телефоне нет клавиши R.

@@ -49,17 +49,17 @@ local function reroute(spots: { [string]: { number } }): { Route }
 end
 
 local maps = {
-	dock = { name = "Док 7", walls = walls, routes = routes },
-	garden = { name = "Садовый квартал", walls = Garden.walls, routes = reroute(Garden.spots) },
+	dock = { name = "Док 7", badge = "ДОК 7", walls = walls, routes = routes },
+	garden = { name = "Садовый квартал", badge = "САД", walls = Garden.walls, routes = reroute(Garden.spots) },
 }
 
-local Level = { id = "dock", name = maps.dock.name, ids = { "dock", "garden" }, size = 204, walls = walls, routes = routes }
+local Level = { id = "dock", badge = maps.dock.badge, ids = { "dock", "garden" }, size = 204, walls = walls, routes = routes }
 
 -- Меняет карту. Мир после этого перестраивает Main.client.luau.
 function Level.select(id: string)
 	local map = maps[id]
 	assert(map, "нет такой карты: " .. id)
-	Level.id, Level.name, Level.walls, Level.routes = id, map.name, map.walls, map.routes
+	Level.id, Level.badge, Level.walls, Level.routes = id, map.badge, map.walls, map.routes
 end
 
 -- Карта после текущей. После последней снова первая.
