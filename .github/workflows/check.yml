@@ -36,5 +36,6 @@ jobs:
           luau tests/stars.luau
           luau tests/quests.luau
           luau tests/collections.luau
+          luau tests/skins.luau
       - name: Build
         run: rojo build -o game.rbxl

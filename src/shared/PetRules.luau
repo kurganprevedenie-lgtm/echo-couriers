@@ -3,6 +3,7 @@
 local Pets = require("./Pets")
 local Shop = require("./Shop")
 local Quests = require("./Quests")
+local Skins = require("./Skins")
 local Stars = require("./Stars")
 
 export type Profile = {
@@ -15,6 +16,7 @@ export type Profile = {
 	trips: number, -- сколько посылок доставлено за всё время
 	maps: { [string]: Stars.Best }, -- звёзды и рекорды
 	quests: Quests.Progress, -- задания дня
+	skins: { [string]: boolean }, skin: string, -- машины
 }
 
 local PetRules = {
@@ -32,7 +34,7 @@ local PetRules = {
 
 function PetRules.new(): Profile
 	return { version = 1, coins = 200, free = 0, keys = 0, pets = {}, worn = {}, trails = {}, trail = "", pity = {}, opened = 0,
-		day = 0, streak = 0, today = 0, codes = {}, bought = {}, receipts = {}, trips = 0, maps = {}, quests = Quests.new() }
+		day = 0, streak = 0, today = 0, codes = {}, bought = {}, receipts = {}, trips = 0, maps = {}, quests = Quests.new(), skins = {}, skin = "" }
 end
 
 -- Старое сохранение без новых полей не ломается.
@@ -196,6 +198,11 @@ function PetRules.wear(p: Profile, id: string, slots: number): boolean
 	return true
 end
 
+-- Машина: надеть, снять, купить за монеты или открыть за звёзды. Возвращает причину отказа.
+function PetRules.useSkin(p: Profile, id: string): string?
+	return Skins.press(p, id, Stars.total(p.maps))
+end
+
 function PetRules.useTrail(p: Profile, id: string): boolean
 	if id ~= "" and not p.trails[id] then
 		return false
@@ -218,6 +225,10 @@ function PetRules.grant(p: Profile, item: Shop.Item, receipt: string)
 	for _, id in item.trails or {} do
 		p.trails[id] = true
 		p.trail = id
+	end
+	for _, id in item.skins or {} do
+		p.skins[id] = true
+		p.skin = id
 	end
 	for _, id in item.pets or {} do
 		-- Набор не повышает уровень тем, кого уже купили отдельно.

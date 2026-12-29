@@ -12,6 +12,9 @@ local PetRules = require(Shared:WaitForChild("PetRules"))
 local Pets = require(Shared:WaitForChild("Pets"))
 local Quests = require(Shared:WaitForChild("Quests"))
 local Shop = require(Shared:WaitForChild("Shop"))
+local SkinModel = require(Shared:WaitForChild("SkinModel"))
+local Skins = require(Shared:WaitForChild("Skins"))
+local Stars = require(Shared:WaitForChild("Stars"))
 local PetData = require(script.Parent:WaitForChild("PetData"))
 local PetRoom = require(script.Parent:WaitForChild("PetRoom"))
 local PetSounds = require(script.Parent:WaitForChild("PetSounds"))
@@ -137,8 +140,8 @@ local function selectTab(name: string)
 	Sounds.menu(true)
 	refresh()
 end
-for i, info in { { "chests", "Сундуки" }, { "pets", "Питомцы" }, { "quests", "Задания" }, { "shop", "Магазин" } } do
-	tabs[info[1]] = button(header, 16 + (i - 1) * 128, 10, 120, 42, info[2], 17, SLATE, function()
+for i, info in { { "chests", "Сундуки" }, { "pets", "Питомцы" }, { "skins", "Машины" }, { "quests", "Задания" }, { "shop", "Магазин" } } do
+	tabs[info[1]] = button(header, 14 + (i - 1) * 103, 10, 98, 42, info[2], 15, SLATE, function()
 		selectTab(info[1])
 	end)
 end
@@ -715,6 +718,116 @@ local function refreshPets()
 	trailRow.CanvasSize = UDim2.fromOffset(0, math.ceil(x / 7) * 36)
 end
 
+-- Вкладка «Машины» -------------------------------------------------------------------------
+local function carWindow(parent: Instance, id: string, dark: boolean?): (ViewportFrame, SkinModel.Car)
+	local v = new("ViewportFrame", parent, {
+		Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Ambient = rgb(190, 190, 205), LightColor = rgb(255, 250, 240), LightDirection = Vector3.new(0.5, -1, 1),
+	})
+	local car = SkinModel.new(id, 1, dark)
+	SkinModel.pose(car, CFrame.Angles(0, -0.6, 0), 0.4, 0)
+	car.body.model.Parent = v
+	v.CurrentCamera = new("Camera", v, { FieldOfView = 34, CFrame = CFrame.lookAt(Vector3.new(0, 9.5, -15.5), Vector3.new(0, 1.7, 0)) })
+	return v, car
+end
+
+local skinsPanel = frame(page, 16, 66, 928, 462, INK, 18)
+skinsPanel.BackgroundTransparency = 0.08
+panels.skins = skinsPanel
+type SkinCell = { button: TextButton, stroke: UIStroke, how: TextLabel, coin: Frame, tick: TextLabel }
+local skinCells: { [string]: SkinCell } = {}
+local chosenSkin = Skins.list[1].id
+local skinSide = frame(skinsPanel, 622, 12, 294, 438, NIGHT, 16)
+local skinBox = new("Frame", skinSide, { Position = UDim2.fromOffset(12, 6), Size = UDim2.fromOffset(270, 226), BackgroundTransparency = 1 })
+local skinName = text(skinSide, 8, 240, 278, 32, "", 23, CREAM, Enum.Font.GothamBlack)
+local skinInfo = text(skinSide, 8, 274, 278, 44, "", 15, CREAM)
+local skinShown, skinCar = "", nil :: SkinModel.Car?
+local skinItem: { [string]: Shop.Item } = {}
+for _, item in Shop.items do
+	for _, id in item.skins or {} do
+		skinItem[id] = item
+	end
+end
+local skinButton = button(skinSide, 37, 332, 220, 54, "", 18, MINT, function()
+	local view, item = PetData.view, skinItem[chosenSkin]
+	if not view then
+		return
+	elseif item and not view.skins[chosenSkin] then
+		PetData.buy(item)
+		return
+	end
+	local answer = PetData.ask("skin", chosenSkin)
+	if answer and answer.error then
+		toast(answer.error)
+	else
+		PetSounds.play("coins", 0.5)
+	end
+end)
+text(skinSide, 8, 396, 278, 30, "Машина меняет только вид", 14, GREY)
+
+local function refreshSkins()
+	local view = PetData.view
+	local total = if view then Stars.total(view.maps) else 0
+	for i, skin in Skins.list do
+		local cell = skinCells[skin.id]
+		if not cell then
+			local b = new("TextButton", skinsPanel, { Position = UDim2.fromOffset(14 + (i - 1) % 4 * 150, 12 + (i - 1) // 4 * 148), Size = UDim2.fromOffset(142, 140), BackgroundColor3 = NIGHT, Text = "", BorderSizePixel = 0 })
+			round(b, 14)
+			local v = carWindow(b, skin.id)
+			v.Size = UDim2.new(1, 0, 0, 108)
+			local mark = frame(b, 28, 113, 20, 20, GOLD, 10)
+			edge(mark, rgb(214, 140, 40), 2)
+			cell = {
+				button = b, stroke = edge(b, SLATE, 2), coin = mark,
+				how = text(b, 0, 108, 142, 30, "", 16, CREAM, Enum.Font.GothamBlack),
+				tick = text(b, 112, 4, 26, 26, "✅", 18),
+			}
+			skinCells[skin.id] = cell
+			b.Activated:Connect(function()
+				chosenSkin = skin.id
+				Sounds.menu(true)
+				refresh()
+			end)
+		end
+		local owned = view ~= nil and view.skins[skin.id] == true
+		local item = skinItem[skin.id]
+		cell.coin.Visible = not owned and skin.coins ~= nil
+		cell.how.Position = UDim2.fromOffset(if cell.coin.Visible then 12 else 0, 108)
+		cell.how.Text = if owned then "Твоя" elseif skin.coins then tostring(skin.coins) elseif skin.stars then `★ {math.min(total, skin.stars)}/{skin.stars}` elseif PetData.offered(item) then `{PetData.prices[item.key] or item.price} Robux` else "Скоро"
+		cell.how.TextColor3 = if owned then MINT elseif skin.stars then GOLD else CREAM
+		cell.tick.Visible = view ~= nil and view.skin == skin.id
+		cell.stroke.Color = if skin.id == chosenSkin then MINT else SLATE
+		cell.stroke.Thickness = if skin.id == chosenSkin then 4 else 2
+		cell.button.BackgroundColor3 = if owned then NIGHT:Lerp(MINT, 0.16) else NIGHT
+	end
+	if skinShown ~= chosenSkin then
+		skinShown = chosenSkin
+		skinBox:ClearAllChildren()
+		local _, car = carWindow(skinBox, chosenSkin)
+		skinCar = car
+	end
+	local skin, item = Skins.byId[chosenSkin], skinItem[chosenSkin]
+	local owned, worn = view ~= nil and view.skins[skin.id] == true, view ~= nil and view.skin == skin.id
+	skinName.Text = skin.name
+	local can = view ~= nil
+	if owned then
+		skinInfo.Text = if worn then "Ты едешь на ней" else "Стоит в гараже"
+		skinButton.Text = if worn then "Снять" else "Поехали!"
+	elseif skin.stars then
+		skinInfo.Text = `Откроется за звёзды смен.\nУ тебя {total} из {skin.stars}`
+		skinButton.Text = if total >= skin.stars then "Забрать" else `Нужно ★ {skin.stars}`
+		can = total >= skin.stars
+	elseif skin.coins then
+		skinInfo.Text = "Покупается за монеты.\nИх дают за доставки и задания"
+		skinButton.Text = `{skin.coins} монет`
+		can = view ~= nil and view.coins >= skin.coins
+	else
+		can = PetData.offered(item)
+		skinInfo.Text = item.about
+		skinButton.Text = if not can then "Скоро" elseif item.id == 0 then `Тест ({item.price} R$)` else `{PetData.prices[item.key] or item.price} Robux`
+	end
+	enable(skinButton, can, if worn then ORANGE else MINT)
+end
+
 -- Вкладка «Магазин» ------------------------------------------------------------------------
 local shopPanel = frame(page, 16, 66, 928, 462, INK, 18)
 shopPanel.BackgroundTransparency = 0.08
@@ -726,7 +839,7 @@ local emptyShop = text(shopPanel, 164, 150, 600, 60, "Магазин скоро 
 local ICON = { vip = "👑", second = "🐾", starter = "🎒", thanks1 = "💗", thanks2 = "💖", thanks3 = "💝" }
 
 local function makeGood(item: Shop.Item): Good
-	local color = if item.pets then COLORS.shop elseif item.kind == "pass" then GOLD elseif item.keys then ORANGE else BLUE
+	local color = if item.pets or item.skins then COLORS.shop elseif item.kind == "pass" then GOLD elseif item.keys then ORANGE else BLUE
 	local f = frame(shelf, 0, 0, 288, 122, NIGHT:Lerp(color, 0.14), 14)
 	edge(f, color, 3)
 	local icon = frame(f, 8, 8, 84, 106, NIGHT, 12)
@@ -734,6 +847,8 @@ local function makeGood(item: Shop.Item): Good
 		text(icon, 0, 0, 84, 106, ICON[item.key], 50)
 	elseif item.pets then
 		window(icon, item.pets[1])
+	elseif item.skins then
+		carWindow(icon, item.skins[1])
 	elseif item.keys then
 		text(icon, 0, 4, 84, 70, "🔑", 46)
 		text(icon, 0, 70, 84, 30, `×{item.keys}`, 24, CREAM, Enum.Font.GothamBlack)
@@ -864,6 +979,8 @@ refresh = function()
 		refreshButtons()
 	elseif tab == "pets" then
 		refreshPets()
+	elseif tab == "skins" then
+		refreshSkins()
 	elseif tab == "quests" then
 		refreshQuests()
 	else
@@ -1064,6 +1181,9 @@ RunService.RenderStepped:Connect(function(dt)
 	flash.BackgroundTransparency = 1 - PetRoom.flash * 0.85
 	if tab == "pets" and sideView and not busy then
 		PetModel.pose(sideView.body, CFrame.Angles(0, os.clock() * 0.7, 0), os.clock(), 1)
+	end
+	if tab == "skins" and skinCar and not busy then
+		SkinModel.pose(skinCar, CFrame.Angles(0, os.clock() * 0.7, 0), os.clock(), 0.4)
 	end
 	if tab == "chests" and not busy and os.clock() - lastSecond > 1 then
 		lastSecond = os.clock()

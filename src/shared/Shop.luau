@@ -1,7 +1,7 @@
 -- Товары за Robux. Номера берутся в Creator Dashboard. 0: товара ещё нет, в Studio покупка бесплатная для проверки, в игре карточка скрыта.
 -- kind: product можно купить много раз, pass один раз и навсегда. price: цена, которую советуем поставить в Dashboard.
 -- random: даёт спины. Там, где закон запрещает платные сундуки, такие товары скрыты и не выдаются.
-export type Item = { key: string, id: number, kind: string, price: number, name: string, about: string, random: boolean?, keys: number?, pets: { string }?, trails: { string }?, once: boolean? }
+export type Item = { key: string, id: number, kind: string, price: number, name: string, about: string, random: boolean?, keys: number?, pets: { string }?, trails: { string }?, skins: { string }?, once: boolean? }
 
 local Shop = {}
 
@@ -24,6 +24,12 @@ Shop.items = {
 	{ key = "t_rainbow", id = 0, kind = "product", price = 129, name = "Радужный след", about = "След за машиной", trails = { "rainbow" }, once = true },
 	{ key = "allpets", id = 0, kind = "product", price = 699, name = "Все особые питомцы", about = "Пять питомцев сразу, дешевле на четверть", pets = { "nloshka", "petushok", "koroleva", "oblachko", "smetankin" }, once = true },
 	{ key = "alltrails", id = 0, kind = "product", price = 249, name = "Все следы", about = "Неон, огонь, лёд и радуга", trails = { "neon", "fire", "ice", "rainbow" }, once = true },
+	-- Машины: только вид, ехать быстрее не помогают
+	{ key = "s_bed", id = 0, kind = "product", price = 99, name = "Кровать", about = "Машина: сонная кровать", skins = { "bed" }, once = true },
+	{ key = "s_rocket", id = 0, kind = "product", price = 149, name = "Ракета", about = "Машина с огнём из сопла", skins = { "rocket" }, once = true },
+	{ key = "s_shark", id = 0, kind = "product", price = 149, name = "Акула", about = "Машина виляет хвостом", skins = { "shark" }, once = true },
+	{ key = "s_ufo", id = 0, kind = "product", price = 199, name = "Тарелка", about = "Парит и крутит огнями", skins = { "ufo" }, once = true },
+	{ key = "s_dragon", id = 0, kind = "product", price = 299, name = "Дракон", about = "Машет крыльями и дышит огнём", skins = { "dragon" }, once = true },
 	{ key = "thanks1", id = 0, kind = "product", price = 50, name = "Спасибо!", about = "Поддержать авторов. След из сердечек", trails = { "love" } },
 	{ key = "thanks2", id = 0, kind = "product", price = 250, name = "Большое спасибо!", about = "Поддержать авторов. След из сердечек", trails = { "love" } },
 	{ key = "thanks3", id = 0, kind = "product", price = 1000, name = "Огромное спасибо!", about = "Поддержать авторов. След из сердечек", trails = { "love" } },

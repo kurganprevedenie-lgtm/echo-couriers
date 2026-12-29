@@ -17,10 +17,11 @@ local goal = world:WaitForChild("Goal")
 local HEIGHT, WIDTH = 6.5, 6.5 -- под этот размер подгоняем персонажа на карте
 local FEET = CFrame.new(0, -1.5, 0) -- пол на 1.5 studs ниже центра робота
 local DARK = Color3.fromRGB(38, 44, 60)
+local ON_CAR = 0.72 -- на машине-скине персонаж меньше, чтобы её было видно
 local STEP, SWAY, BOB = 0.45, 0.12, 0.35 -- частота шага, наклон в стороны, подскок
 
 type Costume = { model: Model, walk: Weld, glow: Highlight? }
-type Rider = { root: BasePart, id: string?, costume: Costume?, hidden: { [BasePart]: number }, last: Vector3, phase: number }
+type Rider = { root: BasePart, seat: number, id: string?, costume: Costume?, hidden: { [BasePart]: number }, last: Vector3, phase: number }
 
 local player: Rider? = nil
 local echoes: { Rider } = {} -- по порядку поездок: первое эхо проехало первый маршрут
@@ -76,7 +77,8 @@ local function makeCostume(id: string, root: BasePart, isEcho: boolean): Costume
 	model.PrimaryPart = nil
 	model.WorldPivot = CFrame.new()
 	local _, size = model:GetBoundingBox()
-	model:ScaleTo(model:GetScale() * math.min(HEIGHT / size.Y, WIDTH / math.max(size.X, size.Z)) * Riders.get(id).size)
+	local onCar = (root:GetAttribute("Seat") or 0) > 0
+	model:ScaleTo(model:GetScale() * math.min(HEIGHT / size.Y, WIDTH / math.max(size.X, size.Z)) * Riders.get(id).size * (if onCar then ON_CAR else 1))
 	local box, scaled = model:GetBoundingBox()
 	local ground = CFrame.new(box.Position - Vector3.new(0, scaled.Y / 2, 0))
 
@@ -159,6 +161,12 @@ end
 
 local function dressPlayer()
 	if player then
+		-- Сменили машину: персонажа собираем заново, рост и высота другие.
+		local seat = player.root:GetAttribute("Seat") or 0
+		if seat ~= player.seat then
+			player.seat = seat
+			wear(player, nil, false)
+		end
 		wear(player, Level.rider(currentRoute()), false)
 	end
 end
@@ -170,7 +178,7 @@ local function newRider(root: BasePart): Rider
 			hidden[p] = p.Transparency
 		end
 	end
-	return { root = root, id = nil, costume = nil, hidden = hidden, last = root.Position, phase = 0 }
+	return { root = root, seat = 0, id = nil, costume = nil, hidden = hidden, last = root.Position, phase = 0 }
 end
 
 local function added(child: Instance)
@@ -183,6 +191,7 @@ local function added(child: Instance)
 		wear(rider, Level.rider(#echoes), true)
 	elseif not player then
 		player = newRider(child)
+		child:GetAttributeChangedSignal("Seat"):Connect(dressPlayer)
 		dressPlayer()
 	end
 end
@@ -215,7 +224,7 @@ local function animate(rider: Rider, dt: number)
 	rider.phase += speed * STEP * dt
 	local power = math.min(speed / 12, 1)
 	local swing = math.sin(rider.phase)
-	costume.walk.C0 = FEET * CFrame.new(0, math.abs(swing) * BOB * power, 0) * CFrame.Angles(0, 0, swing * SWAY * power)
+	costume.walk.C0 = FEET * CFrame.new(0, rider.seat + math.abs(swing) * BOB * power, 0) * CFrame.Angles(0, 0, swing * SWAY * power)
 	if costume.glow then
 		costume.glow.Enabled = rider.root.Color == Theme.HitColor
 	end

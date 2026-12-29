@@ -1,0 +1,301 @@
+-- Модели машин-скинов из простых деталей: ничего не нужно загружать в Roblox. Набор для сборки общий с питомцами.
+-- Машина смотрит в -Z, колёса или низ на y = 0. seat: на какой высоте стоит персонаж.
+local PetModel = require(script.Parent:WaitForChild("PetModel"))
+
+local M = Enum.Material
+local rgb = Color3.fromRGB
+local V, move, turn = Vector3.new, CFrame.new, CFrame.Angles
+local pi = math.pi
+local WHITE, INK, GOLD, RED = rgb(248, 248, 252), rgb(30, 32, 46), rgb(255, 200, 70), rgb(235, 70, 70)
+
+-- fx: где и что летит. kind: fire | foam | spark
+export type Fx = { kind: string, at: Vector3 }
+export type Car = { body: PetModel.Body, seat: number, fx: { Fx }, id: string }
+type Build = { seat: number, fx: { Fx }?, make: (any) -> () }
+
+local SkinModel = {}
+local PIVOTS = { head = V(0, 2.4, -2), wingL = V(-1.6, 3, 0.4), wingR = V(1.6, 3, 0.4), tail = V(0, 2, 2.8), spin = V(0, 1.7, 0), wave = V() }
+
+local function wheels(k, x: number, z: number, d: number, tire: Color3, hub: Color3)
+	for _, side in { -1, 1 } do
+		for _, front in { -1, 1 } do
+			k.tube(side * x, d / 2, front * z, 0.7, d, d, tire)
+			k.tube(side * (x + 0.06), d / 2, front * z, 0.7, d * 0.5, d * 0.5, hub)
+		end
+	end
+end
+
+local builds: { [string]: Build } = {}
+
+builds.duck = { seat = 2.3, make = function(k)
+	local c, light = rgb(255, 214, 60), rgb(255, 238, 140)
+	k.egg(0, 1.9, 0.3, 4.8, 3.2, 6.4, c)
+	k.egg(0, 1.2, 0.1, 4.2, 2.1, 5.6, light)
+	k.egg(0, 3, 3, 1.8, 1.7, 1.9, c, turn(0.7, 0, 0))
+	k.both(function(s)
+		k.g(if s < 0 then "wingL" else "wingR")
+		k.egg(s * 2.4, 2.3, 0.7, 0.9, 1.9, 3.2, rgb(250, 190, 40), turn(0.15, 0, s * 0.2))
+		k.g("body")
+		k.egg(s * 1.2, 0.3, -0.4, 1.4, 0.6, 2, rgb(255, 140, 40))
+	end)
+	k.g("head")
+	k.egg(0, 4.1, -3, 2.7, 2.6, 2.6, c)
+	k.eyes(0.75, 4.5, -4, 0.75)
+	k.egg(0, 3.8, -4.5, 1.7, 0.5, 1.5, rgb(255, 130, 40))
+	k.egg(0, 3.5, -4.3, 1.3, 0.4, 1.1, rgb(235, 105, 30))
+	k.cheeks(1.05, 3.9, -4)
+end }
+
+builds.tub = { seat = 1.7, fx = { { kind = "foam", at = V(0, 3, 0) } }, make = function(k)
+	local c, shade = WHITE, rgb(205, 220, 238)
+	k.egg(0, 1.9, 0, 4.9, 2.9, 7, c)
+	k.egg(0, 2.45, 0, 4.3, 2.1, 6.2, rgb(120, 205, 255))
+	for i = 0, 15 do -- бортик
+		local a = i / 16 * pi * 2
+		k.egg(math.cos(a) * 2.3, 2.9, math.sin(a) * 3.3, 1.2, 0.6, 1.5, shade:Lerp(WHITE, 0.5), turn(0, -a, 0))
+	end
+	k.both(function(s)
+		for _, z in { -2, 2 } do k.egg(s * 1.5, 0.45, z, 0.9, 0.9, 1.1, GOLD) end
+	end)
+	k.g("wave")
+	for i, f in { { -1.3, -1.9, 1.3 }, { 1.1, -2.2, 1.5 }, { 1.5, 1.7, 1.4 }, { -1.3, 2.1, 1.5 }, { 0.3, 2.6, 1.2 }, { -1.8, 0.2, 0.9 } } do
+		k.egg(f[1], 3.2 + i % 3 * 0.12, f[2], f[3], f[3] * 0.85, f[3], rgb(240, 250, 255))
+	end
+	k.g("body")
+	k.up(0, 3.6, -3.6, 1.9, 0.45, GOLD, M.Metal)
+	k.tube(0, 4.5, -3.2, 0.5, 0.5, 1.4, GOLD, nil, M.Metal)
+	k.both(function(s) k.egg(s * 0.7, 3.4, -3.6, 0.7, 0.4, 0.4, if s < 0 then rgb(90, 160, 255) else RED) end)
+end }
+
+builds.pizza = { seat = 1.7, make = function(k)
+	k.up(0, 1.2, 0, 0.7, 6.8, rgb(222, 150, 70))
+	k.up(0, 1.35, 0, 0.7, 5.9, rgb(255, 208, 80))
+	for i = 0, 11 do -- поджаристый край
+		local a = i / 12 * pi * 2
+		k.egg(math.cos(a) * 3.15, 1.4, math.sin(a) * 3.15, 0.9, 0.9, 1.8, rgb(232, 165, 80), turn(0, -a, 0))
+	end
+	for i, s in { { 0, -2.2 }, { 1.9, -1.1 }, { 2, 1.2 }, { 0.1, 2.2 }, { -2, 1 }, { -1.8, -1.2 } } do
+		k.up(s[1], 1.75, s[2], 0.16, 1.3, rgb(205, 55, 45))
+		k.egg(s[1] * 0.6 + 0.4, 1.76, s[2] * 0.6 - 0.5 * (i % 2), 0.7, 0.14, 0.36, rgb(80, 170, 70), turn(0, i, 0))
+	end
+	wheels(k, 2.4, 2, 1.5, rgb(60, 70, 50), rgb(255, 120, 90)) -- оливки
+end }
+
+builds.melon = { seat = 3, make = function(k)
+	local c, dark = rgb(90, 195, 80), rgb(30, 120, 55)
+	k.egg(0, 2.1, 0, 4.9, 3.6, 7, c)
+	for _, a in { -1.5, -1, 1, 1.5 } do
+		k.egg(0, 2.1, 0, 0.55, 5, 7.04, dark, turn(0, 0, a))
+	end
+	k.egg(0, 3.4, 0, 4, 1.2, 5, rgb(225, 250, 200)) -- вырезанное окошко
+	k.egg(0, 3.55, 0, 3.6, 1.2, 4.5, rgb(255, 85, 95))
+	for i = 0, 9 do
+		local a = i / 10 * pi * 2
+		k.egg(math.cos(a) * 1.35, 3.95, math.sin(a) * 1.7, 0.18, 0.2, 0.34, INK, turn(0, -a, 0))
+	end
+	k.egg(0, 2.7, 3.6, 0.5, 0.5, 1.2, rgb(120, 90, 50), turn(0.5, 0, 0))
+	k.eyes(0.8, 2.6, -3.1, 0.8)
+	k.egg(0, 1.9, -3.4, 0.9, 0.3, 0.2, INK)
+	wheels(k, 2, 2, 1.4, dark, rgb(255, 85, 95))
+end }
+
+builds.cheese = { seat = 2.1, make = function(k)
+	local c, hole = rgb(255, 205, 70), rgb(230, 160, 40)
+	k.wedge(0, 2.1, 0, 4.4, 2.6, 7, c)
+	k.box(0, 0.75, 0, 4.4, 0.4, 7, rgb(240, 180, 55))
+	k.both(function(s)
+		for _, h in { { 1.6, 2.3, 1.2 }, { 2.4, 1.3, 0.8 }, { 0.2, 1.6, 0.9 }, { -1.4, 1.2, 0.6 }, { 2.9, 2.9, 0.6 } } do
+			k.egg(s * 2.18, h[2], h[1], 0.2, h[3], h[3], hole)
+		end
+	end)
+	for _, h in { { 1.2, -1.1, 0.8 }, { -1.1, -1.9, 0.6 }, { 0, -2.6, 0.45 } } do
+		k.egg(h[1], 2.1 + h[2] * 0.37, h[2], h[3], 0.3, h[3], hole, turn(-0.36, 0, 0))
+	end
+	-- Мышонок-пассажир сзади
+	k.egg(1.3, 3.8, 2.6, 0.9, 0.9, 1, rgb(170, 175, 190))
+	k.both(function(s) k.egg(1.3 + s * 0.45, 4.25, 2.65, 0.55, 0.55, 0.18, rgb(255, 170, 185)) end)
+	k.egg(1.12, 3.9, 2.14, 0.15, 0.18, 0.1, INK) k.egg(1.48, 3.9, 2.14, 0.15, 0.18, 0.1, INK)
+	wheels(k, 2.1, 2.3, 1.5, rgb(255, 130, 60), rgb(255, 235, 170))
+end }
+
+builds.sneaker = { seat = 2.2, make = function(k)
+	local c, sole, line = rgb(255, 80, 110), WHITE, rgb(70, 225, 255)
+	k.box(0, 0.75, 0.6, 4, 0.9, 5.4, sole)
+	k.egg(0, 0.78, -2.1, 4, 0.92, 3.6, sole)
+	k.box(0, 0.42, 0.4, 3.7, 0.3, 5.4, rgb(200, 210, 230))
+	k.egg(0, 1.8, -1.8, 3.7, 2.3, 4, c)
+	k.box(0, 2.1, 1.3, 3.5, 2.1, 3.6, c)
+	k.egg(0, 2.4, 3, 3.5, 3, 1.4, rgb(225, 50, 85))
+	k.egg(0, 1.6, -3.1, 3.2, 1.3, 1.7, WHITE)
+	for i = 0, 2 do
+		k.tube(0, 2.95 - i * 0.12, -0.6 - i * 0.65, 2.3, 0.28, 0.28, WHITE)
+	end
+	k.both(function(s)
+		k.egg(s * 0.75, 3.1, 0, 1.3, 0.3, 0.5, WHITE, turn(0, s * 0.6, s * 0.3)) -- бантик
+		k.box(s * 1.78, 2, 1.2, 0.1, 0.35, 2.6, line, turn(-0.4, 0, 0), M.Neon)
+		k.box(s * 1.78, 1.5, 1.7, 0.1, 0.35, 2, line, turn(-0.4, 0, 0), M.Neon)
+	end)
+	wheels(k, 1.7, 2, 0.95, INK, line)
+end }
+
+builds.star = { seat = 1.9, fx = { { kind = "spark", at = V(0, 1.4, 3) } }, make = function(k)
+	local c, deep = rgb(255, 215, 70), rgb(255, 170, 40)
+	k.up(0, 1.4, 0, 1, 4.6, c)
+	for i = 0, 4 do
+		local a = turn(0, i * pi * 2 / 5, 0)
+		k.box(0, 1.4, 0, 2.7, 0.98, 2.7, c, a * move(0, 0, -2) * turn(0, pi / 4, 0))
+		local tip = a * V(0, 0, -3.7)
+		k.egg(tip.X, 1.4, tip.Z, 0.8, 0.8, 0.8, WHITE, nil, M.Neon)
+	end
+	k.up(0, 1.45, 0, 1.05, 3.4, deep)
+	k.eyes(0.5, 1.95, -2.5, 0.6)
+	k.cheeks(0.85, 1.95, -2.2)
+	k.both(function(s) k.egg(s * 1.6, 0.5, 0, 1, 1, 1, WHITE, nil, M.Neon) end)
+	k.egg(0, 0.5, 1.8, 1, 1, 1, WHITE, nil, M.Neon)
+	k.egg(0, 0.5, -1.8, 1, 1, 1, WHITE, nil, M.Neon)
+end }
+
+builds.bed = { seat = 2.4, make = function(k)
+	local wood, quilt = rgb(165, 105, 65), rgb(95, 130, 255)
+	k.box(0, 1.2, 0, 4.5, 0.7, 7, wood)
+	k.box(0, 1.8, 0, 4.2, 0.8, 6.6, WHITE)
+	k.egg(0, 2.15, 1.2, 4.7, 1, 5, quilt)
+	k.box(0, 2.15, -0.9, 4.4, 0.35, 1, rgb(230, 238, 255))
+	for i, s in { { -1.2, 0.6 }, { 1.1, 0.3 }, { 0.1, 1.7 }, { -1.3, 2.4 }, { 1.4, 2.3 } } do
+		k.up(s[1], 2.64 - math.abs(s[2] - 1.2) * 0.07, s[2], 0.12, 0.55 + i % 2 * 0.2, GOLD) -- горошек на одеяле
+	end
+	k.egg(0, 2.6, -2.3, 3.4, 1, 1.5, WHITE)
+	k.box(0, 2.7, -3.5, 4.7, 2.7, 0.4, wood)
+	k.box(0, 2, 3.5, 4.7, 1.6, 0.4, wood)
+	k.both(function(s)
+		k.up(s * 2.2, 2.4, -3.5, 4, 0.6, rgb(135, 82, 50))
+		k.egg(s * 2.2, 4.5, -3.5, 0.9, 0.9, 0.9, GOLD)
+		k.egg(s * 1, 2.9, -3.8, 0.8, 0.8, 0.4, rgb(255, 245, 190), nil, M.Neon) -- фары-ночники
+	end)
+	wheels(k, 2, 2.5, 1.3, INK, GOLD)
+end }
+
+builds.rocket = { seat = 3.2, fx = { { kind = "fire", at = V(0, 2, 4.4) } }, make = function(k)
+	local side = turn(0, pi / 2, 0)
+	k.egg(0, 2, -2.2, 3.5, 3.5, 5.6, RED)
+	k.tube(0, 2, 0.4, 5, 3.5, 3.5, WHITE, side)
+	k.tube(0, 2, -1.6, 0.4, 3.62, 3.62, GOLD, side)
+	k.tube(0, 2, 2.5, 0.5, 3.62, 3.62, RED, side)
+	k.tube(0, 2, 3.3, 1.2, 2.5, 2.5, rgb(90, 98, 120), side, M.Metal)
+	k.tube(0, 2, 3.95, 0.1, 1.9, 1.9, rgb(255, 180, 60), side, M.Neon)
+	k.both(function(s)
+		k.box(s * 2.2, 1.6, 2.6, 1.7, 0.35, 2, RED, turn(0, s * -0.5, s * -0.25))
+		k.tube(s * 1.72, 2.2, 0.2, 0.25, 1.3, 1.3, GOLD)
+		k.tube(s * 1.8, 2.2, 0.2, 0.25, 0.95, 0.95, rgb(90, 220, 255), nil, M.Neon)
+		k.egg(s * 0.75, 2.75, -4.05, 0.8, 0.9, 0.5, WHITE)
+		k.egg(s * 0.72, 2.75, -4.26, 0.45, 0.55, 0.26, INK)
+	end)
+	k.box(0, 4, 2.6, 0.35, 1.7, 1.9, RED, turn(-0.4, 0, 0))
+end }
+
+builds.shark = { seat = 2.9, make = function(k)
+	local c, belly = rgb(80, 135, 190), rgb(235, 245, 252)
+	k.egg(0, 2, 0, 4.1, 3, 7.6, c)
+	k.egg(0, 1.5, -0.3, 3.7, 2.4, 6.8, belly)
+	k.egg(0, 2.4, -3, 3.3, 1.8, 3, c)
+	k.box(0, 1.35, -3.3, 2.1, 0.55, 0.9, rgb(150, 40, 60)) -- улыбка
+	for i = -2, 2 do
+		k.egg(i * 0.42, 1.58, -3.72, 0.32, 0.4, 0.2, WHITE)
+	end
+	k.eyes(1.15, 2.75, -3.6, 0.75)
+	k.both(function(s)
+		k.g(if s < 0 then "wingL" else "wingR")
+		k.egg(s * 2.6, 1.6, 0.4, 2.4, 0.4, 1.5, c, turn(0, s * -0.5, s * -0.25))
+		k.g("body")
+		for i = 0, 2 do k.box(s * 2, 2.1, -1.2 + i * 0.45, 0.12, 0.9, 0.14, rgb(45, 85, 135)) end
+	end)
+	k.egg(0, 4, 2.2, 0.5, 2.4, 1.7, c, turn(0.5, 0, 0))
+	k.g("tail")
+	k.egg(0, 2.1, 3.7, 1.2, 1.2, 2, c)
+	k.egg(0, 3.1, 4.6, 0.4, 2.3, 1.2, c, turn(0.6, 0, 0))
+	k.egg(0, 1.4, 4.4, 0.4, 1.5, 1, c, turn(-0.6, 0, 0))
+end }
+
+builds.ufo = { seat = 2.4, fx = { { kind = "spark", at = V(0, 0.7, 0) } }, make = function(k)
+	local metal = rgb(190, 200, 225)
+	k.egg(0, 1.7, 0, 6.8, 1.7, 6.8, metal, nil, M.Metal)
+	k.egg(0, 1.2, 0, 4.6, 1.5, 4.6, rgb(120, 130, 165), nil, M.Metal)
+	k.up(0, 0.55, 0, 0.2, 2.8, rgb(120, 255, 190), M.Neon)
+	k.up(0, 2.5, 0, 0.35, 3.7, rgb(110, 90, 220))
+	k.g("spin")
+	for i = 0, 7 do
+		local a = i / 8 * pi * 2
+		k.egg(math.cos(a) * 3, 1.85, math.sin(a) * 3, 0.75, 0.6, 0.75, if i % 2 == 0 then rgb(255, 230, 90) else rgb(255, 100, 200), nil, M.Neon)
+	end
+	k.g("body")
+	k.both(function(s)
+		k.tube(s * 1.2, 3.1, 2.4, 1.3, 0.12, 0.12, metal, turn(0, 0, pi / 2))
+		k.egg(s * 1.2, 3.9, 2.4, 0.5, 0.5, 0.5, rgb(120, 255, 190), nil, M.Neon)
+	end)
+end }
+
+builds.dragon = { seat = 3, fx = { { kind = "fire", at = V(0, 3.9, -6) } }, make = function(k)
+	local c, belly, horn = rgb(70, 190, 105), rgb(255, 225, 130), rgb(255, 170, 60)
+	k.egg(0, 1.9, 0.4, 3.9, 3, 6.4, c)
+	k.egg(0, 1.5, 0, 3.4, 2.5, 5.6, belly)
+	k.both(function(s)
+		for _, z in { -1.5, 2 } do
+			k.egg(s * 1.5, 0.6, z, 1.3, 1.2, 1.7, c)
+			k.egg(s * 1.5, 0.25, z - 0.7, 1.1, 0.4, 0.5, WHITE)
+		end
+		k.g(if s < 0 then "wingL" else "wingR")
+		k.egg(s * 3, 3.6, 1, 3.4, 0.3, 2.3, horn, turn(0.1, s * -0.35, s * 0.45))
+		k.egg(s * 2.8, 3.66, 0.2, 3.4, 0.4, 0.5, c, turn(0, s * -0.35, s * 0.45))
+		k.g("body")
+	end)
+	k.g("head")
+	k.egg(0, 3, -2.6, 1.9, 2.4, 1.9, c, turn(-0.4, 0, 0))
+	k.egg(0, 4.3, -3.4, 2.4, 2, 2.2, c)
+	k.egg(0, 3.9, -4.7, 1.8, 1.2, 1.9, c)
+	k.egg(0, 3.5, -4.5, 1.6, 0.7, 1.7, belly)
+	k.eyes(0.8, 4.9, -4.1, 0.85)
+	k.both(function(s)
+		k.egg(s * 0.4, 4.35, -5.5, 0.3, 0.25, 0.25, INK)
+		k.egg(s * 0.75, 5.5, -2.7, 0.45, 1.5, 0.45, horn, turn(0.5, 0, s * -0.25))
+	end)
+	k.g("tail")
+	k.egg(0, 1.9, 3.7, 1.8, 1.6, 2.2, c)
+	k.egg(0, 2.3, 4.8, 1.2, 1.1, 1.6, c)
+	k.egg(0, 3, 5.5, 1, 1.5, 0.5, horn)
+	k.g("body")
+	for i, z in { 1.9, 2.8 } do
+		k.egg(0, 3.4 - i * 0.2, z, 0.4, 1.1, 0.9, horn)
+	end
+end }
+
+function SkinModel.has(id: string): boolean
+	return builds[id] ~= nil
+end
+
+-- shadow: тёмный силуэт, как у ненайденных питомцев
+function SkinModel.new(id: string, scale: number?, shadow: boolean?): Car
+	local build = builds[id]
+	assert(build, "нет модели машины: " .. id)
+	local body = PetModel.make(id, build.make, scale)
+	body.pivots = PIVOTS
+	if shadow then
+		PetModel.shade(body, true)
+	end
+	local car: Car = { body = body, seat = build.seat * (scale or 1), fx = build.fx or {}, id = id }
+	SkinModel.pose(car, CFrame.identity, 0, 0)
+	return car
+end
+
+-- at: точка на полу под машиной, run: от 0 (стоит) до 1 (едет на полной)
+function SkinModel.pose(car: Car, at: CFrame, t: number, run: number)
+	local flap = math.sin(t * (4 + run * 8)) * (0.08 + run * 0.22)
+	local hover = if car.id == "ufo" or car.id == "star" then 0.2 + math.sin(t * 3) * 0.15 else 0
+	PetModel.place(car.body, at * move(0, hover, 0) * turn(0, 0, math.sin(t * 9) * 0.02 * run), {
+		head = turn(math.sin(t * 3) * 0.03, math.sin(t * 1.7) * 0.06, 0),
+		wingL = turn(0, 0, -flap), wingR = turn(0, 0, flap),
+		tail = turn(0, math.sin(t * (4 + run * 6)) * 0.2, 0),
+		spin = turn(0, t * 2.5, 0), wave = move(0, math.sin(t * 4) * 0.1, 0),
+	})
+end
+
+return SkinModel
