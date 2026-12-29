@@ -11,6 +11,7 @@ local LEVELS = {
 	{ id = "moscow", name = "Москва", ready = true },
 	{ id = "garden", name = "Садовый квартал", ready = true },
 	{ id = "abyss", name = "Abyss 8", ready = true },
+	{ id = "village", name = "Деревня", ready = true },
 }
 
 local function gradient(frame, top, bottom)
@@ -124,7 +125,9 @@ function Menu.show(bag: Frame, panel): (boolean, string)
 
 	local cards = {}
 	for i, level in LEVELS do
-		local card = button("Level" .. i, if level.ready then level.name else level.name .. " · скоро", 30 + (i - 1) * 23, if level.ready then mint else slate, if level.ready then ink else cream)
+		local card = button("Level" .. i, if level.ready then level.name else level.name .. " · скоро", 28 + (i - 1) * 19, if level.ready then mint else slate, if level.ready then ink else cream)
+		card.Parent.Size = UDim2.fromOffset(214, 18)
+		card.TextSize = 12
 		card.Active = level.ready
 		card.AutoButtonColor = level.ready
 		card.TextTransparency = if level.ready then 0 else 0.45

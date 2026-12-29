@@ -1,6 +1,7 @@
 -- Движение робота: разгон, тормоз, отскок от стен. Без Roblox API, поэтому тестируется отдельно.
 local Config = require("./Config")
 local Level = require("./Level")
+local VillageTerrain = require("./VillageTerrain")
 
 export type Body = { x: number, z: number, yaw: number, speed: number, crashes: number? }
 
@@ -10,13 +11,18 @@ local Driving = {}
 -- turn: от -1 (вправо) до 1 (влево). coast: газ отпущен, робот катится до остановки. Меняет body на месте.
 function Driving.step(body: Body, turn: number, brake: boolean, dt: number, coast: boolean?): boolean
 	local top = Config.Speed * (Config.CrashSpeed[math.min(body.crashes or 0, #Config.CrashSpeed)] or 1)
+	top *= VillageTerrain.speedFactor(Level, body.x, body.z)
 	body.yaw += math.clamp(turn, -1, 1) * Config.TurnSpeed * dt
 	if brake or coast then
 		-- Тормозим до нуля, назад робот сам не едет.
 		local drop = (if brake then Config.Brake else Config.Coast) * dt
 		body.speed = if body.speed > 0 then math.max(body.speed - drop, 0) else math.min(body.speed + drop, 0)
 	else
-		body.speed = math.min(body.speed + Config.Acceleration * dt, top)
+		if Level.id == "village" and body.speed > top then
+			body.speed = math.max(top, body.speed - Config.Brake * dt)
+		else
+			body.speed = math.min(body.speed + Config.Acceleration * dt, top)
+		end
 	end
 
 	local dx, dz = -math.sin(body.yaw), -math.cos(body.yaw)

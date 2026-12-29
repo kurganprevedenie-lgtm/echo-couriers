@@ -149,6 +149,7 @@ end
 
 -- Кого игрок открыл перед этой поездкой. «Москва» начинается с того, на ком закончился «Док 7».
 local function riderFor(route: number): string?
+	if route == 1 and Level.id == "village" then return "village_courier" end
 	if route == 1 and (Level :: any).id == "moscow" then
 		return Moscow.firstRider
 	end

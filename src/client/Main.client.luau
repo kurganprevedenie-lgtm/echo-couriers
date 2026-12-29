@@ -14,6 +14,7 @@ local Level = require(Shared:WaitForChild("Level"))
 local Recording = require(Shared:WaitForChild("Recording"))
 local RobotModel = require(Shared:WaitForChild("RobotModel"))
 local Theme = require(Shared:WaitForChild("Theme"))
+local VillageTheme = require(Shared:WaitForChild("ThemeVillage"))
 local Sounds = require(script.Parent:WaitForChild("Sounds"))
 local SoundFx = require(script.Parent:WaitForChild("SoundFx"))
 local Ui = require(script.Parent:WaitForChild("Ui"))
@@ -45,6 +46,7 @@ local cellModels: { Model } = {}
 -- Строит карту. По атрибуту Level остальные скрипты узнают, что карта сменилась, стены появляются после него.
 local function buildLevel(id: string)
 	Level.select(id)
+	local mapTheme = if id == "village" then VillageTheme else Theme
 	for _, p in ground do
 		p:Destroy()
 	end
@@ -53,13 +55,13 @@ local function buildLevel(id: string)
 	end
 	table.clear(cellModels)
 	world:SetAttribute("Level", id)
-	ground = { part("Floor", Vector3.new(Level.size, 1, Level.size), Vector3.new(0, -0.5, 0), Theme.Floor) }
+	ground = { part("Floor", Vector3.new(Level.size, 1, Level.size), Vector3.new(0, -0.5, 0), mapTheme.Floor) }
 	ground[1].CanCollide = true -- по полу прыгают обломки
 	for _, wall in Level.walls do
-		table.insert(ground, part("Wall", Vector3.new(wall.w, 6, wall.d), Vector3.new(wall.x, 3, wall.z), Theme.Wall))
+		table.insert(ground, part("Wall", Vector3.new(wall.w, 6, wall.d), Vector3.new(wall.x, 3, wall.z), mapTheme.Wall))
 	end
 	for i, route in Level.routes do
-		cellModels[i] = CellModel.new(Theme.Cell, route.cx, route.cz, Config.CellBonus)
+		cellModels[i] = CellModel.new(mapTheme.Cell, route.cx, route.cz, Config.CellBonus)
 	end
 	Ui.setLevel(Level.badge)
 end
@@ -458,7 +460,9 @@ RunService.RenderStepped:Connect(function(dt)
 	player.Color = if clock < hitUntil then Theme.HitColor else Theme.Robot.Color
 
 	local route = Level.routes[routeIndex]
+	local surface = Level.terrainAt(body.x, body.z)
 	Ui.update({
+		surface = surface,
 		state = state,
 		battery = battery,
 		routeIndex = routeIndex,
