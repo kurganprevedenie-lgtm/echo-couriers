@@ -1,0 +1,30 @@
+name: check
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  check:
+    name: check
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Install Luau and Rojo
+        run: |
+          mkdir -p "$RUNNER_TEMP/bin" && cd "$RUNNER_TEMP"
+          curl -fsSL --retry 3 -o luau.zip https://github.com/luau-lang/luau/releases/download/0.751/luau-ubuntu.zip
+          curl -fsSL --retry 3 -o rojo.zip https://github.com/rojo-rbx/rojo/releases/download/v7.8.1/rojo-7.8.1-linux-x86_64.zip
+          echo "5078ded062b0fbc9a9250974b4bcaa6cd10886c24ca4cefa75ef6ab6bd4af1e9  luau.zip" | sha256sum -c
+          echo "4d451aa970f3c5f2bd28382fab7998c4e4e15c2090ba5dbd59b807d6eeacd863  rojo.zip" | sha256sum -c
+          unzip -q luau.zip -d bin && unzip -q rojo.zip -d bin
+          chmod +x bin/*
+          echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
+      - name: Syntax
+        run: find src tests -name '*.luau' -print0 | xargs -0 -n1 luau-compile --null
+      - name: Logic tests
+        run: luau tests/logic.luau
+      - name: Build
+        run: rojo build -o game.rbxl

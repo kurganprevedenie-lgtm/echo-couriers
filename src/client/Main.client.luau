@@ -1,5 +1,4 @@
 -- Игровой цикл прототипа: едем, записываем поездку, прошлые поездки едут рядом.
-local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
@@ -9,6 +8,7 @@ local Config = require(Shared:WaitForChild("Config"))
 local Level = require(Shared:WaitForChild("Level"))
 local Recording = require(Shared:WaitForChild("Recording"))
 local Theme = require(Shared:WaitForChild("Theme"))
+local Ui = require(script.Parent:WaitForChild("Ui"))
 
 type Look = { Color: Color3, Material: Enum.Material }
 
@@ -54,21 +54,6 @@ end
 local function place(robot: Part, x: number, z: number, yaw: number)
 	robot.CFrame = CFrame.new(x, 1.5, z) * CFrame.Angles(0, yaw, 0)
 end
-
-local gui = Instance.new("ScreenGui")
-gui.ResetOnSpawn = false
-gui.Parent = Players.LocalPlayer:WaitForChild("PlayerGui")
-local label = Instance.new("TextLabel")
-label.AnchorPoint = Vector2.new(0.5, 0)
-label.Position = UDim2.fromScale(0.5, 0.03)
-label.Size = UDim2.new(0.9, 0, 0, 80)
-label.BackgroundTransparency = 1
-label.TextColor3 = Color3.new(1, 1, 1)
-label.TextStrokeTransparency = 0.4
-label.TextSize = 22
-label.TextWrapped = true
-label.Font = Enum.Font.GothamBold
-label.Parent = gui
 
 type Echo = { frames: { Recording.Frame }, robot: Part }
 local echoes: { Echo } = {}
@@ -203,11 +188,12 @@ RunService.RenderStepped:Connect(function(dt)
 	player.Color = if clock < hitUntil then Theme.HitColor else Theme.Robot.Color
 
 	local route = Level.routes[routeIndex]
-	if state == "over" then
-		label.Text = (if battery > 0 then "Смена закончена! Осталось заряда: " else "Батарея села. Заряд: ")
-			.. math.ceil(battery) .. "\nR или касание: новая смена"
-	else
-		label.Text = `Заряд {math.ceil(battery)}  |  {route.name} ({routeIndex}/{#Level.routes})\n{route.line}`
-			.. (if state == "ready" then "\nЛюбая клавиша: поехали. A/D: поворот, R: заново" else "")
-	end
+	Ui.update({
+		state = state,
+		battery = battery,
+		routeIndex = routeIndex,
+		routeCount = #Level.routes,
+		name = route.name,
+		line = route.line,
+	})
 end)
