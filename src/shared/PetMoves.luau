@@ -85,4 +85,13 @@ function pattern.inferno(i, n, t) local p, a = fract(t * 0.8 + i * 0.618), i * 2
 -- Торт: карусель сладостей в три яруса, соседние ярусы крутятся навстречу.
 function pattern.carousel(i, n, t) local tier = i % 3 local a = i / n * 2 * pi * 3 + t * (if tier == 1 then -1.3 else 1.3) local r = 6 - tier * 1.3 return cos(a) * r, 0.8 + tier * 2.5 + sin(t * 3 + i) * 0.3, sin(a) * r * 0.7 + 1.5, 0.95 - tier * 0.12 end
 
+-- Полночь: два круга по 12, как цифры на часах. Внешний идёт толчками, как секундная стрелка.
+function pattern.midnight(i, n, t)
+	local inner = i // 12 % 2
+	local beat = math.floor(t * 2) + min(fract(t * 2) * 4, 1)
+	local a = i * pi / 6 + (if inner == 1 then t * 0.5 else -beat * pi / 6)
+	local r = (if inner == 1 then 3.6 else 6) * min(t * 0.9, 1)
+	return cos(a) * r, 3.4 + sin(a) * r * 0.85, 2.8, if inner == 1 then 0.6 else 0.95
+end
+
 return { enter = enter, act = act, pattern = pattern }

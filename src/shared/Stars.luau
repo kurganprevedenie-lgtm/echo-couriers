@@ -10,7 +10,7 @@ export type Shift = { map: string, stars: number, time: number, crashes: number,
 local Stars = {
 	CRASHES = 5, -- столько аварий за смену можно на вторую звезду
 	-- Секунды на третью звезду. Робот-водитель из теста проезжает карту быстрее.
-	PAR = { dock = 54, moscow = 66, garden = 63, abyss = 60, village = 61, kitchen = 52 } :: { [string]: number },
+	PAR = { dock = 54, moscow = 66, garden = 63, abyss = 60, village = 61, kitchen = 52, attic = 53 } :: { [string]: number },
 	COINS = 100, -- за каждую новую звезду, один раз
 	FASTEST = 1.7, -- быстрее этого (во сколько раз от обычной скорости) не ездит никто, даже с турбо и рывком
 }

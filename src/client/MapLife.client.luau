@@ -1,6 +1,6 @@
 -- Живые мелочи карт: корабли, рыбы, бабочки, куры, снег. Только украшение: не твёрдое, на дорогу не ложится.
 -- Карту собираем один раз при первом заходе. Двигаем только то, что рядом с камерой: телефону легче.
--- Новой карте: своя функция в LIFE. Сами карты делают City, Moscow, Garden, Abyss, Village и Kitchen.
+-- Новой карте: своя функция в LIFE. Сами карты делают City, Moscow, Garden, Abyss, Village, Kitchen и Attic.
 local RunService = game:GetService("RunService")
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local Level = require(Shared:WaitForChild("Level"))
@@ -402,6 +402,19 @@ function LIFE.village()
 	end
 end
 
+-- По периметру карты друг за другом.
+local function around(bodies: { any }, edge: number, height: number, pace: number, gap: number, rock: number)
+	add(V(0, 0, 0), nil, function(_, t: number)
+		for i, body in bodies do
+			local way = (t * pace - i * gap) % (edge * 8)
+			local side, along = way // (edge * 2), way % (edge * 2) - edge
+			local at = if side == 0 then V(along, height, -edge) elseif side == 1 then V(edge, height, along) elseif side == 2 then V(-along, height, edge) else V(-edge, height, -along)
+			local yaw = ({ -pi / 2, pi, pi / 2, 0 })[side + 1]
+			PetModel.place(body, move(at) * turn(0, yaw, math.sin(t * 16 + i) * rock), {})
+		end
+	end)
+end
+
 function LIFE.kitchen()
 	-- Мотыльки у стола и муравьи с крошками по краю.
 	for i = 1, 6 do
@@ -422,18 +435,55 @@ function LIFE.kitchen()
 			end
 		end)
 	end
-	add(V(0, 0, 0), nil, function(_, t: number)
-		for i, ant in ants do
-			-- По периметру стола друг за другом.
-			local way = (t * 3 - i * 4) % (edge * 8)
-			local side, along = way // (edge * 2), way % (edge * 2) - edge
-			local at = if side == 0 then V(along, 0, -edge) elseif side == 1 then V(edge, 0, along) elseif side == 2 then V(-along, 0, edge) else V(-edge, 0, -along)
-			local yaw = ({ -pi / 2, pi, pi / 2, 0 })[side + 1]
-			PetModel.place(ant, move(at + V(0, 0.2, 0)) * turn(0, yaw, math.sin(t * 16 + i) * 0.08), {})
-		end
-	end)
+	around(ants, edge, 0.2, 3, 4, 0.08)
 	for i, at in { V(20, 8, 6), V(24, 8, 20) } do -- пар над чашками
 		emitter(at, SMOKE, { Rate = 4, Lifetime = NumberRange.new(2, 3), Speed = NumberRange.new(2, 3 + i * 0.3), Size = NumberSequence.new(1, 3.5), Transparency = NumberSequence.new(0.7, 1), Color = ColorSequence.new(rgb(255, 250, 240)) })
+	end
+end
+
+function LIFE.attic()
+	-- Заводные мышки бегут по плинтусу: первая удирает с сыром, остальные догоняют.
+	local mice = {}
+	for i = 1, 4 do
+		mice[i] = creature(1.1, {}, function(k)
+			local c = ({ rgb(150, 150, 175), rgb(205, 160, 130), rgb(120, 135, 165), rgb(225, 205, 190) })[i]
+			k.egg(0, 0.7, 0.2, 1.2, 1.2, 2, c)
+			k.egg(0, 0.75, -0.9, 0.8, 0.8, 1, c)
+			k.egg(0, 0.7, -1.4, 0.2, 0.2, 0.2, rgb(255, 130, 150))
+			k.both(function(s)
+				k.egg(s * 0.42, 1.35, -0.6, 0.6, 0.6, 0.16, c)
+				k.egg(s * 0.24, 0.95, -1.28, 0.16, 0.18, 0.12, rgb(35, 32, 45))
+			end)
+			k.egg(0, 0.6, 1.8, 0.14, 0.14, 1.6, rgb(255, 150, 160))
+			if i == 1 then
+				k.wedge(0, 1.75, 0.2, 0.9, 0.8, 1.2, rgb(255, 205, 80))
+			else -- ключик на спине
+				k.box(0, 1.5, 0.3, 0.12, 0.5, 0.12, rgb(230, 180, 90))
+				k.box(0, 1.85, 0.3, 0.14, 0.4, 0.8, rgb(230, 180, 90))
+			end
+		end)
+	end
+	around(mice, Level.size / 2 - 0.67, 5.76, 9, 7, 0.06)
+	-- Бумажные самолётики кружат под крышей.
+	for i = 1, 3 do
+		local color = ({ rgb(255, 250, 235), rgb(255, 205, 150), rgb(175, 215, 255) })[i]
+		local plane = creature(1.3, {}, function(k)
+			k.both(function(s) k.box(s * 0.6, 0.1, 0, 1.1, 0.06, 2, color, turn(0, s * -0.35, s * 0.18)) end)
+			k.box(0, -0.15, 0, 0.08, 0.5, 2.2, color:Lerp(Color3.new(), 0.12))
+		end)
+		local far, pace = 38 + i * 13, (if i == 2 then -1 else 1) * 0.22
+		add(V(0, 0, 0), nil, function(_, t: number)
+			local a = t * pace + i * 2.1
+			PetModel.place(plane, move(math.cos(a) * far, 13 + i + math.sin(t * 0.8 + i) * 1.6, math.sin(a) * far) * turn(0, facing(-math.sin(a) * pace, math.cos(a) * pace), 0) * turn(0, 0, if pace > 0 then -0.3 else 0.3), {})
+		end)
+	end
+	for i = 1, 5 do -- ночные мотыльки
+		local x, z = free(1)
+		butterfly(V(x, 9 + i % 3, z), if i % 2 == 0 then rgb(230, 220, 255) else rgb(255, 228, 180))
+	end
+	for _ = 1, 6 do -- пылинки в лунном свете
+		local x, z = free(2)
+		emitter(V(x, 5, z), SPARKLE, { Rate = 2, Lifetime = NumberRange.new(4, 6), Speed = NumberRange.new(0.3, 0.9), Size = NumberSequence.new(0.35, 0), Color = ColorSequence.new(rgb(215, 220, 255)), LightEmission = 1, SpreadAngle = Vector2.new(180, 180) })
 	end
 end
 

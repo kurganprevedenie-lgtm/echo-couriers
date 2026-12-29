@@ -93,6 +93,7 @@ return {
 	["Рыбка Буль"] = "Bubble Fish", ["Крабик Клац"] = "Clack Crab", ["Звёздочка Морская"] = "Sea Star", ["Креветка Кася"] = "Kasya Shrimp", ["Морской Конёк"] = "Seahorse", ["Рыбка Фугу"] = "Pufferfish", ["Черепашка Волна"] = "Wave Turtle", ["Осьминожка Чернилка"] = "Inky Octopus", ["Удильщик Огонёк"] = "Lantern Angler", ["Левиафанчик"] = "Little Leviathan",
 	["Цыплёнок Пип"] = "Pip Chick", ["Поросёнок Хрюн"] = "Oinky Piglet", ["Утёнок Кряк"] = "Quacky Duckling", ["Ягнёнок Кудряш"] = "Curly Lamb", ["Телёнок Му"] = "Moo Calf", ["Козочка Дуня"] = "Dunya Goat", ["Гусь Га"] = "Honk Goose", ["Жеребёнок Ветерок"] = "Breeze Foal", ["Сова Амбарная"] = "Barn Owl", ["Дракоша Горыныч"] = "Gorynych Dragon",
 	["Печенька Крошка"] = "Crumbly Cookie", ["Ложкин"] = "Mr. Spoon", ["Луковка"] = "Little Onion", ["Солонка Соля"] = "Salty Shaker", ["Чайничек Пых"] = "Puffy Teapot", ["Тостер Хрустик"] = "Crunchy Toaster", ["Лимончик Кислинка"] = "Sour Lemon", ["Пончик Глазурь"] = "Glazy Donut", ["Перчинка Жгучка"] = "Spicy Pepper", ["Тортозавр"] = "Cakeosaur", ["Банка с печеньем"] = "Cookie jar", ["Кухонный"] = "Kitchen",
+	["Пуговка"] = "Buttons", ["Юла Вертушка"] = "Twirly Top", ["Катушка Мотя"] = "Spooly", ["Носок Потеряшка"] = "Lost Sock", ["Слоник Заплатка"] = "Patchy Elephant", ["Паровозик Чух"] = "Choo-Choo", ["Летучая мышка Ночка"] = "Midnight Bat", ["Шкатулка Динь"] = "Ding Music Box", ["Лошадка Качалка"] = "Rocking Horse", ["Грифон Полночь"] = "Midnight Griffin", ["Сундук с игрушками"] = "Toy chest", ["Лоскутный"] = "Patchwork",
 	["НЛОшка"] = "Little Ufo", ["Золотой Петушок"] = "Golden Rooster", ["Королева Мёда"] = "Honey Queen", ["Китёнок Облачко"] = "Cloud Whale", ["Кот Сметанкин"] = "Creamy Cat",
 	["Космокапсула"] = "Space capsule", ["Расписной ларец"] = "Painted casket", ["Цветочный сундук"] = "Flower chest", ["Затонувший сундук"] = "Sunken chest", ["Бабушкин сундук"] = "Granny's chest", ["Золотой сундук"] = "Golden chest",
 	-- Карты и вывески
@@ -134,6 +135,16 @@ return {
 	["Наут"] = "Naut", ["Жемчужный накопитель памяти."] = "A pearl memory drive.", ["Память спасена, эхо осталось."] = "The memory is saved, the echo remains.",
 	["Аква"] = "Aqua", ["Лекарство для коралловой оранжереи."] = "Medicine for the coral greenhouse.", ["Риф принял новых жителей."] = "The reef welcomed new neighbors.",
 	["Маяк"] = "Lighthouse", ["Последняя посылка в лабораторию Бездны."] = "The last parcel for the Abyss lab.", ["Смена завершена! Включаем маяк."] = "Shift complete! Lighting the beacon.",
+	-- «Чердак после полуночи»
+	["Чердак после полуночи"] = "Attic After Midnight", ["ЧЕРДАК"] = "ATTIC",
+	["Заяц Пружин"] = "Springy the Hare", ["Ключик к музыкальной шкатулке. Без него она молчит."] = "A key for the music box. It's silent without it.", ["Шкатулка играет! Уши сами пляшут."] = "The music box is playing! My ears dance on their own.",
+	["Балерина Лира"] = "Lyra the Ballerina", ["Ленточка в кукольный домик. Там сегодня бал."] = "A ribbon for the dollhouse. There's a ball tonight.", ["Ленточка на месте. Теперь можно и на носочки."] = "The ribbon is here. Now I can go on tiptoe.",
+	["Кит Лоскут"] = "Patch the Whale", ["Пуговица к сундуку. От моего бока, запасная."] = "A button for the chest. A spare one from my side.", ["Пришили! Теперь я не протекаю ватой."] = "Sewn on! I don't leak stuffing anymore.",
+	["Щелкунчик Тим"] = "Tim the Nutcracker", ["Сапог к рулонам бумаги. Второй уже на мне."] = "A boot for the paper rolls. I'm wearing the other one.", ["Сапог доставлен! Правый. А нужен был левый."] = "Boot delivered! The right one. They needed the left.",
+	["Утка Фитиль"] = "Fuse the Duck", ["Пружина к катушкам. Кря, только не заводите!"] = "A spring for the spools. Quack, just don't wind me up!", ["Кто меня завёл? Теперь не остановлюсь!"] = "Who wound me up? Now I can't stop!",
+	["Солдатик Кноп"] = "Private Button", ["Иголка к швейной машинке. Несу, как знамя."] = "A needle for the sewing machine. I carry it like a flag.", ["Приказ выполнен. Иголка на посту, я тоже."] = "Order complete. The needle is on duty, and so am I.",
+	["Клоун Кубик"] = "Blocky the Clown", ["Самый смешной кубик. Щекотки не боится."] = "The funniest block. Not ticklish at all.", ["Кубик доехал! Он всю дорогу хихикал."] = "The block made it! It giggled all the way.",
+	["Часовой Ух"] = "Hoot the Watchman", ["Стрелка к будильнику. Без неё ночь не кончится."] = "A hand for the alarm clock. Without it the night won't end.", ["Ух! Стрелка на месте. Скоро утро."] = "Hoot! The hand is in place. Morning is near.",
 	-- «Ночная кухня»
 	["Ночная кухня"] = "Night Kitchen", ["КУХНЯ"] = "KITCHEN", ["Спасибо! Ночная доставка на месте."] = "Thank you! The night delivery is here.",
 	["Усач"] = "Whiskers", ["Вези крошки тоста к тостеру."] = "Take the toast crumbs to the toaster.", ["Жук Крышкин"] = "Lidley the Beetle", ["Вези пуговицу к сушилке для посуды."] = "Take the button to the dish rack.",

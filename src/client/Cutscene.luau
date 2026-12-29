@@ -16,11 +16,12 @@ local GardenStage = require(script.Parent:WaitForChild("GardenStage"))
 local MoscowStage = require(script.Parent:WaitForChild("MoscowStage"))
 local AbyssStage = require(script.Parent:WaitForChild("AbyssStage"))
 local VillageStage = require(script.Parent:WaitForChild("VillageStage"))
+local AtticStage = require(script.Parent:WaitForChild("AtticStage"))
 local SoundFx = require(script.Parent:WaitForChild("SoundFx"))
 
 local Cutscene = {}
 
-local PLACES = { garden = GardenStage, moscow = MoscowStage, abyss = AbyssStage, village = VillageStage } -- остальные карты: сцена «Дока 7» и салют
+local PLACES = { garden = GardenStage, moscow = MoscowStage, abyss = AbyssStage, village = VillageStage, attic = AtticStage } -- остальные карты: сцена «Дока 7» и салют
 
 local STAGE = Vector3.new(0, 0, 600) -- далеко от карты
 local HEIGHT, WIDTH = 6, 7 -- под этот размер подгоняем любую модель

@@ -81,6 +81,17 @@ local rows = {
 	{ "zhguchka", "Перчинка Жгучка", "kitchen", "epic", "rocket", "stomp", "spark", "column" },
 	{ "tortozavr", "Тортозавр", "kitchen", "legendary", "storm", "prance", "candy", "carousel" },
 
+	{ "pugovka", "Пуговка", "attic", "common", "roll", "bounce", "button", "fountain" },
+	{ "yula", "Юла Вертушка", "attic", "common", "drop", "spin", "spark", "wave" },
+	{ "motya", "Катушка Мотя", "attic", "common", "hop", "nod", "yarn", "rain" },
+	{ "nosok", "Носок Потеряшка", "attic", "common", "slide", "wave", "patch", "orbit" },
+	{ "slonik", "Слоник Заплатка", "attic", "rare", "swing", "stomp", "patch", "fountain" },
+	{ "chuh", "Паровозик Чух", "attic", "rare", "cannon", "circle", "steam", "helix" },
+	{ "nochka", "Летучая мышка Ночка", "attic", "rare", "fly", "float", "moon", "rain" },
+	{ "din", "Шкатулка Динь", "attic", "epic", "grow", "spin", "note", "spiral" },
+	{ "igogosha", "Лошадка Качалка", "attic", "epic", "rocket", "prance", "button", "helix" },
+	{ "grifon", "Грифон Полночь", "attic", "legendary", "storm", "soar", "moon", "midnight" },
+
 	-- Только в магазине
 	{ "nloshka", "НЛОшка", "dock", "shop", "beam", "float", "ring", "column" },
 	{ "petushok", "Золотой Петушок", "moscow", "shop", "fly", "wave", "coin", "fountain" },
@@ -120,6 +131,7 @@ Pets.chests = {
 	{ id = "abyss", name = "Затонувший сундук", coins = 350, keys = 1, free = true, odds = { common = 54, rare = 29, epic = 14, legendary = 3 }, pity = 35, pets = ofMap("abyss") },
 	{ id = "village", name = "Бабушкин сундук", coins = 400, keys = 1, free = true, odds = { common = 52, rare = 29, epic = 15.5, legendary = 3.5 }, pity = 30, pets = ofMap("village") },
 	{ id = "kitchen", name = "Банка с печеньем", coins = 400, keys = 1, free = true, odds = { common = 52, rare = 29, epic = 15.5, legendary = 3.5 }, pity = 30, pets = ofMap("kitchen") },
+	{ id = "attic", name = "Сундук с игрушками", coins = 400, keys = 1, free = true, odds = { common = 52, rare = 29, epic = 15.5, legendary = 3.5 }, pity = 30, pets = ofMap("attic") },
 	-- Золотой: только эпические и легендарные со всех карт
 	{ id = "gold", name = "Золотой сундук", coins = nil, keys = 5, free = false, odds = { epic = 85, legendary = 15 }, pity = 10, pets = from(function(pet)
 		return pet.rarity == "epic" or pet.rarity == "legendary"

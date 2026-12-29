@@ -14,6 +14,7 @@ Collections.sets = {
 	{ id = "abyss", badge = "🐙", trail = "c_abyss", name = "Глубинный" },
 	{ id = "village", badge = "🐓", trail = "c_village", name = "Деревенский" },
 	{ id = "kitchen", badge = "🍩", trail = "c_kitchen", name = "Кухонный" },
+	{ id = "attic", badge = "🧸", trail = "c_attic", name = "Лоскутный" },
 } :: { Set }
 Collections.MASTER = "👑" -- собраны все карты
 

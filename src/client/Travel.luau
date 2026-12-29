@@ -246,6 +246,39 @@ function vehicles.kitchen(k)
 		arrive = function(a) return move(-40 * (1 - a), 18 * (1 - a), 0) * turn(0, 0, -0.2 * (1 - a)) end }
 end
 
+-- Игрушечный паровоз тянет открытую платформу, а рельсы кладутся сами
+function vehicles.attic(k)
+	local red, teal, brass, wood = rgb(196, 74, 66), rgb(64, 140, 136), rgb(222, 172, 92), rgb(160, 108, 80)
+	k.box(move(-3, 1.1, 0), V(17, 0.7, 6), wood, M.WoodPlanks)
+	for _, s in { -1, 1 } do
+		k.box(move(-3, 1.9, s * 2.95), V(17.2, 0.5, 0.3), red)
+		for _, x in { -9, -5, -1, 3 } do
+			k.tube(move(x, 0.3, s * 2.7) * FACE, 0.5, 1.9, teal)
+			k.tube(move(x, 0.3, s * 2.85) * FACE, 0.5, 0.8, brass, M.Metal)
+		end
+		for _, x in { 8.4, 11.6, 14.4 } do
+			k.tube(move(x, if x < 9 then 0.7 else 0.4, s * 2) * FACE, 0.5, if x < 9 then 2.8 else 2.1, red)
+		end
+		k.box(move(-3, -0.85, s * 2.4), V(70, 0.25, 0.4), rgb(150, 156, 172), M.Metal)
+	end
+	k.box(move(6.3, 1, 0), V(2, 0.3, 0.5), INK, M.Metal)
+	k.box(move(8.6, 3.4, 0), V(3.4, 4.4, 4), teal)
+	k.box(move(8.6, 5.8, 0), V(4.4, 0.5, 5), red)
+	k.box(move(8.6, 4.2, -2), V(1.8, 1.6, 0.2), LAMP, M.Neon)
+	k.tube(move(12.8, 2.5, 0), 5.6, 3, teal)
+	for _, x in { 11.4, 14 } do k.tube(move(x, 2.5, 0), 0.4, 3.2, brass, M.Metal) end
+	k.tube(move(15.8, 2.5, 0), 0.5, 1.6, LAMP, M.Neon)
+	k.tube(move(14, 4.8, 0) * UP, 2.2, 0.9, INK)
+	k.tube(move(14, 6, 0) * UP, 0.6, 1.5, brass, M.Metal)
+	for i = 1, 3 do -- клубы пара
+		k.egg(move(14.4 - i * 1.6, 6 + i * 1.3, 0), V(1, 0.9, 1) * (0.9 + i * 0.5), WHITE, M.SmoothPlastic, function(t) return move(math.sin(t * 3 + i) * 0.3, math.sin(t * 5 + i * 2) * 0.35, 0) end)
+	end
+	k.tube(move(5.9, 3, 0), 0.8, 0.5, brass, M.Metal) -- заводной ключ
+	return { deck = 1.5, far = 22, start = "horn", ride = "wind",
+		leave = function(a) return move(60 * a * a, 0, 0) end,
+		arrive = function(a) return move(-60 * (1 - a), 0, 0) end }
+end
+
 -- Дорога: цвет вначале и в конце, что пролетает мимо
 type Fly = { part: BasePart, at: Vector3, speed: number, rise: number }
 local ROADS: { [string]: { any } } = {
@@ -255,6 +288,7 @@ local ROADS: { [string]: { any } } = {
 	abyss = { rgb(18, 86, 118), rgb(16, 20, 56), "bubbles" },
 	village = { rgb(140, 200, 236), rgb(250, 196, 130), "fields" },
 	kitchen = { rgb(48, 30, 54), rgb(190, 128, 82), "stars" },
+	attic = { rgb(36, 32, 70), rgb(132, 92, 122), "stars" },
 }
 local function buildRoad(kind: string, parent: Instance): { Fly }
 	local list: { Fly } = {}

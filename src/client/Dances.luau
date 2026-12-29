@@ -279,6 +279,7 @@ local byLevel: { [string]: { [string]: Show } } = {
 	moscow = require(script.Parent:WaitForChild("MoscowDances"))(kit),
 	abyss = require(script.Parent:WaitForChild("AbyssDances"))(kit),
 	village = require(script.Parent:WaitForChild("VillageDances"))(kit),
+	attic = require(script.Parent:WaitForChild("AtticDances"))(kit),
 }
 
 function Dances.get(id: string): Show

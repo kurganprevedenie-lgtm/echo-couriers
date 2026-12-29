@@ -25,6 +25,7 @@ local LEVELS = {
 	{ id = "abyss", name = "Abyss 8", ready = true, pet = "leviafan", ground = Color3.fromRGB(50, 120, 140), sky = { sky2(12, 50, 95, 40, 165, 175) } },
 	{ id = "village", name = "Деревня", ready = true, pet = "gorynych", ground = Color3.fromRGB(165, 185, 90), sky = { sky2(255, 190, 110, 255, 235, 180) } },
 	{ id = "kitchen", name = "Ночная кухня", ready = true, pet = "tortozavr", ground = Color3.fromRGB(205, 150, 105), sky = { sky2(45, 35, 85, 215, 125, 95) } },
+	{ id = "attic", name = "Чердак после полуночи", ready = true, pet = "grifon", ground = Color3.fromRGB(142, 101, 92), sky = { sky2(30, 32, 84, 150, 105, 160) } },
 }
 
 local function gradient(frame, top, bottom)
@@ -247,10 +248,16 @@ function Menu.show(bag: Frame, panel): (boolean, string)
 		end)
 		cards[i] = { button = card, stars = stars }
 	end
-	-- Лёжа карточки в три столбца, стоймя в два: в узкие полоски не попасть пальцем.
+	-- Столбцов столько, чтобы карточки вышли крупнее: стоймя обычно два, лёжа четыре. В узкие полоски не попасть пальцем.
 	local function fitCards()
 		local size = gui.AbsoluteSize
-		local columns = if size.X > size.Y then 3 else 2
+		local columns, best = 2, 0
+		for n = 2, 4 do
+			local fits = math.min(size.X / (n * 312 + 36), size.Y / (98 + math.ceil(#LEVELS / n) * 232), 1.6)
+			if fits > best then
+				columns, best = n, fits
+			end
+		end
 		local rows = math.ceil(#LEVELS / columns)
 		local width, height = columns * 312 + 12, 74 + rows * 232
 		page.Size = UDim2.fromOffset(width, height)

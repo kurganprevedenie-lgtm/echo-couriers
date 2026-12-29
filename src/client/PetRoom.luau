@@ -20,7 +20,7 @@ PetRoom.COLORS = {
 	common = rgb(150, 205, 235), rare = rgb(80, 150, 255), epic = rgb(190, 100, 255), legendary = rgb(255, 200, 60), shop = rgb(255, 110, 170),
 }
 -- У каждого легендарного свой цвет лучей, молний и комнаты.
-local LEGEND = { zvezdoryk = rgb(150, 110, 255), zharptica = rgb(255, 130, 30), cvetorog = rgb(255, 130, 200), leviafan = rgb(40, 220, 230), tortozavr = rgb(255, 130, 190), gorynych = rgb(255, 70, 40) }
+local LEGEND = { zvezdoryk = rgb(150, 110, 255), zharptica = rgb(255, 130, 30), cvetorog = rgb(255, 130, 200), leviafan = rgb(40, 220, 230), tortozavr = rgb(255, 130, 190), grifon = rgb(150, 140, 255), gorynych = rgb(255, 70, 40) }
 -- Сколько секунд сундук трясётся перед открытием, и сколько предметов летает вокруг.
 local WAIT = { common = 1.1, rare = 1.7, epic = 2.6, legendary = 5.4, shop = 1.1 }
 local COUNT = { common = 14, rare = 18, epic = 26, legendary = 48, shop = 24 }
@@ -252,6 +252,27 @@ local PROPS: { [string]: (any, number) -> () } = {
 		k.egg(-0.42, 0, 0, 0.36, 0.42, 0.12, WHITE)
 		k.egg(0.42, 0, 0, 0.36, 0.42, 0.12, WHITE)
 	end,
+	button = function(k, i)
+		k.tube(0, 0, 0, 0.16, 0.8, 0.8, pick(i, { rgb(236, 92, 84), rgb(70, 175, 165), rgb(255, 205, 90) }), turn(0, pi / 2, 0))
+		k.both(function(s) k.tube(s * 0.13, 0, 0, 0.2, 0.16, 0.16, rgb(60, 44, 60), turn(0, pi / 2, 0)) end)
+	end,
+	patch = function(k, i)
+		k.box(0, 0, 0, 0.75, 0.75, 0.08, pick(i, { rgb(100, 150, 220), rgb(240, 140, 120), rgb(250, 215, 130), rgb(130, 200, 150) }), turn(0, 0, i * 0.7))
+		k.box(0, 0, 0, 0.5, 0.08, 0.12, WHITE, turn(0, 0, i * 0.7))
+		k.box(0, 0, 0, 0.08, 0.5, 0.12, WHITE, turn(0, 0, i * 0.7))
+	end,
+	note = function(k, i)
+		local c = pick(i, { rgb(255, 214, 110), rgb(255, 150, 190), rgb(150, 220, 255) })
+		k.egg(-0.14, -0.3, 0, 0.42, 0.32, 0.2, c, turn(0, 0, 0.4), NEON)
+		k.box(0.05, 0.08, 0, 0.08, 0.8, 0.1, c, nil, NEON)
+		k.box(0.2, 0.38, 0, 0.36, 0.14, 0.1, c, turn(0, 0, -0.5), NEON)
+	end,
+	moon = function(k, i) -- серпик из бусин
+		for j = -2, 2 do
+			local d = 0.34 - math.abs(j) * 0.07
+			k.egg(math.cos(j * 0.6) * -0.4 + 0.2, math.sin(j * 0.6) * 0.42, 0, d, d + 0.06, 0.18, pick(i, { rgb(255, 240, 180), rgb(200, 215, 255) }), nil, NEON)
+		end
+	end,
 	cloud = function(k)
 		for j = -1, 1 do
 			k.egg(j * 0.35, if j == 0 then 0.12 else 0, 0, 0.62, 0.55, 0.5, WHITE)
@@ -404,6 +425,38 @@ function FINALES.tortozavr(parent)
 			flames[i].Size = V(size, size, size)
 			flames[i].CFrame = BASE * at(x, if ready then 7.8 else -60, z)
 		end
+	end
+end
+-- Грифон Полночь: за спиной вырастают часы, стрелки бегут к двенадцати, цифры зажигаются по одной, и выходит луна.
+function FINALES.grifon(parent)
+	local face, C = V(0, 4.6, 7.5), turn(0, pi / 2, 0)
+	local rim = part(parent, "tube", V(0.5, 1, 1), BASE, rgb(214, 160, 84))
+	local dial = part(parent, "tube", V(0.6, 1, 1), BASE, rgb(38, 42, 96))
+	local marks = {}
+	for i = 1, 12 do
+		marks[i] = part(parent, "box", V(0.4, if i % 3 == 0 then 1.4 else 0.8, 0.3), BASE, rgb(110, 105, 150))
+	end
+	local long = part(parent, "box", V(0.32, 4.4, 0.25), BASE, rgb(255, 236, 190))
+	local short = part(parent, "box", V(0.46, 2.9, 0.25), BASE, rgb(255, 205, 110))
+	local moon = part(parent, "ball", V(2.6, 2.6, 2.6), BASE, rgb(236, 240, 255), true)
+	return function(t)
+		local grow = math.min(t * 1.4, 1)
+		local d = 11.5 * grow + 0.1
+		rim.Size, dial.Size = V(0.5, d + 0.9, d + 0.9), V(0.6, d, d)
+		rim.CFrame, dial.CFrame = BASE * at(face.X, face.Y, face.Z) * C, BASE * at(face.X, face.Y, face.Z - 0.1) * C
+		local left = (1 - math.clamp((t - 0.6) / 2.4, 0, 1)) ^ 2 -- сколько осталось до полуночи
+		for i, p in marks do
+			local a = i * pi / 6
+			p.CFrame = BASE * at(math.sin(a) * 4.8 * grow, face.Y + math.cos(a) * 4.8 * grow, face.Z - 0.5) * turn(0, 0, -a)
+			local lit = t > 0.8 + i * 0.18
+			p.Color = if lit then rgb(255, 224, 130) else rgb(110, 105, 150)
+			p.Material = if lit then Enum.Material.Neon else Enum.Material.SmoothPlastic
+		end
+		local wide = if t > 0.6 then 0 else -80
+		long.CFrame = BASE * at(0, face.Y + wide, face.Z - 0.7) * turn(0, 0, left * pi * 6) * at(0, 2, 0)
+		short.CFrame = BASE * at(0, face.Y + wide, face.Z - 0.9) * turn(0, 0, left * pi / 2) * at(0, 1.3, 0)
+		local rise = math.clamp((t - 2.6) / 1.4, 0, 1)
+		moon.CFrame = BASE * at(7.5, if rise > 0 then -2 + 12 * (1 - (1 - rise) ^ 3) else -80, 8.5)
 	end
 end
 PetRoom.FINALES = FINALES

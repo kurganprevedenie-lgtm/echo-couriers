@@ -559,13 +559,13 @@ end
 local petsPanel = frame(page, 16, 66, 928, 462, INK, 18)
 petsPanel.BackgroundTransparency = 0.08
 panels.pets = petsPanel
-local countLabel = text(petsPanel, 16, 8, 220, 28, "", 18, CREAM, Enum.Font.GothamBlack)
+local countLabel = text(petsPanel, 16, 8, 182, 28, "", 18, CREAM, Enum.Font.GothamBlack)
 countLabel.TextXAlignment = Enum.TextXAlignment.Left
 local list = new("ScrollingFrame", petsPanel, { Position = UDim2.fromOffset(12, 40), Size = UDim2.fromOffset(596, 412), BackgroundTransparency = 1, BorderSizePixel = 0, ScrollBarThickness = 8, CanvasSize = UDim2.new() })
 -- Наборы карт: сколько собрано. Нажал: узнал награду.
 local setChips: { [string]: { button: TextButton, stroke: UIStroke } } = {}
 for i, set in Collections.sets do
-	local b = new("TextButton", petsPanel, { Position = UDim2.fromOffset(236 + (i - 1) * 63, 3), Size = UDim2.fromOffset(59, 35), BackgroundColor3 = NIGHT, TextColor3 = CREAM, TextSize = 13, Font = Enum.Font.GothamBlack, Text = "", BorderSizePixel = 0 })
+	local b = new("TextButton", petsPanel, { Position = UDim2.fromOffset(200 + (i - 1) * 59, 3), Size = UDim2.fromOffset(55, 35), BackgroundColor3 = NIGHT, TextColor3 = CREAM, TextSize = 13, Font = Enum.Font.GothamBlack, Text = "", BorderSizePixel = 0 })
 	round(b, 10)
 	setChips[set.id] = { button = b, stroke = edge(b, SLATE, 2) }
 	b.Activated:Connect(function()
