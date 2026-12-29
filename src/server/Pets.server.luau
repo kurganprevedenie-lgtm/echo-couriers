@@ -11,6 +11,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Collections = require(Shared:WaitForChild("Collections"))
 local Level = require(Shared:WaitForChild("Level"))
 local PetRules = require(Shared:WaitForChild("PetRules"))
+local Friends = require(Shared:WaitForChild("Friends"))
 local Pets = require(Shared:WaitForChild("Pets"))
 local Season = require(Shared:WaitForChild("Season"))
 local Shop = require(Shared:WaitForChild("Shop"))
@@ -111,7 +112,7 @@ local function view(session: Session)
 	return {
 		coins = p.coins, free = p.free, keys = p.keys, pets = p.pets, worn = p.worn, trails = p.trails, trail = p.trail,
 		pity = p.pity, bought = p.bought, streak = p.streak, today = p.today, paid = session.paid, passes = session.passes,
-		trips = p.trips, maps = p.maps, quests = p.quests, skins = p.skins, skin = p.skin, season = p.season, signs = p.signs, opened = p.opened, slots = slots(session), saves = session.saves or STUDIO, stored = session.saves, nextFree = math.max(session.freeAt - os.clock(), 0),
+		trips = p.trips, maps = p.maps, friends = p.friends, quests = p.quests, skins = p.skins, skin = p.skin, season = p.season, signs = p.signs, opened = p.opened, slots = slots(session), saves = session.saves or STUDIO, stored = session.saves, nextFree = math.max(session.freeAt - os.clock(), 0),
 	}
 end
 
@@ -306,6 +307,7 @@ function actions.trip(player, session, map, route, report)
 	session.routes[route] = true
 	session.profile.trips += 1
 	session.trips += 1
+	Friends.meet(session.profile.friends, map, route)
 	local happened: { any } = { { "trip", 1, map } }
 	if Stars.honest(map, route, report, wall) then
 		if report.crashes == 0 then

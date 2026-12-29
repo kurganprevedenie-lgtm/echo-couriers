@@ -4,6 +4,7 @@ local TweenService = game:GetService("TweenService")
 local Sounds = require(script.Parent:WaitForChild("Sounds"))
 local UiPets = require(script.Parent:WaitForChild("UiPets"))
 local PetData = require(script.Parent:WaitForChild("PetData"))
+local UiFriends = require(script.Parent:WaitForChild("UiFriends"))
 local MenuScene = require(script.Parent:WaitForChild("MenuScene"))
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local DoorModel = require(Shared:WaitForChild("DoorModel"))
@@ -172,6 +173,19 @@ function Menu.show(bag: Frame, panel): (boolean, string)
 	back.Font, back.TextSize, back.Text = Enum.Font.GothamBlack, 22, "Назад"
 	pocket.UICorner:Clone().Parent = back
 	back.Parent = page
+	-- Кого игрок уже встретил
+	local friends = back:Clone()
+	friends.Name, friends.Text = "Friends", "Знакомые"
+	friends.BackgroundColor3, friends.TextColor3 = Color3.fromRGB(255, 206, 78), ink
+	friends.Parent = page
+	friends.Activated:Connect(function()
+		page.Visible = false
+		UiFriends.show(gui, function()
+			page.Visible = true
+			Sounds.menu(false)
+		end)
+		Sounds.menu(true)
+	end)
 
 	local cards = {}
 	local pictures = false
@@ -240,6 +254,7 @@ function Menu.show(bag: Frame, panel): (boolean, string)
 		local rows = math.ceil(#LEVELS / columns)
 		local width, height = columns * 312 + 12, 74 + rows * 232
 		page.Size = UDim2.fromOffset(width, height)
+		friends.Position = UDim2.fromOffset(width - 162, 0)
 		pageScale.Scale = math.min(size.X / (width + 24), size.Y / (height + 24), 1.6)
 		for i, card in cards do
 			card.button.Position = UDim2.fromOffset(12 + (i - 1) % columns * 312, 74 + (i - 1) // columns * 232)
