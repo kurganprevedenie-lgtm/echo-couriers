@@ -73,6 +73,36 @@ for _ = 1, 60 do
 end
 assert(bounced, "нет отскока")
 
+-- Удар в лоб: робот дымится, едет медленнее, потом приходит в себя.
+body = { x = 0, z = -86, yaw = 0, speed = Config.Speed }
+local crashed = false
+for _ = 1, 60 do
+	crashed = Driving.step(body, 0, false, dt) or crashed
+end
+assert(crashed and body.smoke > 0, "после удара в стену робот должен дымиться")
+body = { x = 0, z = 90, yaw = math.pi / 2, speed = 0, smoke = Config.SmokeTime }
+for _ = 1, 75 do
+	Driving.step(body, 0, false, dt)
+end
+near(body.speed, Config.Speed * Config.SmokeSpeed)
+body.x = 0
+for _ = 1, 170 do
+	body.x = 0
+	Driving.step(body, 0, false, dt)
+end
+near(body.speed, Config.Speed)
+
+-- Ящики стоят не в стенах и не на старте или финише, ломаются один раз.
+for i, crate in Level.crates do
+	assert(not Level.blocked(crate.x, crate.z, Config.CrateSize / 2), "ящик в стене")
+	assert(Level.touchedCrate(crate.x, crate.z, 1, Config.CrateSize, {}) == i)
+	assert(Level.touchedCrate(crate.x, crate.z, 1, Config.CrateSize, { [i] = true }) == nil)
+end
+for _, r in Level.routes do
+	assert(not Level.touchedCrate(r.sx, r.sz, 4, Config.CrateSize, {}), r.name .. ": ящик на старте")
+	assert(not Level.touchedCrate(r.gx, r.gz, 4, Config.CrateSize, {}), r.name .. ": ящик на финише")
+end
+
 body = { x = 97.5, z = 75, yaw = -0.3, speed = Config.Speed }
 for _ = 1, 60 do
 	Driving.step(body, 0, false, dt)
@@ -179,6 +209,7 @@ for index, r in Level.routes do
 	local path = findPath(r)
 	local car = { x = r.sx, z = r.sz, yaw = r.yaw, speed = 0 }
 	local rec, clock, hits, seenIndex = {}, 0, 0, 1
+	local broken, crashes = {}, 0
 	repeat
 		-- Если путь временно не виден, едем к прежней точке, а не назад к старту.
 		for i = #path, 1, -1 do
@@ -193,13 +224,29 @@ for index, r in Level.routes do
 		end
 		local want = math.atan2(car.x - target.x, car.z - target.z)
 		local diff = (want - car.yaw + math.pi) % (2 * math.pi) - math.pi
-		Driving.step(car, diff / (Config.TurnSpeed * dt), math.abs(diff) > 1 and car.speed > 8, dt)
+		if Driving.step(car, diff / (Config.TurnSpeed * dt), math.abs(diff) > 1 and car.speed > 8, dt) then
+			crashes += 1
+		end
+		local crate = Level.touchedCrate(car.x, car.z, Config.Radius, Config.CrateSize, broken)
+		if crate then
+			broken[crate] = true
+			car.speed *= Config.CrateSlow
+		end
 		clock += dt
 		Recording.add(rec, clock, car.x, car.z, car.yaw)
 		for _, echo in echoes do
-			if Recording.active(echo.rec, clock) then
-				local ex, ez, eyaw = Recording.sample(echo.rec, clock)
-				if Driving.hitEcho(car, ex, ez, eyaw) and clock >= echo.hitUntil then
+			local ex, ez, eyaw = Recording.sample(echo.rec, clock)
+			local parked = not Recording.active(echo.rec, clock)
+			if parked then
+				eyaw += (clock - echo.rec[#echo.rec].t) * Config.CheerSpin
+			else
+				local hit = Level.touchedCrate(ex, ez, Config.Radius, Config.CrateSize, broken)
+				if hit then
+					broken[hit] = true
+				end
+			end
+			do
+				if Driving.hitEcho(car, ex, ez, eyaw) and not parked and clock >= echo.hitUntil then
 					hits += 1
 					battery -= Config.HitCost
 					echo.hitUntil = clock + Config.HitCooldown
@@ -215,6 +262,6 @@ for index, r in Level.routes do
 	for _, echo in echoes do
 		echo.hitUntil = 0
 	end
-	print(string.format("  %d. %s: %.1f с, ударов об эхо: %d, заряд %.0f", index, r.name, clock, hits, battery))
+	print(string.format("  %d. %s: %.1f с, ударов об эхо: %d, о стены: %d, заряд %.0f", index, r.name, clock, hits, crashes, battery))
 end
 print("OK: запись, маршруты, езда и вся смена")

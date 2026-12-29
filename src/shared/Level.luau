@@ -21,6 +21,17 @@ local walls: { Wall } = {
 	{ x = 46, z = 0, w = 10, d = 10 },
 }
 
+-- Ящики, которые ломаются от удара. Перед каждой поездкой снова целые.
+local crates: { { x: number, z: number } } = {}
+for _, sx in { -1, 1 } do
+	for _, sz in { -1, 1 } do
+		table.insert(crates, { x = 14 * sx, z = 46 * sz })
+		table.insert(crates, { x = 46 * sx, z = 16 * sz })
+		table.insert(crates, { x = 82 * sx, z = 42 * sz })
+		table.insert(crates, { x = 42 * sx, z = 78 * sz })
+	end
+end
+
 -- yaw = 0 смотрит в сторону -Z
 local routes: { Route } = {
 	{ name = "Бип-3", line = "Лампочки для оранжереи. Не трясти!", sx = 0, sz = 88, yaw = 0, gx = 0, gz = -86 },
@@ -34,7 +45,7 @@ local routes: { Route } = {
 	{ name = "Стажёр Ноль", line = "Первый рабочий день. Груз: собственная инструкция.", sx = 88, sz = 86, yaw = math.pi / 2, gx = -86, gz = -86 },
 }
 
-local Level = { size = 204, walls = walls, routes = routes }
+local Level = { size = 204, walls = walls, crates = crates, routes = routes }
 
 function Level.blocked(x: number, z: number, radius: number): boolean
 	for _, wall in walls do
@@ -45,6 +56,18 @@ function Level.blocked(x: number, z: number, radius: number): boolean
 		end
 	end
 	return false
+end
+
+-- Номер целого ящика, которого касается робот, или nil.
+function Level.touchedCrate(x: number, z: number, radius: number, size: number, broken: { [number]: boolean }): number?
+	for i, crate in crates do
+		local dx = math.max(math.abs(x - crate.x) - size / 2, 0)
+		local dz = math.max(math.abs(z - crate.z) - size / 2, 0)
+		if not broken[i] and dx * dx + dz * dz < radius * radius then
+			return i
+		end
+	end
+	return nil
 end
 
 return Level

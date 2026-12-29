@@ -31,7 +31,7 @@ function Recording.sample(frames: { Frame }, t: number): (number, number, number
 	return a.x + (b.x - a.x) * k, a.z + (b.z - a.z) * k, a.yaw + turn * k
 end
 
--- Едет ли ещё эхо. Доехавшее исчезает, и врезаться в него нельзя.
+-- Едет ли ещё эхо. Доехавшее стоит у финиша и радуется.
 function Recording.active(frames: { Frame }, t: number): boolean
 	return t < frames[#frames].t
 end

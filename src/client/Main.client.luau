@@ -6,11 +6,13 @@ local UserInputService = game:GetService("UserInputService")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared:WaitForChild("Config"))
 local Driving = require(Shared:WaitForChild("Driving"))
+local Effects = require(script.Parent:WaitForChild("Effects"))
 local GoalArrow = require(Shared:WaitForChild("GoalArrow"))
 local Level = require(Shared:WaitForChild("Level"))
 local Recording = require(Shared:WaitForChild("Recording"))
 local RobotModel = require(Shared:WaitForChild("RobotModel"))
 local Theme = require(Shared:WaitForChild("Theme"))
+local Sounds = require(script.Parent:WaitForChild("Sounds"))
 local Ui = require(script.Parent:WaitForChild("Ui"))
 
 type Look = { Color: Color3, Material: Enum.Material }
@@ -32,9 +34,14 @@ local function part(name: string, size: Vector3, position: Vector3, look: Look):
 	return p
 end
 
-part("Floor", Vector3.new(Level.size, 1, Level.size), Vector3.new(0, -0.5, 0), Theme.Floor)
+local floor = part("Floor", Vector3.new(Level.size, 1, Level.size), Vector3.new(0, -0.5, 0), Theme.Floor)
+floor.CanCollide = true -- по полу прыгают обломки
 for _, wall in Level.walls do
 	part("Wall", Vector3.new(wall.w, 6, wall.d), Vector3.new(wall.x, 3, wall.z), Theme.Wall)
+end
+local crateParts: { Part } = {}
+for i, crate in Level.crates do
+	crateParts[i] = part("Crate", Vector3.new(Config.CrateSize, 4, Config.CrateSize), Vector3.new(crate.x, 2, crate.z), Theme.Crate)
 end
 local goal = part("Goal", Vector3.new(8, 0.4, 8), Vector3.zero, Theme.Goal)
 
@@ -44,30 +51,39 @@ local function makeRobot(look: Look, transparency: number): Part
 	return robot
 end
 
-local function place(robot: Part, x: number, z: number, yaw: number)
-	robot.CFrame = CFrame.new(x, 1.5, z) * CFrame.Angles(0, yaw, 0)
+local function place(robot: Part, x: number, z: number, yaw: number, hop: number?)
+	robot.CFrame = CFrame.new(x, 1.5 + (hop or 0), z) * CFrame.Angles(0, yaw, 0)
 end
 
-type Echo = { frames: { Recording.Frame }, robot: Part, hitUntil: number }
+type Echo = { frames: { Recording.Frame }, robot: Part, joy: ParticleEmitter, hitUntil: number }
 local echoes: { Echo } = {}
 local player = makeRobot(Theme.Robot, 0)
+local smoke, joy = Effects.smoke(player), Effects.joy(player)
 local arrow = GoalArrow.new(Theme.Goal)
 local routeIndex, battery = 1, Config.Battery
-local state = "ready" -- ready | drive | over
+local state = "ready" -- ready | drive | cheer | over
+local cheerTime = 0 -- сколько игрок уже радуется
+local broken: { [number]: boolean } = {} -- сломанные ящики
 local body: Driving.Body = { x = 0, z = 0, yaw = 0, speed = 0 }
 local clock, nextSample, hitUntil = 0, 0, 0
 local frames: { Recording.Frame } = {}
 
 local function startRoute()
 	local route = Level.routes[routeIndex]
-	body = { x = route.sx, z = route.sz, yaw = route.yaw, speed = 0 }
+	body = { x = route.sx, z = route.sz, yaw = route.yaw, speed = 0, smoke = 0 }
 	clock, nextSample, hitUntil = 0, 0, 0
 	frames = {}
+	cheerTime = 0
+	broken = {}
+	for _, crate in crateParts do
+		crate.Parent = world
+	end
 	goal.Position = Vector3.new(route.gx, 0.2, route.gz)
 	place(player, body.x, body.z, body.yaw)
 	for _, echo in echoes do
 		echo.hitUntil = 0
 		echo.robot.Parent = world
+		echo.joy.Enabled = false
 		place(echo.robot, Recording.sample(echo.frames, 0))
 	end
 	state = "ready"
@@ -110,7 +126,9 @@ UserInputService.InputBegan:Connect(function(input, processed)
 	elseif input.UserInputType ~= Enum.UserInputType.Keyboard then
 		return
 	end
-	if input.KeyCode == Enum.KeyCode.R then
+	if state == "cheer" then
+		return
+	elseif input.KeyCode == Enum.KeyCode.R then
 		if state == "over" then
 			restartShift()
 		else
@@ -130,6 +148,38 @@ UserInputService.InputEnded:Connect(function(input)
 	touches[input] = nil
 end)
 
+local function hop(t: number): number
+	return math.abs(math.sin(t * 6)) * 1.5
+end
+
+-- Ломает ящик, если робот его задел. Возвращает true, если сломал.
+local function breakCrate(x: number, z: number): boolean
+	local i = Level.touchedCrate(x, z, Config.Radius, Config.CrateSize, broken)
+	if not i then
+		return false
+	end
+	broken[i] = true
+	crateParts[i].Parent = nil
+	Effects.burst(world, crateParts[i].Position, Theme.Crate, 14)
+	return true
+end
+
+-- Эхо едет по записи, а доехав, крутится на месте и радуется.
+local function moveEcho(echo: Echo): (number, number, number, boolean)
+	local x, z, yaw = Recording.sample(echo.frames, clock)
+	local parked = not Recording.active(echo.frames, clock)
+	echo.joy.Enabled = parked
+	if parked then
+		local t = clock - echo.frames[#echo.frames].t
+		yaw += t * Config.CheerSpin
+		place(echo.robot, x, z, yaw, hop(t))
+	else
+		place(echo.robot, x, z, yaw)
+		breakCrate(x, z)
+	end
+	return x, z, yaw, parked
+end
+
 local function drive(dt: number)
 	clock += dt
 	battery -= dt
@@ -144,20 +194,24 @@ local function drive(dt: number)
 	local brake = (left and right)
 		or UserInputService:IsKeyDown(Enum.KeyCode.S)
 		or UserInputService:IsKeyDown(Enum.KeyCode.Down)
-	Driving.step(body, turn, brake, dt, not usesTouch and not gas())
+	if Driving.step(body, turn, brake, dt, not usesTouch and not gas()) then
+		-- Куски стены летят от носа робота.
+		Effects.burst(world, Vector3.new(body.x - math.sin(body.yaw) * 3, 2, body.z - math.cos(body.yaw) * 3), Theme.Wall, 10)
+		Sounds.crash(true)
+	end
+	if breakCrate(body.x, body.z) then
+		body.speed *= Config.CrateSlow
+		Sounds.crash(false)
+	end
 
 	for _, echo in echoes do
-		-- Видимое эхо всегда твёрдое, доехавшее исчезает.
-		local active = Recording.active(echo.frames, clock)
-		echo.robot.Parent = if active then world else nil
-		if active then
-			local ex, ez, eyaw = Recording.sample(echo.frames, clock)
-			place(echo.robot, ex, ez, eyaw)
-			if Driving.hitEcho(body, ex, ez, eyaw) and clock >= echo.hitUntil then
-				battery -= Config.HitCost
-				echo.hitUntil = clock + Config.HitCooldown
-				hitUntil = echo.hitUntil
-			end
+		-- Эхо всегда твёрдое. Доехавшее тоже, но заряд не отнимает.
+		local ex, ez, eyaw, parked = moveEcho(echo)
+		if Driving.hitEcho(body, ex, ez, eyaw) and not parked and clock >= echo.hitUntil then
+			battery -= Config.HitCost
+			Ui.addSeconds(-Config.HitCost)
+			echo.hitUntil = clock + Config.HitCooldown
+			hitUntil = echo.hitUntil
 		end
 	end
 	local x, z = body.x, body.z
@@ -174,25 +228,40 @@ local function drive(dt: number)
 		state = "over"
 	elseif math.sqrt((route.gx - x) ^ 2 + (route.gz - z) ^ 2) < Config.GoalRadius then
 		Recording.add(frames, clock + 0.001, x, z, body.yaw)
-		table.insert(echoes, { frames = frames, robot = makeRobot(Theme.Echo, Theme.EchoTransparency), hitUntil = 0 })
 		battery += Config.DeliveryBonus
+		Ui.addSeconds(Config.DeliveryBonus)
 		if routeIndex == #Level.routes then
 			state = "over"
 		else
-			routeIndex += 1
-			startRoute()
+			state = "cheer"
 		end
 	end
 end
 
+-- Игрок доехал: крутится и радуется, остальные эхо доезжают. Потом следующая поездка.
+local function cheer(dt: number)
+	clock += dt
+	cheerTime += dt
+	place(player, body.x, body.z, body.yaw + cheerTime * Config.CheerSpin, hop(cheerTime))
+	for _, echo in echoes do
+		moveEcho(echo)
+	end
+	if state == "cheer" and cheerTime >= Config.CheerTime then
+		local robot = makeRobot(Theme.Echo, Theme.EchoTransparency)
+		table.insert(echoes, { frames = frames, robot = robot, joy = Effects.joy(robot), hitUntil = 0 })
+		routeIndex += 1
+		startRoute()
+	end
+end
+
 -- До старта видна вся карта, во время езды камера приближается и следует за роботом.
-local OVERVIEW_EYE, OVERVIEW_FOCUS = Vector3.new(0, 1, 0.56) * Level.size, Vector3.new(0, 0, Level.size * 0.04)
+local OVERVIEW_EYE, OVERVIEW_FOCUS = Vector3.new(0, 1.12, 0.55) * Level.size, Vector3.new(0, 0, Level.size * -0.04)
 local FOLLOW_OFFSET = Vector3.new(0, 52, 30)
 local eye, focus = OVERVIEW_EYE, OVERVIEW_FOCUS
 
 local function updateCamera(dt: number)
 	local wantedEye, wantedFocus = OVERVIEW_EYE, OVERVIEW_FOCUS
-	if state == "drive" then
+	if state == "drive" or state == "cheer" then
 		wantedFocus = Vector3.new(body.x, 0, body.z)
 		wantedEye = wantedFocus + FOLLOW_OFFSET
 	end
@@ -211,7 +280,7 @@ local function updateArrow()
 	local to = Vector3.new(route.gx, 7.5, route.gz)
 	local distance = (to - from).Magnitude
 	-- Возле самой цели стрелка не нужна.
-	local visible = state ~= "over" and distance > 10
+	local visible = (state == "ready" or state == "drive") and distance > 10
 	arrow.Parent = if visible then world else nil
 	if visible then
 		local direction = (to - from) / distance
@@ -229,6 +298,12 @@ RunService.RenderStepped:Connect(function(dt)
 			left -= step
 		end
 	end
+	local won = state == "cheer" or (state == "over" and battery > 0)
+	if won then
+		cheer(dt)
+	end
+	joy.Enabled = won and state ~= "ready"
+	smoke.Enabled = (body.smoke or 0) > 0 and not won
 	updateCamera(dt)
 	updateArrow()
 	player.Color = if clock < hitUntil then Theme.HitColor else Theme.Robot.Color

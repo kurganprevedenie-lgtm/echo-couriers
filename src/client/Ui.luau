@@ -1,13 +1,15 @@
 -- Надписи на экране. Файл интерфейса (WhoisGregory).
 -- Main вызывает Ui.update каждый кадр и ничего не знает о том, как всё нарисовано.
 local Players = game:GetService("Players")
+local Debris = game:GetService("Debris")
+local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local Config = require(Shared:WaitForChild("Config"))
 local Sounds = require(script.Parent:WaitForChild("Sounds"))
 
 export type View = {
-	state: string, -- ready | drive | over
+	state: string, -- ready | drive | cheer | over
 	battery: number,
 	routeIndex: number,
 	routeCount: number,
@@ -20,9 +22,21 @@ gui.Name = "EchoCouriersUi"
 gui.ResetOnSpawn = false
 gui.Parent = Players.LocalPlayer:WaitForChild("PlayerGui")
 
+-- Таймер смены: главное число на экране.
+local timer = Instance.new("TextLabel")
+timer.Name = "Timer"
+timer.AnchorPoint = Vector2.new(0.5, 0)
+timer.Position = UDim2.new(0.5, 0, 0, 0)
+timer.Size = UDim2.fromOffset(200, 44)
+timer.BackgroundTransparency = 1
+timer.TextStrokeTransparency = 0.4
+timer.TextSize = 42
+timer.Font = Enum.Font.GothamBlack
+timer.Parent = gui
+
 local label = Instance.new("TextLabel")
 label.AnchorPoint = Vector2.new(0.5, 0)
-label.Position = UDim2.new(0.5, 0, 0, 4)
+label.Position = UDim2.new(0.5, 0, 0, 46)
 label.Size = UDim2.new(0.9, 0, 0, 50)
 label.TextYAlignment = Enum.TextYAlignment.Top
 label.BackgroundTransparency = 1
@@ -124,6 +138,8 @@ seconds.Position = UDim2.fromOffset(179, 0)
 seconds.Size = UDim2.new(0, 56, 1, 0)
 seconds.Font = Enum.Font.GothamBold
 seconds.TextSize = 19
+seconds.TextColor3 = full
+seconds.Text = `+{Config.DeliveryBonus} с` -- столько даст доставка
 seconds.Parent = pocket
 
 local shown = Config.Battery
@@ -143,8 +159,9 @@ local function updateBattery(charge: number)
 	local color = if ratio <= 0.2 then critical elseif ratio <= 0.5 then low else full
 	fill.Size = UDim2.fromScale(math.clamp(shown / Config.Battery, 0, 1), 1)
 	fill.BackgroundColor3 = color
-	seconds.TextColor3 = color
-	seconds.Text = `{math.ceil(charge)} с`
+	local left = math.ceil(charge)
+	timer.TextColor3 = color
+	timer.Text = string.format("%d:%02d", left // 60, left % 60)
 end
 
 -- Пока меню открыто, Main ждёт загрузки Ui и ещё не принимает команды езды.
@@ -155,6 +172,28 @@ lastUpdate = os.clock()
 
 local Ui = {}
 
+-- Добавленные или потерянные секунды всплывают над сумкой.
+function Ui.addSeconds(amount: number)
+	local pop = Instance.new("TextLabel")
+	pop.Name = "Seconds"
+	pop.AnchorPoint = Vector2.new(0.5, 1)
+	pop.Position = UDim2.new(0.5, 0, 1, -100)
+	pop.Size = UDim2.fromOffset(200, 44)
+	pop.BackgroundTransparency = 1
+	pop.TextStrokeTransparency = 0.3
+	pop.TextSize = 38
+	pop.Font = Enum.Font.GothamBlack
+	pop.TextColor3 = if amount > 0 then full else critical
+	pop.Text = if amount > 0 then `+{amount} с` else `−{-amount} с`
+	pop.Parent = gui
+	TweenService:Create(pop, TweenInfo.new(1.2, Enum.EasingStyle.Quad, Enum.EasingDirection.In), {
+		Position = UDim2.new(0.5, 0, 1, -160),
+		TextTransparency = 1,
+		TextStrokeTransparency = 1,
+	}):Play()
+	Debris:AddItem(pop, 1.3)
+end
+
 function Ui.update(view: View)
 	Sounds.update(view)
 	updateBattery(view.battery)
@@ -163,6 +202,8 @@ function Ui.update(view: View)
 	if view.state == "over" then
 		label.Text = (if view.battery > 0 then "Смена закончена" else "Батарея села")
 			.. (if touch then "\nКоснись: ещё раз" else "\nR: ещё раз")
+	elseif view.state == "cheer" then
+		label.Text = "Доставлено!"
 	else
 		label.Text = `{view.name} · {view.routeIndex}/{view.routeCount}`
 		if view.state == "ready" then

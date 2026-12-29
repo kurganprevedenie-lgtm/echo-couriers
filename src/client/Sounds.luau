@@ -31,6 +31,10 @@ function Sounds.start()
 	task.delay(0.1, pulse, signal, 1.45, 0.3, 0.2)
 end
 
+function Sounds.crash(strong: boolean)
+	pulse(impact, if strong then 0.6 else 1.1, if strong then 0.6 else 0.4, 0.3)
+end
+
 local function delivery(final: boolean)
 	pulse(signal, 1.25, 0.35, 0.14)
 	task.delay(0.12, pulse, signal, 1.75, 0.35, 0.21)
@@ -55,7 +59,7 @@ function Sounds.update(view)
 			pulse(signal, 0.82, 0.36, 0.24)
 			task.delay(0.2, pulse, signal, 0.49, 0.38, 0.46)
 		end
-	elseif view.routeIndex > last.routeIndex then
+	elseif view.state == "cheer" and last.state ~= "cheer" then
 		delivery(false)
 	elseif last.state == "over" and view.state == "ready" then
 		Sounds.start()
