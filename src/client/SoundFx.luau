@@ -39,6 +39,15 @@ local IDS = {
 	subwayDoor = "rbxassetid://9117093066",
 	subway = "rbxassetid://9119665183",
 	sputnik = "rbxassetid://9113798808",
+	-- персонажи «Abyss 8»
+	cane = "rbxassetid://9125573847",
+	claws = "rbxassetid://9126278012",
+	spark = "rbxassetid://9117879477",
+	envelope = "rbxassetid://9114347537",
+	suction = "rbxassetid://9113537815",
+	pearl = "rbxassetid://9114618921",
+	bubbles = "rbxassetid://9125409816",
+	shipHorn = "rbxassetid://9119077202",
 	motor = "rbxassetid://9114260905",
 	whoosh = "rbxassetid://9126229255",
 	boom = "rbxasset://sounds/impact_explosion_03.mp3", -- лежит в самом Roblox

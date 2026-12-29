@@ -23,3 +23,7 @@
 ## Москва
 
 Персонажи второй карты (`src/shared/Moscow.luau`): `lusya` Баба Люся, `metelkin` Дворник Метёлкин, `anya` Студентка Аня, `eduard` Эдуард из Сити, `plie` Балерина Плие, `gena` Таксист Гена, `tonya` Тоня из метро, `sputnik` Космонавт Спутник.
+
+## Abyss 8
+
+Персонажи четвёртой карты (`src/shared/Abyss.luau`): `baty` Бати, `klesh` Клёш-8, `lumen` Люмен, `manta` Манта, `okto` Окто, `naut` Наут, `aqua` Аква, `mayak` Маяк. Их детали лежат в `src/shared/AbyssCharacters.luau`, его собирает `maps/abyss8/convert.py`.

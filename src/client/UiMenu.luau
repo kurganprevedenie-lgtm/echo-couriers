@@ -10,6 +10,7 @@ local LEVELS = {
 	{ id = "dock", name = "Док 7", ready = true },
 	{ id = "moscow", name = "Москва", ready = true },
 	{ id = "garden", name = "Садовый квартал", ready = true },
+	{ id = "abyss", name = "Abyss 8", ready = true },
 }
 
 local function gradient(frame, top, bottom)
@@ -123,7 +124,7 @@ function Menu.show(bag: Frame, panel): (boolean, string)
 
 	local cards = {}
 	for i, level in LEVELS do
-		local card = button("Level" .. i, if level.ready then level.name else level.name .. " · скоро", 44 + (i - 1) * 26, if level.ready then mint else slate, if level.ready then ink else cream)
+		local card = button("Level" .. i, if level.ready then level.name else level.name .. " · скоро", 30 + (i - 1) * 23, if level.ready then mint else slate, if level.ready then ink else cream)
 		card.Active = level.ready
 		card.AutoButtonColor = level.ready
 		card.TextTransparency = if level.ready then 0 else 0.45
@@ -150,8 +151,8 @@ function Menu.show(bag: Frame, panel): (boolean, string)
 			card.Parent.Visible = name == "levels"
 		end
 		title.Text = if name == "rules" then "Как играть" elseif name == "levels" then "УРОВНИ" else "ЭХО-КУРЬЕРЫ"
-		title.TextSize = if name == "rules" then 17 else 26
-		title.Size = UDim2.new(1, 0, 0, if name == "rules" then 34 else 46)
+		title.TextSize = if main then 26 else 17
+		title.Size = UDim2.new(1, 0, 0, if main then 46 elseif name == "rules" then 34 else 30)
 		help.Text = if main then "Как играть" else "Назад"
 	end
 	levels.Activated:Connect(function()

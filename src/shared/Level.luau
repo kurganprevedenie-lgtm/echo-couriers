@@ -1,5 +1,6 @@
 -- Карты: стены и маршруты. x и z в studs, центр карты 0, 0.
--- «Док 7» здесь, стены «Садового квартала» в Garden.luau, «Москва» целиком в Moscow.luau.
+-- «Док 7» здесь, стены «Садового квартала» в Garden.luau, «Москва» целиком в Moscow.luau, «Abyss 8» в Abyss.luau.
+local Abyss = require("./Abyss")
 local Garden = require("./Garden")
 local Moscow = require("./Moscow")
 
@@ -53,9 +54,10 @@ local maps = {
 	dock = { name = "Док 7", badge = "ДОК 7", walls = walls, routes = routes },
 	moscow = { name = "Москва", badge = "МОСКВА", walls = Moscow.walls, routes = Moscow.routes },
 	garden = { name = "Садовый квартал", badge = "САД", walls = Garden.walls, routes = reroute(Garden.spots) },
+	abyss = { name = "Abyss 8", badge = "ABYSS 8", walls = Abyss.walls, routes = Abyss.routes },
 }
 
-local Level = { id = "dock", badge = maps.dock.badge, ids = { "dock", "moscow", "garden" }, size = 204, walls = walls, routes = routes }
+local Level = { id = "dock", badge = maps.dock.badge, ids = { "dock", "moscow", "garden", "abyss" }, size = 204, walls = walls, routes = routes }
 
 -- Все персонажи со всех карт: по этому списку Cutscene проверяет имена моделей.
 Level.couriers = {} :: { [string]: boolean }

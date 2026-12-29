@@ -1,6 +1,6 @@
 -- Короткая сцена после доставки: персонаж выходит, танцует под салют и говорит одну фразу.
 -- Танцы: Dances.luau, салют: Fireworks.luau, звуки: SoundFx.luau.
--- У «Садового квартала» и «Москвы» свои места и эффекты (GardenStage, MoscowStage) и танцы (GardenDances, MoscowDances).
+-- У остальных карт свои места и эффекты (GardenStage, MoscowStage, AbyssStage) и танцы (GardenDances, MoscowDances, AbyssDances).
 -- Модели лежат в src/shared/Characters. Нет модели или она сломана: выходит временный робот.
 local Players = game:GetService("Players")
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
@@ -13,11 +13,12 @@ local Dances = require(script.Parent:WaitForChild("Dances"))
 local Fireworks = require(script.Parent:WaitForChild("Fireworks"))
 local GardenStage = require(script.Parent:WaitForChild("GardenStage"))
 local MoscowStage = require(script.Parent:WaitForChild("MoscowStage"))
+local AbyssStage = require(script.Parent:WaitForChild("AbyssStage"))
 local SoundFx = require(script.Parent:WaitForChild("SoundFx"))
 
 local Cutscene = {}
 
-local PLACES = { garden = GardenStage, moscow = MoscowStage } -- остальные карты: сцена «Дока 7» и салют
+local PLACES = { garden = GardenStage, moscow = MoscowStage, abyss = AbyssStage } -- остальные карты: сцена «Дока 7» и салют
 
 local STAGE = Vector3.new(0, 0, 600) -- далеко от карты
 local HEIGHT, WIDTH = 6, 7 -- под этот размер подгоняем любую модель

@@ -1,7 +1,7 @@
 -- Своё выступление у каждого персонажа в сцене: выход, танец, звуки по смыслу и цвета салюта.
 -- Двигаем детали по именам из Characters/README.md: Head, Arm_L, Arm_R и груз в руках.
 -- Персонажа с другими именами деталей танцует целиком, поэтому новая модель не сломается.
--- На «Садовом квартале» выступления другие: GardenDances.luau, у персонажей «Москвы»: MoscowDances.luau.
+-- На «Садовом квартале» выступления другие: GardenDances.luau, у персонажей «Москвы» и «Abyss 8»: MoscowDances.luau, AbyssDances.luau.
 local Level = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("Level"))
 
 local Dances = {}
@@ -257,6 +257,8 @@ local GROUPS = {
 	-- «Москва»
 	Bag = "armR", Broom = "armR", Coffee = "armR", Baton = "armR", Case = "armL", Lamp_Case = "armL", Books = "prop",
 	Pigeon = "extra", Wheel = "extra", Satellite = "extra",
+	-- «Abyss 8»
+	Pearl = "extra",
 }
 
 local kit = {
@@ -271,6 +273,7 @@ local kit = {
 local byLevel: { [string]: { [string]: Show } } = {
 	garden = require(script.Parent:WaitForChild("GardenDances"))(kit),
 	moscow = require(script.Parent:WaitForChild("MoscowDances"))(kit),
+	abyss = require(script.Parent:WaitForChild("AbyssDances"))(kit),
 }
 
 function Dances.get(id: string): Show
@@ -290,7 +293,13 @@ function Dances.rig(model: Model, show: Show, stage: CFrame): (t: number) -> Pos
 			if GROUPS[d.Name] == "extra" then
 				extraAt = rest.Position
 			end
-			byName[d.Name] = { at = rest.Position, size = d.Size }
+			-- Голова или рука может быть из многих деталей: берём общую коробку.
+			local low, high = rest.Position - d.Size / 2, rest.Position + d.Size / 2
+			local known = byName[d.Name]
+			if known then
+				low, high = low:Min(known.at - known.size / 2), high:Max(known.at + known.size / 2)
+			end
+			byName[d.Name] = { at = (low + high) / 2, size = high - low }
 		end
 	end
 
