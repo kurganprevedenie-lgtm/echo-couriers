@@ -1,4 +1,4 @@
--- Вид режима «Облава»: четыре района, склад, дроны и стопка посылок. Файл графики (klarik9107).
+-- Вид режима «Облава»: четыре района, склад и дроны. Файл графики (klarik9107).
 -- Только картинка: стены и правила лежат в src/shared/Chase.luau.
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local Chase = require(Shared:WaitForChild("Chase"))
@@ -193,26 +193,6 @@ function ChaseView.depot(world: Instance, total: number): (number) -> ()
 	return function(count: number)
 		for n, model in boxes do
 			model.Parent = if n <= count then world else nil
-		end
-	end
-end
-
--- Стопка посылок на роботе. Возвращает функцию: сколько посылок, где робот, наклон.
-function ChaseView.stack(world: Instance, most: number): (number, CFrame, number) -> ()
-	local boxes: { Model } = {}
-	for n = 1, most do
-		boxes[n] = parcel(world, 0.85)
-		boxes[n].Parent = nil
-	end
-	return function(count: number, robot: CFrame, lean: number)
-		local at = robot * CFrame.new(0, 2.6, 0.9)
-		for n, model in boxes do
-			model.Parent = if n <= count then world else nil
-			if n <= count then
-				at *= CFrame.Angles(0, 0, lean)
-				model:PivotTo(at * CFrame.Angles(0, (n * 41 % 7 - 3) * 0.06, 0))
-				at *= CFrame.new(0, 1.55, 0)
-			end
 		end
 	end
 end

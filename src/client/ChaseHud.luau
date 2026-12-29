@@ -1,0 +1,149 @@
+-- Экран «Облавы»: карточка очков, выбор сложности и итог раунда. Файл графики (klarik9107).
+local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
+local Rules = require(Shared:WaitForChild("ChaseRules"))
+local setText = require(script.Parent:WaitForChild("SetText"))
+
+local rgb = Color3.fromRGB
+local CREAM, GOLD, INK, DIM = rgb(255, 241, 202), rgb(255, 206, 78), rgb(23, 30, 50), rgb(74, 82, 112)
+
+local ChaseHud = {}
+
+local function round(parent: Instance, radius: number)
+	local corner = Instance.new("UICorner")
+	corner.CornerRadius = UDim.new(0, radius)
+	corner.Parent = parent
+end
+
+local function panel(parent: Instance, position: UDim2, size: UDim2, color: Color3): Frame
+	local f = Instance.new("Frame")
+	f.Position, f.Size = position, size
+	f.BackgroundColor3, f.BackgroundTransparency, f.BorderSizePixel = color, 0.12, 0
+	round(f, 14)
+	f.Parent = parent
+	return f
+end
+
+local function words(parent: Instance, position: UDim2, size: UDim2, height: number, color: Color3, left: boolean?): TextLabel
+	local l = Instance.new("TextLabel")
+	l.Position, l.Size = position, size
+	l.BackgroundTransparency = 1
+	l.Font = Enum.Font.GothamBlack
+	l.TextSize = height
+	l.TextColor3 = color
+	l.TextXAlignment = if left then Enum.TextXAlignment.Left else Enum.TextXAlignment.Center
+	l.TextWrapped = true
+	l.Parent = parent
+	return l
+end
+
+-- Очки и серия, слева сверху. Возвращает функцию обновления.
+function ChaseHud.score(gui: Instance): (Rules.Score, number) -> ()
+	local card = panel(gui, UDim2.fromOffset(12, 60), UDim2.fromOffset(190, 74), INK)
+	card.Name = "Score"
+	local points = words(card, UDim2.fromOffset(14, 6), UDim2.new(1, -28, 0, 30), 26, GOLD, true)
+	local streak = words(card, UDim2.fromOffset(14, 36), UDim2.new(1, -28, 0, 20), 15, CREAM, true)
+	local line = Instance.new("Frame")
+	line.Position, line.Size = UDim2.new(0, 14, 1, -13), UDim2.new(1, -28, 0, 5)
+	line.BackgroundColor3, line.BorderSizePixel = DIM, 0
+	round(line, 3)
+	line.Parent = card
+	local fill = Instance.new("Frame")
+	fill.Size = UDim2.fromScale(0, 1)
+	fill.BackgroundColor3, fill.BorderSizePixel = GOLD, 0
+	round(fill, 3)
+	fill.Parent = line
+	return function(score: Rules.Score, clock: number)
+		local left = Rules.streakLeft(score, clock)
+		setText(points, Rules.write(score.points))
+		setText(streak, if left > 0 then `Серия {score.streak} · дальше x{Rules.multiplier(score.streak + 1)}` else "Серии нет")
+		fill.Size = UDim2.fromScale(left / Rules.STREAK_TIME, 1)
+	end
+end
+
+-- Выбор сложности перед стартом. Возвращает функцию: показать ли и какая выбрана.
+function ChaseHud.levels(gui: Instance, choose: (number) -> ()): (boolean, number) -> ()
+	local row = Instance.new("Frame")
+	row.Name = "Levels"
+	row.AnchorPoint = Vector2.new(0.5, 1)
+	row.Position, row.Size = UDim2.new(0.5, 0, 1, -24), UDim2.new(0.94, 0, 0, 84)
+	row.BackgroundTransparency = 1
+	row.Parent = gui
+	local most = Instance.new("UISizeConstraint")
+	most.MaxSize = Vector2.new(600, 84)
+	most.Parent = row
+	local buttons: { TextButton } = {}
+	for n, level in Rules.LEVELS do
+		local b = Instance.new("TextButton")
+		b.Position, b.Size = UDim2.new((n - 1) / 3, 5, 0, 0), UDim2.new(1 / 3, -10, 1, 0)
+		b.Text = ""
+		b.BorderSizePixel = 0
+		round(b, 14)
+		b.Parent = row
+		words(b, UDim2.fromOffset(6, 10), UDim2.new(1, -12, 0, 24), 18, INK).Text = level.name
+		words(b, UDim2.fromOffset(8, 36), UDim2.new(1, -16, 0, 40), 12, INK).Text = level.about
+		b.Activated:Connect(function()
+			choose(n)
+		end)
+		buttons[n] = b
+	end
+	return function(visible: boolean, chosen: number)
+		row.Visible = visible
+		if visible then
+			for n, b in buttons do
+				b.BackgroundColor3 = if n == chosen then GOLD else CREAM
+				b.BackgroundTransparency = if n == chosen then 0 else 0.35
+			end
+		end
+	end
+end
+
+export type Result = { won: boolean, level: string, stars: number, points: number, best: number, record: boolean, rows: { { string } } }
+
+-- Итог раунда посреди экрана. Возвращает функцию: nil прячет карточку.
+function ChaseHud.result(gui: Instance, again: () -> ()): (Result?) -> ()
+	local card: Frame? = nil
+	return function(result: Result?)
+		if card then
+			card:Destroy()
+			card = nil
+		end
+		if not result then
+			return
+		end
+		local height = 214 + #result.rows * 26
+		local made = panel(gui, UDim2.fromScale(0.5, 0.5), UDim2.new(0.9, 0, 0, height), INK)
+		made.Name = "Result"
+		made.AnchorPoint = Vector2.new(0.5, 0.5)
+		made.BackgroundTransparency = 0.04
+		made.ZIndex = 10
+		card = made
+		local most = Instance.new("UISizeConstraint")
+		most.MaxSize = Vector2.new(400, height)
+		most.Parent = made
+		words(made, UDim2.fromOffset(12, 14), UDim2.new(1, -24, 0, 30), 24, CREAM).Text = if result.won then "Все посылки на складе!" else "Поймали!"
+		for n = 1, 3 do
+			local star = words(made, UDim2.new(0.5, (n - 2) * 58 - 28, 0, 44), UDim2.fromOffset(56, 52), if n == 2 then 52 else 42, if n <= result.stars then GOLD else DIM)
+			star.Text = "★"
+		end
+		words(made, UDim2.fromOffset(12, 98), UDim2.new(1, -24, 0, 34), 30, GOLD).Text = Rules.write(result.points)
+		words(made, UDim2.fromOffset(12, 130), UDim2.new(1, -24, 0, 18), 14, if result.record then rgb(130, 240, 160) else CREAM).Text =
+			if result.record then `Новый рекорд! {result.level}` else `Рекорд: {Rules.write(result.best)} · {result.level}`
+		for n, row in result.rows do
+			local y = 130 + n * 26
+			words(made, UDim2.fromOffset(28, y), UDim2.new(0.6, 0, 0, 22), 15, CREAM, true).Text = row[1]
+			local value = words(made, UDim2.new(1, -128, 0, y), UDim2.fromOffset(100, 22), 15, CREAM)
+			value.Text = row[2]
+			value.TextXAlignment = Enum.TextXAlignment.Right
+		end
+		local b = Instance.new("TextButton")
+		b.AnchorPoint = Vector2.new(0.5, 1)
+		b.Position, b.Size = UDim2.new(0.5, 0, 1, -12), UDim2.new(1, -56, 0, 42)
+		b.BackgroundColor3, b.TextColor3, b.BorderSizePixel = GOLD, INK, 0
+		b.Font, b.TextSize, b.Text = Enum.Font.GothamBlack, 18, "Ещё раз (R)"
+		round(b, 12)
+		b.Parent = made
+		b.Activated:Connect(again)
+	end
+end
+
+return ChaseHud

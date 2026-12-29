@@ -139,11 +139,6 @@ end
 Chase.PARCELS = 30
 Chase.CARRY = 5 -- столько посылок помещается на робота
 
--- С каждой посылкой робот чуть медленнее.
-function Chase.load(count: number): number
-	return 1 - 0.05 * count
-end
-
 -- Тревога растёт от сданных посылок, от 1 до 5.
 function Chase.alert(delivered: number): number
 	return math.min(1 + delivered // 6, 5)

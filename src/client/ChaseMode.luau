@@ -1,5 +1,6 @@
 -- Режим «Облава»: собирай посылки в огромном лабиринте, вози их на склад и не попадись дронам.
 -- Отдельный режим: обычную смену не трогает, Main только передаёт управление сюда.
+local setText = require(script.Parent:WaitForChild("SetText"))
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -9,20 +10,23 @@ local SoundService = game:GetService("SoundService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Chase = require(Shared:WaitForChild("Chase"))
+local Rules = require(Shared:WaitForChild("ChaseRules"))
 local Config = require(Shared:WaitForChild("Config"))
 local Driving = require(Shared:WaitForChild("Driving"))
 local Level = require(Shared:WaitForChild("Level"))
 local Recording = require(Shared:WaitForChild("Recording"))
 local RobotModel = require(Shared:WaitForChild("RobotModel"))
 local Theme = require(Shared:WaitForChild("Theme"))
+local ChaseHud = require(script.Parent:WaitForChild("ChaseHud"))
+local ChaseParcels = require(script.Parent:WaitForChild("ChaseParcels"))
 local ChaseView = require(script.Parent:WaitForChild("ChaseView"))
 local Effects = require(script.Parent:WaitForChild("Effects"))
 local ItemsView = require(script.Parent:WaitForChild("ItemsView"))
 local Sounds = require(script.Parent:WaitForChild("Sounds"))
 
 local rgb = Color3.fromRGB
-local CELL, TUNNEL = Chase.CELL, Chase.TUNNEL
-local PARCELS, CARRY, LIVES = Chase.PARCELS, Chase.CARRY, 3
+local CELL = Chase.CELL
+local PARCELS, CARRY = Chase.PARCELS, Chase.CARRY
 local CAMERA_OFFSET = Vector3.new(0, 66, 36)
 
 local ChaseMode = {}
@@ -42,18 +46,10 @@ function ChaseMode.run()
 	local world = Instance.new("Folder")
 	world.Name = "ChaseWorld"
 
-	local function block(size: Vector3, position: Vector3, color: Color3, material: Enum.Material, parent: Instance?): Part
-		local p = Instance.new("Part")
-		p.Size, p.Position, p.Color, p.Material = size, position, color, material
-		p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch = true, false, false, false
-		p.Parent = parent or world
-		return p
-	end
-
 	local runs = Chase.runs()
 	ChaseView.city(world)
 	local showDelivered = ChaseView.depot(world, PARCELS)
-	local showStack = ChaseView.stack(world, CARRY)
+	local showStack = ChaseParcels.stack(world, CARRY)
 	local showArrow = ChaseView.arrow(world)
 
 	local cells = Chase.cells()
@@ -90,21 +86,11 @@ function ChaseMode.run()
 	end
 
 	-- Посылки и предметы.
-	type Thing = { x: number, z: number, model: Model, kind: string, back: number, cell: { number } }
+	-- broken и due нужны только посылкам, см. ChaseRules.
+	type Thing = { x: number, z: number, model: Model, kind: string, back: number, cell: { number }, broken: boolean?, due: number? }
 	local used: { [number]: boolean } = {}
 	local parcels: { Thing } = {}
 	local items: { Thing } = {}
-
-	local function parcelModel(): Model
-		local model = Instance.new("Model")
-		local box = block(Vector3.new(2.2, 1.8, 2.2), Vector3.new(0, 1.6, 0), rgb(215, 160, 95), Enum.Material.Wood, model)
-		block(Vector3.new(2.3, 1.9, 0.45), box.Position, rgb(255, 225, 120), Enum.Material.SmoothPlastic, model)
-		block(Vector3.new(0.25, 14, 0.25), Vector3.new(0, 10, 0), rgb(255, 215, 90), Enum.Material.Neon, model).Transparency = 0.6
-		model.PrimaryPart = box
-		model.WorldPivot = CFrame.new()
-		box.PivotOffset = box.CFrame:Inverse()
-		return model
-	end
 
 	local function put(thing: Thing, c: { number })
 		used[thing.cell[2] * Chase.N + thing.cell[1]] = nil -- прежнее место снова свободно
@@ -133,14 +119,14 @@ function ChaseMode.run()
 		{ id = "heavy", color = rgb(255, 165, 50), speed = 0.7, size = 1.6 }, -- медленный, но широкий
 	}
 	local HOMES = { { 5, 5 }, { Chase.N - 6, Chase.N - 6 }, { Chase.N - 6, 5 }, { 5, Chase.N - 6 } }
-	type Drone = { kind: any, model: Model, x: number, z: number, i: number, j: number, ti: number, tj: number, home: { number }, roam: any, wait: number }
+	type Drone = { kind: any, model: Model, x: number, z: number, i: number, j: number, ti: number, tj: number, home: { number }, roam: any, wait: number, close: boolean }
 	local drones: { Drone } = {}
 
 	local function sendHome(d: Drone, wait: number)
 		d.i, d.j = d.home[1], d.home[2]
 		d.ti, d.tj = d.i, d.j
 		d.x, d.z = Chase.world(d.i, d.j)
-		d.wait = wait
+		d.wait, d.close = wait, false
 		d.model:PivotTo(CFrame.new(d.x, 0, d.z))
 	end
 
@@ -149,7 +135,7 @@ function ChaseMode.run()
 		local kind = KINDS[n % #KINDS + 1]
 		local model = ChaseView.drone(kind.id, kind.color, kind.size)
 		model.Parent = world
-		local d: Drone = { kind = kind, model = model, x = 0, z = 0, i = 0, j = 0, ti = 0, tj = 0, home = HOMES[n % #HOMES + 1], roam = nil, wait = 0 }
+		local d: Drone = { kind = kind, model = model, x = 0, z = 0, i = 0, j = 0, ti = 0, tj = 0, home = HOMES[n % #HOMES + 1], roam = nil, wait = 0, close = false }
 		sendHome(d, 2)
 		table.insert(drones, d)
 	end
@@ -237,10 +223,12 @@ function ChaseMode.run()
 	local state = "ready" -- ready | drive | over
 	local body: Driving.Body = { x = 0, z = 0, yaw = 0, speed = 0 }
 	local effects: { [string]: number } = {}
-	local clock, lives, delivered, safe, shake, lean = 0, LIVES, 0, 0, 0, 0
+	local chosen = 2 -- сложность: номер в Rules.LEVELS
+	local level = Rules.LEVELS[chosen]
+	local score = Rules.new()
+	local clock, lives, delivered, safe, shake, lean = 0, level.lives, 0, 0, 0, 0
 	local carried: { Thing } = {} -- посылки на роботе
 	local place = 0 -- район, где сейчас робот
-	local best: number? = nil -- лучшее время за эту игру
 	local note, noteUntil = "", 0
 
 	local function has(kind: string): boolean
@@ -249,6 +237,12 @@ function ChaseMode.run()
 	local function say(words: string, seconds: number?)
 		note, noteUntil = words, os.clock() + (seconds or 2)
 	end
+
+	local showScore = ChaseHud.score(gui)
+	local restart: () -> ()
+	local showResult = ChaseHud.result(gui, function()
+		restart()
+	end)
 
 	local function respawn()
 		body = { x = 0, z = 0, yaw = 0, speed = 0 }
@@ -260,7 +254,12 @@ function ChaseMode.run()
 		echo.Parent = nil
 	end
 
-	local function restart()
+	-- Сколько дронов положено сейчас: зависит от тревоги и сложности.
+	local function dronesNow(): number
+		return math.max(math.floor(Chase.DRONES[Chase.alert(delivered)] * level.drones + 0.5), 1)
+	end
+
+	function restart()
 		for _, list in { parcels, items } do
 			for _, thing in list do
 				thing.model:Destroy()
@@ -273,8 +272,8 @@ function ChaseMode.run()
 		table.clear(drones)
 		table.clear(used)
 		table.clear(effects)
-		for _ = 1, PARCELS do
-			local thing: Thing = { x = 0, z = 0, model = parcelModel(), kind = "parcel", back = 0, cell = { 0, 0 } }
+		for _, kind in Rules.deal(PARCELS) do
+			local thing: Thing = { x = 0, z = 0, model = ChaseParcels.model(kind, 1, true), kind = kind, back = 0, cell = { 0, 0 } }
 			put(thing, freeCell(used))
 			table.insert(parcels, thing)
 		end
@@ -285,21 +284,64 @@ function ChaseMode.run()
 			newItem(Chase.BAD[n % #Chase.BAD + 1])
 		end
 		table.clear(carried)
-		clock, lives, delivered, place = 0, LIVES, 0, 0
+		clock, lives, delivered, place = 0, level.lives, 0, 0
+		score = Rules.new()
 		showDelivered(0)
-		for _ = 1, Chase.DRONES[1] do
+		for _ = 1, dronesNow() do
 			addDrone()
 		end
 		respawn()
 		state = "ready"
+		showResult(nil)
 		say("Вози посылки на склад, до 5 за раз.\nТам дроны не достанут. Газ: W, рывок: W дважды", 1e9)
+	end
+
+	local function choose(n: number)
+		if state == "ready" and n ~= chosen then
+			chosen, level = n, Rules.LEVELS[n]
+			restart()
+		end
+	end
+	local showLevels = ChaseHud.levels(gui, choose)
+
+	-- Конец раунда: карточка с итогом. Рекорд живёт, пока игрок на сервере.
+	local function finish(won: boolean)
+		state = "over"
+		local key = "ChaseBest_" .. level.id
+		local best = Players.LocalPlayer:GetAttribute(key) or 0
+		local record = won and score.points > best
+		if record then
+			Players.LocalPlayer:SetAttribute(key, score.points)
+		end
+		local seconds = math.floor(clock)
+		note = ""
+		showResult({
+			won = won,
+			level = level.name,
+			stars = Rules.stars(score, won, PARCELS, level),
+			points = score.points,
+			best = best,
+			record = record,
+			rows = {
+				{ "Сдано посылок", `{delivered} из {PARCELS}` },
+				{ "Время", string.format("%d:%02d", seconds // 60, seconds % 60) },
+				{ "Лучшая серия", tostring(score.best) },
+				{ "На волоске", tostring(score.near) },
+				{ "Треснуло и опоздало", tostring(score.cracked + score.late) },
+			},
+		})
 	end
 
 	local function take(parcel: Thing)
 		parcel.back = math.huge
 		parcel.model.Parent = nil
+		parcel.due = if parcel.kind == "urgent" then clock + Rules.URGENT_TIME else nil
 		table.insert(carried, parcel)
 		Sounds.pickup()
+		local hint = Rules.KINDS[parcel.kind].hint
+		if hint then
+			say(hint)
+		end
 		if #carried == CARRY then
 			say("Больше не поместится: вези на склад!")
 		end
@@ -310,7 +352,9 @@ function ChaseMode.run()
 		local i, j = Chase.cell(body.x, body.z)
 		local lost = math.min(count, #carried)
 		for _ = 1, lost do
-			put(table.remove(carried) :: Thing, nearCell(used, i, j))
+			local parcel = table.remove(carried) :: Thing
+			parcel.due = nil
+			put(parcel, nearCell(used, i, j))
 		end
 		return lost
 	end
@@ -318,16 +362,14 @@ function ChaseMode.run()
 	local function deliver()
 		local before = Chase.alert(delivered)
 		delivered += #carried
-		say(`Сдано: {#carried}!`)
+		local earned = Rules.sell(score, carried :: any, clock, level)
+		say(if score.streak > 1 then `+{Rules.write(earned)}! Серия {score.streak}` else `+{Rules.write(earned)}!`)
 		table.clear(carried)
 		showDelivered(delivered)
 		Sounds.pickup()
 		Effects.burst(world, Vector3.new(body.x, 4, body.z), { Color = rgb(255, 206, 78), Material = Enum.Material.Neon }, 10)
 		if delivered >= PARCELS then
-			state = "over"
-			local time = math.floor(clock)
-			best = math.min(best or time, time)
-			say(`Победа! Все посылки на складе за {time} с.\nЛучшее время: {best} с. R: ещё раз`, 1e9)
+			finish(true)
 		elseif Chase.alert(delivered) > before then
 			Sounds.start()
 			say(`Тревога {Chase.alert(delivered)}! {if Chase.alert(delivered) == 5 then "Все дроны едут за тобой" else "Дроны быстрее, и их больше"}`, 3)
@@ -373,11 +415,10 @@ function ChaseMode.run()
 		Effects.boom(world, Vector3.new(body.x, 2, body.z), Theme.Robot)
 		Sounds.boom()
 		lives -= 1
-		shake = 0.6
+		shake = if Players.LocalPlayer:GetAttribute("Calm") then 0 else 0.6
 		spill(CARRY)
 		if lives <= 0 then
-			state = "over"
-			say(`Поймали! Сдано {delivered} из {PARCELS}. R: ещё раз`, 1e9)
+			finish(false)
 		else
 			respawn()
 			say("Поймали! Осталось жизней: " .. lives)
@@ -405,7 +446,7 @@ function ChaseMode.run()
 			end
 			fields.ahead = Chase.field(ai, aj)
 		end
-		local base = Chase.SPEED[alert]
+		local base = Chase.SPEED[alert] * level.speed
 		for _, d in drones do
 			if d.wait > 0 then
 				d.wait -= dt
@@ -523,6 +564,7 @@ function ChaseMode.run()
 		old:Destroy()
 	end)
 
+	local LEVEL_KEYS = { [Enum.KeyCode.One] = 1, [Enum.KeyCode.Two] = 2, [Enum.KeyCode.Three] = 3 }
 	table.insert(connections, UserInputService.InputBegan:Connect(function(input, processed)
 		if processed then
 			return
@@ -533,8 +575,10 @@ function ChaseMode.run()
 		elseif input.UserInputType ~= Enum.UserInputType.Keyboard then
 			return
 		end
-		if state == "over" and (input.KeyCode == Enum.KeyCode.R or input.UserInputType == Enum.UserInputType.Touch) then
+		if state == "over" and input.KeyCode == Enum.KeyCode.R then
 			restart()
+		elseif state == "ready" and LEVEL_KEYS[input.KeyCode] then
+			choose(LEVEL_KEYS[input.KeyCode])
 		elseif state == "ready" and (usesTouch or gas()) then
 			state = "drive"
 			say("Беги!", 2)
@@ -572,11 +616,17 @@ function ChaseMode.run()
 			brake = false
 		end
 		lean += (turn * 0.09 * math.min(body.speed / 20, 1) - lean) * math.min(dt * 8, 1)
-		body.power = 0.85 * Chase.load(#carried) * (if has("turbo") then 1.45 else 1) * (if has("slime") then 0.5 else 1)
+		body.power = 0.85 * Rules.load(carried :: any) * (if has("turbo") then 1.45 else 1) * (if has("slime") then 0.5 else 1)
 		if has("anchor") then
 			body.speed = 0
 		else
-			Driving.step(body, turn, brake, dt, not usesTouch and not gas())
+			if Driving.step(body, turn, brake, dt, not usesTouch and not gas()) then
+				local cracked = Rules.crack(carried :: any)
+				if cracked > 0 then
+					Sounds.crash()
+					say(if cracked == 1 then "Хрупкая треснула!" else "Хрупкие треснули!")
+				end
+			end
 		end
 		local half = Chase.SIZE / 2
 		if body.x > half then
@@ -615,7 +665,7 @@ function ChaseMode.run()
 			end
 		end
 
-		while #drones < Chase.DRONES[Chase.alert(delivered)] do
+		while #drones < dronesNow() do
 			addDrone()
 		end
 		moveDrones(dt)
@@ -638,6 +688,16 @@ function ChaseMode.run()
 		end
 		for _, d in drones do
 			local reach = 2.4 + 1.6 * d.kind.size
+			-- «На волоске»: дрон был почти вплотную и отстал.
+			local gap = math.sqrt((d.x - body.x) ^ 2 + (d.z - body.z) ^ 2) - reach
+			if d.close and gap > Rules.NEAR_GAP + 3 then
+				d.close = false
+				if hunted and not has("freeze") then
+					say(`На волоске! +{Rules.near(score, level)}`, 1.2)
+				end
+			elseif gap > 0 and gap < Rules.NEAR_GAP and hunted and d.wait <= 0 and not has("freeze") and not has("jammer") then
+				d.close = true
+			end
 			if state == "drive" and d.wait <= 0 and (d.x - body.x) ^ 2 + (d.z - body.z) ^ 2 < reach ^ 2 then
 				if has("jammer") then
 					Effects.boom(world, Vector3.new(d.x, 2, d.z), { Color = d.kind.color, Material = Enum.Material.Neon })
@@ -670,6 +730,7 @@ function ChaseMode.run()
 
 	-- Камера всегда у робота: вид всей карты Roblox издалека прорисовывает не целиком, для этого есть мини-карта.
 	local eye, focus = CAMERA_OFFSET, Vector3.zero
+	local load: { string } = {} -- что нарисовано на роботе
 	table.insert(connections, RunService.RenderStepped:Connect(function(dt)
 		if state == "drive" then
 			local left = math.min(dt, 0.1)
@@ -680,7 +741,13 @@ function ChaseMode.run()
 			end
 		end
 		robot.CFrame = CFrame.new(body.x, 1.5, body.z) * CFrame.Angles(0, body.yaw, 0)
-		showStack(#carried, robot.CFrame, lean)
+		table.clear(load)
+		for n, parcel in carried do
+			load[n] = if parcel.broken then "broken" else parcel.kind
+		end
+		showStack(load, robot.CFrame, lean)
+		showScore(score, clock)
+		showLevels(state == "ready", chosen)
 		showArrow(#carried > 0 and state ~= "over", body.x, body.z)
 		dashButton.Visible = usesTouch and state == "drive"
 		dashButton.BackgroundTransparency = if os.clock() >= (body.dashReadyAt or 0) then 0 else 0.6
@@ -708,7 +775,7 @@ function ChaseMode.run()
 			end
 		end
 
-		status.Text = `Сдано {delivered}/{PARCELS}   На роботе {#carried}/{CARRY}   Жизни {string.rep("♥", lives)}`
+		setText(status, `Сдано {delivered}/{PARCELS}   На роботе {#carried}/{CARRY}   Жизни {string.rep("♥", lives)}`)
 		for n, f in alarmBars do
 			f.BackgroundColor3 = if n > Chase.alert(delivered) then rgb(60, 66, 92) else rgb(120, 230, 120):Lerp(rgb(255, 70, 60), (n - 1) / 4)
 		end
@@ -718,8 +785,8 @@ function ChaseMode.run()
 				table.insert(words, `{info.name} {math.ceil(effects[kind] - clock)}`)
 			end
 		end
-		active.Text = table.concat(words, " · ")
-		message.Text = if os.clock() < noteUntil then note else ""
+		setText(active, table.concat(words, " · "))
+		setText(message, if os.clock() < noteUntil then note else "")
 		for _, f in dark do
 			f.Visible = has("fog")
 		end
@@ -728,6 +795,7 @@ function ChaseMode.run()
 		map.Visible = not has("fog")
 		for i, parcel in parcels do
 			parcelDots[i] = parcelDots[i] or dot(4, rgb(255, 215, 90), 3)
+			parcelDots[i].BackgroundColor3 = ChaseParcels.COLORS[parcel.kind]
 			parcelDots[i].Visible = parcel.back == 0
 			onMap(parcelDots[i], parcel.x, parcel.z)
 		end
