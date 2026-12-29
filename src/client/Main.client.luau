@@ -16,6 +16,7 @@ local RobotModel = require(Shared:WaitForChild("RobotModel"))
 local Theme = require(Shared:WaitForChild("Theme"))
 local Sounds = require(script.Parent:WaitForChild("Sounds"))
 local Ui = require(script.Parent:WaitForChild("Ui"))
+local Race = require(script.Parent:WaitForChild("Race")) -- после Ui: он ждёт, пока закроют меню
 
 type Look = { Color: Color3, Material: Enum.Material }
 
@@ -63,7 +64,8 @@ local player = makeRobot(Theme.Robot, 0)
 local smoke, joy = Effects.smoke(player), Effects.joy(player)
 local arrow = GoalArrow.new(Theme.Goal)
 local routeIndex, battery = 1, Config.Battery
-local state = "ready" -- ready | drive | cheer | scene | boom | over
+local state = "ready" -- ready | drive | cheer | scene | boom | grid | over. grid: ждём общего старта гонки
+local finished = false -- все посылки доставлены
 local crashes, nextCrash, boomTime = 0, 0, 0
 local sceneTime = 0
 local crashedAt: number? = nil -- когда робот впервые врезался, с этого момента дымится до конца поездки
@@ -105,6 +107,7 @@ local function retryRoute()
 		startRoute()
 	else
 		state = "over"
+		Race.quit()
 	end
 end
 
@@ -115,6 +118,7 @@ local function restartShift()
 	echoes = {}
 	taken = {}
 	routeIndex, battery = 1, Config.Battery
+	finished = false
 	startRoute()
 end
 
@@ -135,7 +139,7 @@ end
 
 -- На телефоне робот едет сам: палец слева поворачивает влево, справа вправо, оба сразу тормозят.
 local touches: { [InputObject]: number } = {}
-local usesTouch = false
+local usesTouch = UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
 UserInputService.InputBegan:Connect(function(input, processed)
 	if processed then
 		return
@@ -146,7 +150,8 @@ UserInputService.InputBegan:Connect(function(input, processed)
 	elseif input.UserInputType ~= Enum.UserInputType.Keyboard then
 		return
 	end
-	if state == "cheer" or state == "boom" then
+	usesTouch = input.UserInputType == Enum.UserInputType.Touch
+	if state == "cheer" or state == "boom" or state == "grid" then
 		return
 	elseif state == "scene" then
 		-- Небольшая пауза, чтобы не пропустить сцену случайно.
@@ -154,7 +159,7 @@ UserInputService.InputBegan:Connect(function(input, processed)
 			sceneTime = Config.SceneTime
 		end
 	elseif input.KeyCode == Enum.KeyCode.R then
-		if state == "over" then
+		if state == "over" and not Race.active then
 			restartShift()
 		elseif state == "drive" then
 			retryRoute()
@@ -162,10 +167,9 @@ UserInputService.InputBegan:Connect(function(input, processed)
 	elseif state == "ready" then
 		-- Время идёт только после нажатия газа.
 		if input.UserInputType == Enum.UserInputType.Touch or gas() then
-			usesTouch = input.UserInputType == Enum.UserInputType.Touch
 			state = "drive"
 		end
-	elseif state == "over" and input.UserInputType == Enum.UserInputType.Touch then
+	elseif state == "over" and not Race.active and input.UserInputType == Enum.UserInputType.Touch then
 		restartShift()
 	end
 end)
@@ -270,10 +274,25 @@ local function drive(dt: number)
 	elseif battery <= 0 then
 		battery = 0
 		state = "over"
+		Race.quit()
 	elseif math.sqrt((route.gx - x) ^ 2 + (route.gz - z) ^ 2) < Config.GoalRadius then
 		Recording.add(frames, clock + 0.001, x, z, body.yaw)
 		state = "cheer"
+		Race.delivered(routeIndex)
 	end
+end
+
+-- Следующая поездка или конец смены. Законченная поездка становится эхом.
+local function nextTrip()
+	if routeIndex == #Level.routes then
+		finished = true
+		state = "over"
+		return
+	end
+	local robot = makeRobot(Theme.Echo, Theme.EchoTransparency)
+	table.insert(echoes, { frames = frames, robot = robot, joy = Effects.joy(robot), smoke = Effects.smoke(robot), crashedAt = crashedAt, hitUntil = 0 })
+	routeIndex += 1
+	startRoute()
 end
 
 -- Игрок доехал: крутится и радуется, остальные эхо доезжают. Потом следующая поездка.
@@ -285,6 +304,10 @@ local function cheer(dt: number)
 		moveEcho(echo)
 	end
 	if state == "cheer" and cheerTime >= Config.CheerTime then
+		if Race.active then
+			nextTrip() -- в гонке без сцен
+			return
+		end
 		state = "scene"
 		sceneTime = 0
 		Cutscene.show(routeIndex)
@@ -311,14 +334,7 @@ local function scene(dt: number)
 		return
 	end
 	Cutscene.hide()
-	if routeIndex == #Level.routes then
-		state = "over"
-		return
-	end
-	local robot = makeRobot(Theme.Echo, Theme.EchoTransparency)
-	table.insert(echoes, { frames = frames, robot = robot, joy = Effects.joy(robot), smoke = Effects.smoke(robot), crashedAt = crashedAt, hitUntil = 0 })
-	routeIndex += 1
-	startRoute()
+	nextTrip()
 end
 
 -- До старта видна вся карта, во время езды камера приближается и следует за роботом.
@@ -356,7 +372,30 @@ local function updateArrow()
 end
 
 startRoute()
+
+-- Гонка: у всех новая смена и общий старт. После неё можно ехать дальше одному.
+Race.onStart = function()
+	Cutscene.hide()
+	restartShift()
+	state = "grid"
+end
+Race.onEnd = function()
+	if state ~= "over" then
+		state = "over" -- время гонки вышло
+	end
+end
+if Ui.wantsRace then
+	Race.join()
+end
+
 RunService.RenderStepped:Connect(function(dt)
+	if state == "grid" and Race.wait() <= 0 then
+		state = "ready"
+	end
+	-- В гонке время идёт сразу, иначе один стоящий игрок задержит всех.
+	if state == "ready" and Race.active then
+		state = "drive"
+	end
 	if state == "drive" then
 		local left = math.min(dt, 0.1)
 		while left > 0 and state == "drive" do
@@ -370,7 +409,7 @@ RunService.RenderStepped:Connect(function(dt)
 	elseif state == "boom" then
 		boom(dt)
 	end
-	local won = state == "cheer" or (state == "over" and battery > 0)
+	local won = state == "cheer" or (state == "over" and finished)
 	if won then
 		cheer(dt)
 	end
@@ -392,5 +431,7 @@ RunService.RenderStepped:Connect(function(dt)
 		name = route.name,
 		line = route.line,
 		crashes = crashes,
+		race = Race.active,
 	})
+	Race.update(dt, body.x, body.z, body.yaw, crashes, state)
 end)

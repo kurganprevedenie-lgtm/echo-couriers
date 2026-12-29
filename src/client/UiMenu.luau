@@ -40,7 +40,8 @@ local function sky(gui, panel)
 	rim.Parent = planet
 end
 
-function Menu.show(bag: Frame, panel)
+-- Возвращает true, если игрок выбрал гонку.
+function Menu.show(bag: Frame, panel): boolean
 	local gui = Instance.new("ScreenGui")
 	gui.Name = "CourierMenu"
 	gui.DisplayOrder = 100
@@ -89,12 +90,12 @@ function Menu.show(bag: Frame, panel)
 	rules.TextSize = 10
 	rules.TextColor3 = cream
 	rules.TextWrapped = true
-	rules.Text = "Довези посылку до светящейся точки.\nТвои прошлые поездки станут эхом.\nКружок по пути даёт секунды, удар об эхо отнимает.\nС каждым ударом едешь медленнее, после пятого взрыв.\n\nW — газ, A/D — поворот, S — тормоз, R — на старт (−2 с).\nНа телефоне зажми край экрана для поворота, оба края для торможения."
+	rules.Text = "Довези посылку до светящейся точки.\nТвои прошлые поездки станут эхом.\nКружок по пути даёт секунды, удар об эхо отнимает.\nС каждым ударом едешь медленнее, после пятого взрыв.\nГонка: побеждает тот, кто первым развезёт всё.\nW — газ, A/D — поворот, S — тормоз, R — на старт (−2 с).\nНа телефоне зажми край экрана для поворота, оба края для торможения."
 	rules.Visible = false
 	rules.Parent = pocket
 
 	local function button(name, caption, y, color, textColor)
-		local base = panel(pocket, name, 15, y, 214, 36, color:Lerp(ink, 0.45), 8)
+		local base = panel(pocket, name, 15, y, 214, 30, color:Lerp(ink, 0.45), 8)
 		local action = Instance.new("TextButton")
 		action.Size = UDim2.new(1, 0, 1, -3)
 		action.BackgroundColor3 = color
@@ -106,21 +107,26 @@ function Menu.show(bag: Frame, panel)
 		base.UICorner:Clone().Parent = action
 		return action
 	end
-	local start = button("Start", "Начать смену", 50, Color3.fromRGB(79, 238, 187), ink)
-	local help = button("Help", "Как играть", 99, Color3.fromRGB(56, 74, 105), cream)
+	local start = button("Start", "Начать смену", 46, Color3.fromRGB(79, 238, 187), ink)
+	local race = button("Race", "Гонка", 80, Color3.fromRGB(255, 154, 53), ink)
+	local help = button("Help", "Как играть", 114, Color3.fromRGB(56, 74, 105), cream)
 	local started = Instance.new("BindableEvent")
 	local function toggleRules()
 		rules.Visible = not rules.Visible
 		Sounds.menu(rules.Visible)
 		start.Parent.Visible = not rules.Visible
+		race.Parent.Visible = not rules.Visible
 		title.Text = if rules.Visible then "Как играть" else "ЭХО-КУРЬЕРЫ"
 		title.TextSize = if rules.Visible then 17 else 26
 		title.Size = UDim2.new(1, 0, 0, if rules.Visible then 34 else 49)
 		help.Text = if rules.Visible then "Назад" else "Как играть"
-		help.Parent.Position = UDim2.fromOffset(15, if rules.Visible then 109 else 99)
+		help.Parent.Position = UDim2.fromOffset(15, 114)
 	end
 	start.Activated:Connect(function()
 		started:Fire()
+	end)
+	race.Activated:Connect(function()
+		started:Fire(true)
 	end)
 	help.Activated:Connect(toggleRules)
 	local keyboard = Input.InputEnded:Connect(function(input, processed)
@@ -141,12 +147,13 @@ function Menu.show(bag: Frame, panel)
 	TweenService:Create(menu, TweenInfo.new(0.35, Enum.EasingStyle.Back), {
 		Position = UDim2.fromScale(0.5, 0.5),
 	}):Play()
-	started.Event:Wait()
+	local wantsRace = started.Event:Wait() == true
 	Sounds.start()
 	keyboard:Disconnect()
 	started:Destroy()
 	gui:Destroy()
 	StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.PlayerList, showPlayers)
+	return wantsRace
 end
 
 return Menu

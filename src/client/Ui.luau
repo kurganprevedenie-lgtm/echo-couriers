@@ -9,13 +9,14 @@ local Config = require(Shared:WaitForChild("Config"))
 local Sounds = require(script.Parent:WaitForChild("Sounds"))
 
 export type View = {
-	state: string, -- ready | drive | cheer | scene | boom | over
+	state: string, -- ready | drive | cheer | scene | boom | grid | over
 	battery: number,
 	routeIndex: number,
 	routeCount: number,
 	name: string,
 	line: string,
 	crashes: number,
+	race: boolean, -- идёт гонка
 }
 
 local gui = Instance.new("ScreenGui")
@@ -156,11 +157,11 @@ end
 
 -- Пока меню открыто, Main ждёт загрузки Ui и ещё не принимает команды езды.
 gui.Enabled = false
-require(script.Parent:WaitForChild("UiMenu")).show(bag, panel)
+local wantsRace = require(script.Parent:WaitForChild("UiMenu")).show(bag, panel)
 gui.Enabled = true
 lastUpdate = os.clock()
 
-local Ui = {}
+local Ui = { wantsRace = wantsRace }
 
 -- Кнопка возврата на старт: на телефоне нет клавиши R.
 local retry = Instance.new("TextButton")
@@ -209,7 +210,9 @@ function Ui.update(view: View)
 	updateBattery(view.battery)
 	-- Только самое нужное: длинный текст во время езды никто не читает.
 	local touch = UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
-	if view.state == "over" then
+	if view.state == "over" and view.race then
+		label.Text = (if view.battery > 0 then "Финиш!" else "Батарея села") .. "\nЖдём остальных"
+	elseif view.state == "over" then
 		label.Text = (if view.battery > 0 then "Смена закончена" else "Батарея села")
 			.. (if touch then "\nКоснись: ещё раз" else "\nR: ещё раз")
 	elseif view.state == "cheer" then
