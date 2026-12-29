@@ -298,3 +298,4 @@ for index, r in Level.routes do
 	print(string.format("  %d. %s: %.1f с, ударов об эхо: %d, о стены: %d, кружок: %s, заряд %.0f", index, r.name, clock, hits, crashes, if cellTaken then "да" else "нет", battery))
 end
 print("OK: запись, маршруты, езда и вся смена")
+print(require("./race"))

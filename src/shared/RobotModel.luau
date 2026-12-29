@@ -52,18 +52,6 @@ function RobotModel.new(look: Look, eyeLook: Look, transparency: number): Part
 		p.Parent = root
 	end
 
-	-- Фонарь над роботом игрока: издалека он должен быть заметнее эха.
-	if not isEcho then
-		local lamp = Instance.new("Attachment")
-		lamp.Position = Vector3.new(0, 7, 2)
-		local light = Instance.new("PointLight")
-		light.Color = Color3.fromRGB(255, 225, 190)
-		light.Brightness = 2
-		light.Range = 18
-		light.Parent = lamp
-		lamp.Parent = root
-	end
-
 	return root
 end
 
