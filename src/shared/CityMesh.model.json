@@ -570,6 +570,378 @@
           ]
         }
       ]
+    },
+    {
+      "name": "RoadCorner",
+      "className": "Folder",
+      "children": [
+        {
+          "name": "Structure",
+          "className": "MeshPart",
+          "properties": {
+            "MeshId": "rbxassetid://78326432119212",
+            "Size": [
+              12.0,
+              0.1,
+              12.0
+            ],
+            "InitialSize": [
+              12.0,
+              0.1,
+              12.0
+            ],
+            "CFrame": [
+              0.0,
+              0.05,
+              0.0,
+              1,
+              0,
+              0,
+              0,
+              1,
+              0,
+              0,
+              0,
+              1
+            ],
+            "Anchored": true,
+            "CanCollide": false
+          },
+          "children": [
+            {
+              "name": "Surface",
+              "className": "SurfaceAppearance",
+              "properties": {
+                "ColorMap": "rbxassetid://84224607838738",
+                "NormalMap": "rbxassetid://130745093940841",
+                "RoughnessMap": "rbxassetid://79356493885994",
+                "MetalnessMap": "rbxassetid://138174358531199"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "RoadT",
+      "className": "Folder",
+      "children": [
+        {
+          "name": "Structure",
+          "className": "MeshPart",
+          "properties": {
+            "MeshId": "rbxassetid://100737800617526",
+            "Size": [
+              12.0,
+              0.1,
+              12.0
+            ],
+            "InitialSize": [
+              12.0,
+              0.1,
+              12.0
+            ],
+            "CFrame": [
+              0.0,
+              0.05,
+              0.0,
+              1,
+              0,
+              0,
+              0,
+              1,
+              0,
+              0,
+              0,
+              1
+            ],
+            "Anchored": true,
+            "CanCollide": false
+          },
+          "children": [
+            {
+              "name": "Surface",
+              "className": "SurfaceAppearance",
+              "properties": {
+                "ColorMap": "rbxassetid://84224607838738",
+                "NormalMap": "rbxassetid://130745093940841",
+                "RoughnessMap": "rbxassetid://79356493885994",
+                "MetalnessMap": "rbxassetid://138174358531199"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "RoadCross",
+      "className": "Folder",
+      "children": [
+        {
+          "name": "Structure",
+          "className": "MeshPart",
+          "properties": {
+            "MeshId": "rbxassetid://104973547786374",
+            "Size": [
+              12.0,
+              0.1,
+              12.0
+            ],
+            "InitialSize": [
+              12.0,
+              0.1,
+              12.0
+            ],
+            "CFrame": [
+              0.0,
+              0.05,
+              0.0,
+              1,
+              0,
+              0,
+              0,
+              1,
+              0,
+              0,
+              0,
+              1
+            ],
+            "Anchored": true,
+            "CanCollide": false
+          },
+          "children": [
+            {
+              "name": "Surface",
+              "className": "SurfaceAppearance",
+              "properties": {
+                "ColorMap": "rbxassetid://84224607838738",
+                "NormalMap": "rbxassetid://130745093940841",
+                "RoughnessMap": "rbxassetid://79356493885994",
+                "MetalnessMap": "rbxassetid://138174358531199"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "RoadEnd",
+      "className": "Folder",
+      "children": [
+        {
+          "name": "Structure",
+          "className": "MeshPart",
+          "properties": {
+            "MeshId": "rbxassetid://128820990274301",
+            "Size": [
+              12.0,
+              0.1,
+              12.0
+            ],
+            "InitialSize": [
+              12.0,
+              0.1,
+              12.0
+            ],
+            "CFrame": [
+              0.0,
+              0.05,
+              0.0,
+              1,
+              0,
+              0,
+              0,
+              1,
+              0,
+              0,
+              0,
+              1
+            ],
+            "Anchored": true,
+            "CanCollide": false
+          },
+          "children": [
+            {
+              "name": "Surface",
+              "className": "SurfaceAppearance",
+              "properties": {
+                "ColorMap": "rbxassetid://84224607838738",
+                "NormalMap": "rbxassetid://130745093940841",
+                "RoughnessMap": "rbxassetid://79356493885994",
+                "MetalnessMap": "rbxassetid://138174358531199"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Plaza",
+      "className": "Folder",
+      "children": [
+        {
+          "name": "Structure",
+          "className": "MeshPart",
+          "properties": {
+            "MeshId": "rbxassetid://114656378837120",
+            "Size": [
+              12.0,
+              0.1,
+              12.0
+            ],
+            "InitialSize": [
+              12.0,
+              0.1,
+              12.0
+            ],
+            "CFrame": [
+              0.0,
+              0.05,
+              0.0,
+              1,
+              0,
+              0,
+              0,
+              1,
+              0,
+              0,
+              0,
+              1
+            ],
+            "Anchored": true,
+            "CanCollide": false
+          },
+          "children": [
+            {
+              "name": "Surface",
+              "className": "SurfaceAppearance",
+              "properties": {
+                "ColorMap": "rbxassetid://84224607838738",
+                "NormalMap": "rbxassetid://130745093940841",
+                "RoughnessMap": "rbxassetid://79356493885994",
+                "MetalnessMap": "rbxassetid://138174358531199"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Pad",
+      "className": "Folder",
+      "children": [
+        {
+          "name": "Icon_Neon",
+          "className": "MeshPart",
+          "properties": {
+            "MeshId": "rbxassetid://130743444944164",
+            "Size": [
+              3.54,
+              0.001,
+              3.13
+            ],
+            "InitialSize": [
+              3.54,
+              0.001,
+              3.13
+            ],
+            "CFrame": [
+              0.0,
+              0.381,
+              0.025,
+              1,
+              0,
+              0,
+              0,
+              1,
+              0,
+              0,
+              0,
+              1
+            ],
+            "Anchored": true,
+            "CanCollide": false
+          }
+        },
+        {
+          "name": "Ring_Neon",
+          "className": "MeshPart",
+          "properties": {
+            "MeshId": "rbxassetid://123870499123672",
+            "Size": [
+              6.5,
+              0.001,
+              6.5
+            ],
+            "InitialSize": [
+              6.5,
+              0.001,
+              6.5
+            ],
+            "CFrame": [
+              0.0,
+              0.338,
+              0.0,
+              1,
+              0,
+              0,
+              0,
+              1,
+              0,
+              0,
+              0,
+              1
+            ],
+            "Anchored": true,
+            "CanCollide": false
+          }
+        },
+        {
+          "name": "Structure",
+          "className": "MeshPart",
+          "properties": {
+            "MeshId": "rbxassetid://115345867162225",
+            "Size": [
+              8.0,
+              0.366,
+              8.0
+            ],
+            "InitialSize": [
+              8.0,
+              0.366,
+              8.0
+            ],
+            "CFrame": [
+              0.0,
+              0.183,
+              0.0,
+              1,
+              0,
+              0,
+              0,
+              1,
+              0,
+              0,
+              0,
+              1
+            ],
+            "Anchored": true,
+            "CanCollide": false
+          },
+          "children": [
+            {
+              "name": "Surface",
+              "className": "SurfaceAppearance",
+              "properties": {
+                "ColorMap": "rbxassetid://84224607838738",
+                "NormalMap": "rbxassetid://130745093940841",
+                "RoughnessMap": "rbxassetid://79356493885994",
+                "MetalnessMap": "rbxassetid://138174358531199"
+              }
+            }
+          ]
+        }
+      ]
     }
   ]
 }

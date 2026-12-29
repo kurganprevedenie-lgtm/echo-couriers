@@ -1,0 +1,269 @@
+{
+  "className": "Model",
+  "children": [
+    {
+      "name": "Arm_L",
+      "className": "MeshPart",
+      "properties": {
+        "MeshId": "rbxassetid://103928091452711",
+        "Size": [
+          1.123,
+          1.5142,
+          2.645
+        ],
+        "InitialSize": [
+          1.123,
+          1.5142,
+          2.645
+        ],
+        "CFrame": [
+          -1.2055,
+          1.6477,
+          -0.9405,
+          -1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          -1
+        ],
+        "Anchored": true,
+        "CanCollide": false
+      },
+      "children": [
+        {
+          "name": "Surface",
+          "className": "SurfaceAppearance",
+          "properties": {
+            "ColorMap": "rbxassetid://109433957026913",
+            "NormalMap": "rbxassetid://131369361781679",
+            "RoughnessMap": "rbxassetid://123854201720128",
+            "MetalnessMap": "rbxassetid://107641509153923"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Arm_R",
+      "className": "MeshPart",
+      "properties": {
+        "MeshId": "rbxassetid://124275052596047",
+        "Size": [
+          1.123,
+          1.657,
+          2.645
+        ],
+        "InitialSize": [
+          1.123,
+          1.657,
+          2.645
+        ],
+        "CFrame": [
+          1.2055,
+          1.5763,
+          -0.9405,
+          -1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          -1
+        ],
+        "Anchored": true,
+        "CanCollide": false
+      },
+      "children": [
+        {
+          "name": "Surface",
+          "className": "SurfaceAppearance",
+          "properties": {
+            "ColorMap": "rbxassetid://109433957026913",
+            "NormalMap": "rbxassetid://131369361781679",
+            "RoughnessMap": "rbxassetid://123854201720128",
+            "MetalnessMap": "rbxassetid://107641509153923"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Body",
+      "className": "MeshPart",
+      "properties": {
+        "MeshId": "rbxassetid://130811146511160",
+        "Size": [
+          2.422,
+          2.6785,
+          1.754
+        ],
+        "InitialSize": [
+          2.422,
+          2.6785,
+          1.754
+        ],
+        "CFrame": [
+          0.0,
+          1.3393,
+          0.0,
+          -1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          -1
+        ],
+        "Anchored": true,
+        "CanCollide": false
+      },
+      "children": [
+        {
+          "name": "Surface",
+          "className": "SurfaceAppearance",
+          "properties": {
+            "ColorMap": "rbxassetid://109433957026913",
+            "NormalMap": "rbxassetid://131369361781679",
+            "RoughnessMap": "rbxassetid://123854201720128",
+            "MetalnessMap": "rbxassetid://107641509153923"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Bolt",
+      "className": "MeshPart",
+      "properties": {
+        "MeshId": "rbxassetid://125301981958774",
+        "Size": [
+          7.3329,
+          2.8415,
+          1.862
+        ],
+        "InitialSize": [
+          7.3329,
+          2.8415,
+          1.862
+        ],
+        "CFrame": [
+          -0.073,
+          2.087,
+          -1.547,
+          -1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          -1
+        ],
+        "Anchored": true,
+        "CanCollide": false
+      },
+      "children": [
+        {
+          "name": "Surface",
+          "className": "SurfaceAppearance",
+          "properties": {
+            "ColorMap": "rbxassetid://109433957026913",
+            "NormalMap": "rbxassetid://131369361781679",
+            "RoughnessMap": "rbxassetid://123854201720128",
+            "MetalnessMap": "rbxassetid://107641509153923"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Eye_Neon",
+      "className": "MeshPart",
+      "properties": {
+        "MeshId": "rbxassetid://102188294647381",
+        "Size": [
+          1.3451,
+          0.969,
+          0.095
+        ],
+        "InitialSize": [
+          1.3451,
+          0.969,
+          0.095
+        ],
+        "CFrame": [
+          -0.0914,
+          3.5812,
+          -1.562,
+          -1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          -1
+        ],
+        "Anchored": true,
+        "CanCollide": false,
+        "Color": [
+          0.9216,
+          0.7843,
+          0.5882
+        ],
+        "Material": "Neon"
+      }
+    },
+    {
+      "name": "Head",
+      "className": "MeshPart",
+      "properties": {
+        "MeshId": "rbxassetid://102491438367276",
+        "Size": [
+          3.5429,
+          2.5604,
+          3.157
+        ],
+        "InitialSize": [
+          3.5429,
+          2.5604,
+          3.157
+        ],
+        "CFrame": [
+          -0.0736,
+          3.7846,
+          -0.0875,
+          -1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          -1
+        ],
+        "Anchored": true,
+        "CanCollide": false
+      },
+      "children": [
+        {
+          "name": "Surface",
+          "className": "SurfaceAppearance",
+          "properties": {
+            "ColorMap": "rbxassetid://109433957026913",
+            "NormalMap": "rbxassetid://131369361781679",
+            "RoughnessMap": "rbxassetid://123854201720128",
+            "MetalnessMap": "rbxassetid://107641509153923"
+          }
+        }
+      ]
+    }
+  ]
+}
