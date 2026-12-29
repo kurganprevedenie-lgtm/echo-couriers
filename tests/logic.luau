@@ -78,4 +78,76 @@ for _ = 1, 20000 do
 	Driving.step(body, math.random(-1, 1), math.random() < 0.1, 0.1)
 	assert(not Level.blocked(body.x, body.z, Config.Radius), "робот внутри стены")
 end
-print("OK: запись, маршруты и езда")
+-- Робот-водитель проезжает всю смену по настоящей физике и не объезжает эхо.
+local function clear(ax, az, bx, bz)
+	local steps = math.max(1, math.ceil(math.sqrt((bx - ax) ^ 2 + (bz - az) ^ 2)))
+	for i = 0, steps do
+		if Level.blocked(ax + (bx - ax) * i / steps, az + (bz - az) * i / steps, Config.Radius + 1) then
+			return false
+		end
+	end
+	return true
+end
+
+-- Путь ищем от цели к старту, тогда список сразу идёт от старта к цели.
+local function findPath(r)
+	local queue, head, seen = { { x = r.gx, z = r.gz } }, 1, {}
+	while head <= #queue do
+		local node = queue[head]
+		head += 1
+		if math.abs(node.x - r.sx) <= 2 and math.abs(node.z - r.sz) <= 2 then
+			local path = {}
+			while node do
+				table.insert(path, node)
+				node = node.from
+			end
+			return path
+		end
+		for _, d in { { 2, 0 }, { -2, 0 }, { 0, 2 }, { 0, -2 }, { 2, 2 }, { 2, -2 }, { -2, 2 }, { -2, -2 } } do
+			local nx, nz = node.x + d[1], node.z + d[2]
+			local key = nx .. "," .. nz
+			if not seen[key] and not Level.blocked(nx, nz, Config.Radius + 1) then
+				seen[key] = true
+				table.insert(queue, { x = nx, z = nz, from = node })
+			end
+		end
+	end
+	error(r.name .. ": нет пути")
+end
+
+local echoes, battery = {}, Config.Battery
+for index, r in Level.routes do
+	local path = findPath(r)
+	local car = { x = r.sx, z = r.sz, yaw = r.yaw, speed = 0 }
+	local rec, clock, hitUntil, hits = {}, 0, 0, 0
+	repeat
+		local target = path[1]
+		for i = #path, 1, -1 do
+			if clear(car.x, car.z, path[i].x, path[i].z) then
+				target = path[i]
+				break
+			end
+		end
+		local want = math.atan2(car.x - target.x, car.z - target.z)
+		local diff = (want - car.yaw + math.pi) % (2 * math.pi) - math.pi
+		Driving.step(car, diff / (Config.TurnSpeed * dt), math.abs(diff) > 1 and car.speed > 8, dt)
+		clock += dt
+		Recording.add(rec, clock, car.x, car.z, car.yaw)
+		for _, echo in echoes do
+			local ex, ez = Recording.sample(echo, clock)
+			if clock < echo[#echo].t and clock >= hitUntil and math.sqrt((ex - car.x) ^ 2 + (ez - car.z) ^ 2) < Config.Radius * 2 then
+				hits += 1
+				battery -= Config.HitCost
+				car.speed *= Config.EchoSlow
+				hitUntil = clock + Config.HitCooldown
+			end
+		end
+		assert(clock < 20, r.name .. ": робот-водитель не доехал за 20 секунд")
+	until math.sqrt((r.gx - car.x) ^ 2 + (r.gz - car.z) ^ 2) < Config.GoalRadius
+	battery -= clock
+	assert(battery > 0, r.name .. ": не хватило заряда")
+	battery += Config.DeliveryBonus
+	table.insert(echoes, rec)
+	print(string.format("  %d. %s: %.1f с, ударов об эхо: %d, заряд %.0f", index, r.name, clock, hits, battery))
+end
+print("OK: запись, маршруты, езда и вся смена")
