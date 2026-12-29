@@ -8,7 +8,7 @@
 Механика вдохновлена играми с повтором собственных поездок. Название, мир, персонажи, тексты, карты, модели и музыка у нас только свои. Ничего не копируй из *Does not Commute* и других игр.
 
 ## Команда: три роли
-1. **Геймплей и уровни** (`kurganprevedenie-lgtm`): `src/client/Main.client.luau`, `src/shared/Recording.luau`, `src/shared/Config.luau`, `src/shared/Level.luau`, `tests/`
+1. **Геймплей и уровни** (`kurganprevedenie-lgtm`): `src/client/Main.client.luau`, `src/shared/Recording.luau`, `src/shared/Driving.luau`, `src/shared/Config.luau`, `src/shared/Level.luau`, `tests/`
 2. **Текстуры и графика** (`klarik9107`): `src/shared/Theme.luau`, текстуры, модели, свет и эффекты
 3. **Интерфейс, звук, история** (`WhoisGregory`): `src/client/Ui.luau`, новые файлы `src/client/Ui*.luau`, `src/client/Sound*.luau`, тексты роботов (сейчас лежат в `Level.luau`, менять по договорённости с геймплеем)
 

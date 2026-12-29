@@ -2,6 +2,7 @@
 local Recording = require("../src/shared/Recording")
 local Level = require("../src/shared/Level")
 local Config = require("../src/shared/Config")
+local Driving = require("../src/shared/Driving")
 
 local function near(a, b)
 	assert(math.abs(a - b) < 1e-6, `{a} ~= {b}`)
@@ -38,4 +39,43 @@ for _, r in Level.routes do
 	end
 	assert(found, r.name .. ": до цели не доехать")
 end
-print("OK: запись и маршруты")
+-- Езда: разгон до предела, тормоз до нуля, отскок в лоб, скольжение вдоль стены.
+local dt = 1 / 60
+local body = { x = 0, z = 52, yaw = 0, speed = 0 }
+Driving.step(body, 0, false, dt)
+assert(body.speed > 0 and body.speed < Config.Speed, "разгон должен быть плавным")
+for _ = 1, 75 do
+	Driving.step(body, 0, false, dt)
+end
+near(body.speed, Config.Speed)
+local before = body.z
+for _ = 1, 60 do
+	Driving.step(body, 0, true, dt)
+end
+near(body.speed, 0)
+assert(body.z < before and body.z > before - 12, "тормозной путь")
+
+body = { x = 0, z = -50, yaw = 0, speed = Config.Speed }
+local bounced = false
+for _ = 1, 60 do
+	Driving.step(body, 0, false, dt)
+	bounced = bounced or body.speed < 0
+	assert(not Level.blocked(body.x, body.z, Config.Radius), "робот внутри стены")
+end
+assert(bounced, "нет отскока")
+
+body = { x = 57.5, z = 40, yaw = -0.3, speed = Config.Speed }
+for _ = 1, 60 do
+	Driving.step(body, 0, false, dt)
+	assert(body.speed > 0, "вскользь отскока быть не должно")
+end
+assert(body.z < 30, "робот должен скользить вдоль стены")
+
+-- Случайная езда не заводит робота в стену даже при низком FPS.
+math.randomseed(7)
+body = { x = 0, z = 52, yaw = 0, speed = 0 }
+for _ = 1, 20000 do
+	Driving.step(body, math.random(-1, 1), math.random() < 0.1, 0.1)
+	assert(not Level.blocked(body.x, body.z, Config.Radius), "робот внутри стены")
+end
+print("OK: запись, маршруты и езда")
