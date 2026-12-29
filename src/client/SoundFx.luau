@@ -1,4 +1,4 @@
--- Настоящие звуки: салют, звуки персонажей, мотор, удары. Короткие сигналы интерфейса лежат в Sounds.luau.
+-- Настоящие звуки: салют, звуки персонажей, старт, удары. Короткие сигналы интерфейса лежат в Sounds.luau.
 -- Все номера из официальной библиотеки Roblox (авторы Roblox и ProSoundEffects), их можно использовать в любой игре.
 local ContentProvider = game:GetService("ContentProvider")
 local Debris = game:GetService("Debris")
@@ -67,7 +67,7 @@ local IDS = {
 	thruster = "rbxassetid://9119663854",
 	applause = "rbxassetid://9113138035",
 	tripSpare = "rbxassetid://9114132512", -- запасной старт поездки из библиотеки
-	motor = "rbxassetid://9114260905",
+	vroom = "rbxassetid://9114831574", -- рёв машины на старте
 	whoosh = "rbxassetid://9126229255",
 	boom = "rbxasset://sounds/impact_explosion_03.mp3", -- лежит в самом Roblox
 	thud = "rbxasset://sounds/action_jump_land.mp3",
@@ -149,7 +149,10 @@ tripStart.Parent = folder
 task.spawn(function()
 	ContentProvider:PreloadAsync({ tripStart })
 end)
-function SoundFx.tripStart()
+-- Вместе с ним машина ревёт «вруууум», у больших персонажей ниже. Дальше едем без фона.
+function SoundFx.tripStart(size: number)
+	SoundFx.stopScene()
+	play(IDS.vroom, 0.4, vary(0.03) / size, 3)
 	if tripStart.IsLoaded and tripStart.TimeLength > 0 then
 		tripStart:Play()
 	else
@@ -163,26 +166,6 @@ end
 
 function SoundFx.win()
 	play(IDS.crowd, 0.18, 1, 4.5)
-end
-
-local motor = Instance.new("Sound")
-motor.Name = "Motor"
-motor.SoundId = IDS.motor
-motor.Looped = true
-motor.Volume = 0
-motor.Parent = folder
-
--- Мотор гудит выше на скорости, у больших персонажей ниже. nil: машина не едет.
-function SoundFx.motor(speed: number?, dt: number, size: number)
-	local power = if speed then math.clamp(math.abs(speed) / Config.Speed, 0, 1) else 0
-	local want = if speed then 0.08 + power * 0.17 else 0
-	motor.Volume += (want - motor.Volume) * (1 - math.exp(-8 * dt))
-	motor.PlaybackSpeed = (0.7 + power * 0.9) / size
-	if speed and not motor.IsPlaying then
-		motor:Play()
-	elseif not speed and motor.Volume < 0.005 and motor.IsPlaying then
-		motor:Stop()
-	end
 end
 
 -- Сцена

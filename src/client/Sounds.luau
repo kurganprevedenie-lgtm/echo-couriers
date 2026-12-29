@@ -78,7 +78,7 @@ function Sounds.update(view)
 			SoundFx.crash()
 			pulse(signal, 0.57, 0.28, 0.14)
 		elseif last.state == "ready" then
-			SoundFx.tripStart()
+			SoundFx.tripStart(view.size or 1)
 		end
 		-- Последние пять секунд тикают.
 		local left = math.ceil(view.battery)
