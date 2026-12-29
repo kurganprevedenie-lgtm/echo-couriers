@@ -5,6 +5,7 @@ local RunService = game:GetService("RunService")
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local Level = require(Shared:WaitForChild("Level"))
 local PetModel = require(Shared:WaitForChild("PetModel"))
+local Pace = require(Shared:WaitForChild("Pace"))
 
 local world = workspace:WaitForChild("EchoCouriersWorld", math.huge)
 local M = Enum.Material
@@ -15,7 +16,7 @@ local SMOKE, SPARKLE = "rbxasset://textures/particles/smoke_main.dds", "rbxasset
 
 -- at: где сейчас, near = nil: двигать всегда
 type Thing = { at: Vector3, near: number?, step: (self: Thing, t: number, dt: number, car: Vector3, focus: Vector3) -> () }
-type Life = { folder: Folder, things: { Thing } }
+type Life = { folder: Folder, things: { Thing }, placed: boolean } -- placed: все уже хоть раз встали на свои места
 
 local folder: Folder
 local things: { Thing }
@@ -94,6 +95,54 @@ local function butterfly(home: Vector3, color: Color3)
 	end), random:NextNumber(3, 6), random:NextNumber(0.5, 0.9), 13)
 end
 
+-- Место у стены, где никто не ездит: не на пути, не у старта, точки доставки и кружка.
+local taken: { Vector3 } = {}
+local function byWall(): (number?, number)
+	local half = Level.size / 2 - 5
+	for _ = 1, 200 do
+		local x, z = random:NextNumber(-half, half), random:NextNumber(-half, half)
+		if Level.blocked(x, z, 1.8) or not Level.blocked(x, z, 4) then
+			continue
+		end
+		local fits = true
+		for _, r in Level.routes do
+			for _, p in { V(r.sx, 0, r.sz), V(r.gx, 0, r.gz), V(r.cx, 0, r.cz) } do
+				fits = fits and (p - V(x, 0, z)).Magnitude > 13
+			end
+		end
+		for _, p in taken do
+			fits = fits and (p - V(x, 0, z)).Magnitude > 16
+		end
+		if fits then
+			table.insert(taken, V(x, 0, z))
+			return x, z
+		end
+	end
+	return nil, 0
+end
+-- Житель у стены: стоит, поглядывает и машет, а подъехала машина: подпрыгивает от радости и поворачивается к ней.
+local function neighbour(scale: number, build: (k: any) -> ())
+	local x, z = byWall()
+	if not x then
+		return
+	end
+	local body = creature(scale, { armL = V(-0.8, 2, 0), armR = V(0.8, 2, 0), head = V(0, 2.6, 0) }, build)
+	local yaw, joy, shift = random:NextNumber(0, 6), 0, random:NextNumber(0, 9)
+	add(V(x, 0, z), NEAR, function(_, t: number, dt: number, car: Vector3)
+		local gap = (car - V(x, 0, z)) * V(1, 0, 1)
+		local close = gap.Magnitude < 20
+		joy += ((if close then 1 else 0) - joy) * math.min(dt * 6, 1)
+		local want = if gap.Magnitude < 45 then facing(gap.X, gap.Z) else math.sin(t * 0.3 + shift) * 0.8 + shift
+		yaw += ((want - yaw + pi) % (2 * pi) - pi) * math.min(dt * 5, 1)
+		local up = math.abs(math.sin(t * 7 + shift)) * joy
+		PetModel.place(body, move(x, 0.2 + up * 1.3, z) * turn(0, yaw, 0), {
+			armR = turn(0, 0, joy * (2.4 + math.sin(t * 13) * 0.4)),
+			armL = turn(0, 0, -joy * up * 1.2),
+			head = turn(0, math.sin(t * 0.9 + shift) * 0.3 * (1 - joy), 0),
+		})
+	end)
+end
+
 local LIFE: { [string]: () -> () } = {}
 
 function LIFE.dock()
@@ -161,6 +210,19 @@ function LIFE.dock()
 			PetModel.place(bot, move(x, math.abs(math.sin(t * 7)) * 0.15, z) * turn(0, facing(0, math.cos(a)), 0), { legA = turn(step, 0, 0), legB = turn(-step, 0, 0) })
 		end)
 	end
+	-- Светящиеся линии у подножия складов и стен: дорога видна даже краем глаза.
+	for i, w in Level.walls do
+		local color = if i % 2 == 0 then rgb(90, 220, 255) else rgb(255, 154, 53)
+		if i <= 4 then
+			local inner = if w.w > w.d then V(0, 0, -math.sign(w.z) * 1.5) else V(-math.sign(w.x) * 1.5, 0, 0)
+			box(if w.w > w.d then V(w.w - 8, 0.08, 0.35) else V(0.35, 0.08, w.d - 8), move(V(w.x, 0.3, w.z) + inner), color, M.Neon, 0.35)
+		else
+			for _, s in { -1, 1 } do
+				box(V(w.w - 3, 0.08, 0.3), move(w.x, 0.3, w.z + s * (w.d / 2 + 0.7)), color, M.Neon, 0.35)
+				box(V(0.3, 0.08, w.d - 3), move(w.x + s * (w.w / 2 + 0.7), 0.3, w.z), color, M.Neon, 0.35)
+			end
+		end
+	end
 	-- Дроны-почтальоны летают над крышами.
 	for i = 1, 5 do
 		local x, z = random:NextNumber(-70, 70), random:NextNumber(-70, 70)
@@ -207,6 +269,28 @@ function LIFE.moscow()
 	add(V(0, 0, 0), nil, function(_, _t, _dt, _car, focus: Vector3)
 		cloud.CFrame = move(focus.X, 36, focus.Z)
 	end)
+	-- Прохожие в шапках машут машине.
+	for i = 1, 8 do
+		neighbour(0.95, function(k)
+			local coat = ({ rgb(90, 130, 215), rgb(215, 90, 100), rgb(80, 165, 140), rgb(235, 175, 80) })[i % 4 + 1]
+			local hat = ({ rgb(255, 120, 110), rgb(255, 214, 110), rgb(130, 200, 255) })[i % 3 + 1]
+			k.egg(0, 1.3, 0, 1.8, 2.3, 1.6, coat)
+			k.both(function(s) k.egg(s * 0.42, 0.25, -0.15, 0.6, 0.5, 0.95, rgb(70, 62, 84)) end)
+			k.g("head")
+			k.egg(0, 2.15, 0, 1.5, 0.55, 1.5, hat) -- шарф
+			k.egg(0, 2.85, 0, 1.45, 1.35, 1.35, rgb(255, 218, 188))
+			k.eyes(0.32, 2.9, -0.6, 0.32)
+			k.cheeks(0.48, 2.65, -0.58)
+			k.egg(0, 3.35, 0.02, 1.6, 0.9, 1.5, hat)
+			k.egg(0, 3.12, 0, 1.66, 0.36, 1.56, rgb(255, 255, 255))
+			k.egg(0, 3.95, 0, 0.5, 0.5, 0.5, rgb(255, 255, 255))
+			k.both(function(s)
+				k.g(if s < 0 then "armL" else "armR")
+				k.egg(s * 0.95, 1.55, 0, 0.5, 1.2, 0.5, coat)
+				k.egg(s * 1, 0.95, -0.05, 0.46, 0.46, 0.46, hat)
+			end)
+		end)
+	end
 	-- Голуби стайкой облетают город, над ним плывут воздушные шары.
 	for i = 1, 7 do
 		local bird = creature(1.2, WINGS, function(k)
@@ -240,6 +324,50 @@ function LIFE.moscow()
 end
 
 function LIFE.garden()
+	-- Гномы с лейками радуются машине.
+	for i = 1, 7 do
+		neighbour(0.85, function(k)
+			local coat = ({ rgb(90, 150, 220), rgb(235, 120, 90), rgb(120, 180, 90) })[i % 3 + 1]
+			k.egg(0, 1.2, 0, 1.9, 2.1, 1.7, coat)
+			k.both(function(s) k.egg(s * 0.45, 0.2, -0.2, 0.7, 0.5, 1, rgb(110, 74, 56)) end)
+			k.g("head")
+			k.egg(0, 2.6, 0, 1.4, 1.2, 1.3, rgb(255, 216, 184))
+			k.egg(0, 2.2, -0.45, 1.4, 1.5, 0.8, rgb(255, 255, 255))
+			k.egg(0, 2.65, -0.75, 0.35, 0.32, 0.35, rgb(255, 170, 150))
+			k.eyes(0.3, 2.85, -0.58, 0.28)
+			for j = 0, 3 do k.egg(0, 3.2 + j * 0.45, j * 0.12, 1.6 - j * 0.4, 0.8, 1.6 - j * 0.4, rgb(226, 70, 70)) end
+			k.g("armL")
+			k.egg(-0.95, 1.5, -0.2, 0.5, 1.1, 0.5, coat)
+			k.egg(-1.1, 0.95, -0.7, 0.9, 0.9, 0.9, rgb(70, 175, 165))
+			k.egg(-1.1, 1.15, -1.35, 0.25, 0.25, 0.8, rgb(70, 175, 165), turn(0.5, 0, 0))
+			k.g("armR")
+			k.egg(0.95, 1.5, -0.1, 0.5, 1.1, 0.5, coat)
+			k.egg(1, 0.95, -0.15, 0.4, 0.4, 0.4, rgb(255, 216, 184))
+		end)
+	end
+	-- Фонтанчики в прудах: струя вверх, капли падают назад.
+	for _, at in { V(0, 1, 49), V(83 * math.cos(math.rad(54)), 1, 83 * math.sin(math.rad(54))) } do
+		for i = 1, 3 do
+			local spray = emitter(at, SPARKLE, { Rate = 16, Lifetime = NumberRange.new(0.8, 1.1), Speed = NumberRange.new(9 + i * 2, 11 + i * 2), Size = NumberSequence.new(0.5, 0.2), Color = ColorSequence.new(rgb(215, 245, 255)), Acceleration = V(0, -24, 0), SpreadAngle = Vector2.new(5 + i * 5, 5 + i * 5) })
+			spray.LightEmission = 0.4
+		end
+		part(Enum.PartType.Cylinder, V(1.4, 1.6, 1.6), move(at) * turn(0, 0, pi / 2), rgb(236, 230, 240))
+	end
+	-- Большие цветы за оградой качаются от ветра.
+	for i = 1, 26 do
+		local a = i / 26 * 2 * pi
+		local far = (Level.rim or 100) + 4 + i % 3 * 1.6
+		local x, z = math.cos(a) * far, math.sin(a) * far
+		local flower = creature(1, { stem = V(0, 0, 0) }, function(k)
+			k.g("stem")
+			local h = 4 + i % 3
+			k.up(0, h / 2, 0, h, 0.35, rgb(80, 150, 70))
+			PetModel.flower(k, 0, h, 0, 2.8, ({ rgb(255, 130, 175), rgb(255, 214, 100), rgb(170, 150, 255), rgb(255, 160, 110) })[i % 4 + 1], turn(0.5, 0, 0))
+		end)
+		add(V(x, 0, z), NEAR, function(_, t: number)
+			PetModel.place(flower, move(x, 0, z), { stem = turn(math.sin(t * 1.3 + x * 0.05) * 0.09, 0, math.sin(t * 1.7 + z * 0.05) * 0.14) })
+		end)
+	end
 	local colors = { rgb(255, 160, 60), rgb(120, 190, 255), rgb(255, 130, 185), rgb(255, 225, 90) }
 	for i = 1, 14 do
 		local x, z = free(2)
@@ -271,6 +399,27 @@ function LIFE.garden()
 end
 
 function LIFE.abyss()
+	-- Светящиеся водоросли за оградой: качаются и мягко разгораются, когда машина рядом.
+	for i = 1, 20 do
+		local side, along = i % 4, (i // 4 - 2) * 38 + 12
+		local edge = Level.size / 2 + 5 + i % 3 * 1.5
+		local at = if side == 0 then V(along, 0, -edge) elseif side == 1 then V(edge, 0, along) elseif side == 2 then V(-along, 0, edge) else V(-edge, 0, -along)
+		local color = ({ rgb(90, 255, 220), rgb(255, 130, 220), rgb(150, 170, 255) })[i % 3 + 1]
+		local weed = creature(1, { low = V(0, 0, 0), high = V(0, 3, 0) }, function(k)
+			k.g("low")
+			for j = -1, 1 do k.egg(j * 0.9, 1.8, 0, 0.6, 3.8, 0.6, rgb(40, 130, 130), turn(0, 0, j * -0.2)) end
+			k.g("high")
+			for j = -1, 1 do
+				k.egg(j * 1.4, 4.4, 0, 0.5, 2.8, 0.5, rgb(60, 170, 150), turn(0, 0, j * -0.25))
+				k.egg(j * 1.75, 5.9, 0, 0.9, 0.9, 0.9, color, nil, M.Neon)
+			end
+		end)
+		add(at, NEAR, function(_, t: number, _dt, car: Vector3)
+			local near = math.clamp(1 - ((car - at) * V(1, 0, 1)).Magnitude / 34, 0, 1)
+			local sway = math.sin(t * 1.1 + i)
+			PetModel.place(weed, move(at) * turn(0, i, 0), { low = turn(0, 0, sway * 0.08), high = turn(0, 0, sway * 0.2), }, 1 + near * 0.35)
+		end)
+	end
 	-- Кит проплывает рядом со станцией.
 	local whale = creature(6, { tail = V(0, 0, 3) }, function(k)
 		local c, belly = rgb(52, 92, 145), rgb(150, 190, 215)
@@ -342,6 +491,42 @@ function LIFE.abyss()
 end
 
 function LIFE.village()
+	-- Подсолнухи за забором поворачиваются за машиной, как за солнцем.
+	for i = 1, 22 do
+		local side, along = if i % 2 == 0 then 1 else -1, -92 + i * 8
+		local x, z = side * (Level.size / 2 + 4 + i % 3), along
+		local yaw = side * pi / 2
+		local plant = creature(1, { head = V(0, 5.6, 0) }, function(k)
+			k.up(0, 2.8, 0, 5.6, 0.4, rgb(90, 150, 70))
+			k.egg(0.7, 2.6, 0, 1.5, 0.25, 0.8, rgb(110, 175, 80), turn(0, 0, 0.5))
+			k.g("head")
+			for j = 0, 9 do
+				local a = j * pi / 5
+				k.egg(math.cos(a) * 1.25, 5.6 + math.sin(a) * 1.25, -0.2, 1, 1, 0.35, rgb(255, 202, 60))
+			end
+			k.egg(0, 5.6, -0.3, 1.9, 1.9, 0.6, rgb(120, 78, 50))
+			k.eyes(0.36, 5.75, -0.62, 0.36)
+		end)
+		add(V(x, 0, z), NEAR, function(_, t: number, dt: number, car: Vector3)
+			local gap = car - V(x, 0, z)
+			local want = if gap.Magnitude < 80 then facing(gap.X, gap.Z) else side * pi / 2
+			yaw += ((want - yaw + pi) % (2 * pi) - pi) * math.min(dt * 2.5, 1)
+			PetModel.place(plant, move(x, 0, z), { head = turn(0, yaw, 0) * turn(-0.25 + math.sin(t * 1.2 + i) * 0.05, 0, 0) })
+		end)
+	end
+	-- Бельё на верёвке колышется за северным забором.
+	for line = 0, 1 do
+		local x0, z0 = -62 + line * 92, -Level.size / 2 - 5
+		for i = 0, 1 do box(V(0.5, 7, 0.5), move(x0 + i * 26, 3.5, z0), rgb(140, 96, 62), M.Wood) end
+		box(V(26, 0.12, 0.12), move(x0 + 13, 6.6, z0), rgb(240, 235, 225))
+		for i = 1, 6 do
+			local x, wide, tall = x0 + i * 3.7, 2 + i % 3 * 0.5, 2.6 + i % 2
+			local cloth = box(V(wide, tall, 0.1), move(x, 6.6 - tall / 2, z0), ({ rgb(255, 250, 240), rgb(240, 120, 120), rgb(120, 180, 235), rgb(255, 214, 120) })[i % 4 + 1])
+			add(V(x, 0, z0), NEAR, function(_, t: number)
+				cloth.CFrame = move(x, 6.6, z0) * turn(math.sin(t * 2 + i * 0.7) * 0.28 + 0.12, 0, math.sin(t * 1.4 + i) * 0.04) * move(0, -tall / 2, 0)
+			end)
+		end
+	end
 	-- Куры разбегаются от машины, потом возвращаются.
 	for i = 1, 9 do
 		local x, z = free(3)
@@ -490,6 +675,18 @@ end
 local lives: { [string]: Life } = {}
 local current: Life? = nil
 
+-- Слабый телефон: мелочи двигаются через кадр и только совсем рядом, частиц меньше.
+local pace, weak, odd, late = Pace.new(), false, false, 0
+local function thin(life: Life)
+	for _, d in life.folder:GetDescendants() do
+		if d:IsA("ParticleEmitter") then
+			local full = d:GetAttribute("Rate") or d.Rate
+			d:SetAttribute("Rate", full)
+			d.Rate = if weak then full * 0.35 else full
+		end
+	end
+end
+
 local function refresh()
 	if current then
 		current.folder.Parent = nil
@@ -503,10 +700,13 @@ local function refresh()
 	local life = lives[id]
 	if not life then
 		folder, things, random = Instance.new("Folder"), {}, Random.new(11)
-		folder.Name = "MapLife"
+		folder.Name, taken = "MapLife", {}
 		build()
-		life = { folder = folder, things = things }
+		life = { folder = folder, things = things, placed = false }
 		lives[id] = life
+		if weak then
+			thin(life)
+		end
 	end
 	life.folder.Parent = workspace
 	current = life
@@ -517,6 +717,18 @@ refresh()
 local clock = 0
 RunService.RenderStepped:Connect(function(dt)
 	local life = current
+	if Pace.feed(pace, dt) ~= weak then
+		weak = pace.weak
+		for _, each in lives do
+			thin(each)
+		end
+	end
+	late += dt
+	odd = not odd
+	if weak and odd then
+		return
+	end
+	dt, late = late, 0
 	if not life then
 		return
 	end
@@ -536,8 +748,9 @@ RunService.RenderStepped:Connect(function(dt)
 	local car = if robot and robot:IsA("BasePart") then robot.Position else V(0, 500, 0)
 	for _, thing in life.things do
 		local near = thing.near
-		if not near or ((thing.at - focus) * V(1, 0, 1)).Magnitude < near or clock < 0.5 then
+		if not near or ((thing.at - focus) * V(1, 0, 1)).Magnitude < (if weak then near * 0.55 else near) or not life.placed then
 			thing:step(clock, dt, car, focus)
 		end
 	end
+	life.placed = true
 end)
