@@ -1,6 +1,9 @@
 -- Своё выступление у каждого персонажа в сцене: выход, танец, звуки по смыслу и цвета салюта.
 -- Двигаем детали по именам из Characters/README.md: Head, Arm_L, Arm_R и груз в руках.
 -- Персонажа с другими именами деталей танцует целиком, поэтому новая модель не сломается.
+-- На «Садовом квартале» выступления другие: GardenDances.luau.
+local Level = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("Level"))
+
 local Dances = {}
 
 local PI = math.pi
@@ -251,8 +254,17 @@ local GROUPS = {
 	Lid = "lid", Peek_Neon = "peek", Cable = "cable",
 }
 
+local gardenShows: { [string]: Show } = require(script.Parent:WaitForChild("GardenDances"))({
+	move = move,
+	turn = turn,
+	ramp = ramp,
+	bump = bump,
+	hop = hop,
+	rgb = rgb,
+})
+
 function Dances.get(id: string): Show
-	return shows[id] or common
+	return (if Level.id == "garden" then gardenShows[id] else shows[id]) or common
 end
 
 -- Возвращает функцию, которая ставит персонажа в позу. Ноги модели стоят в model.WorldPivot.

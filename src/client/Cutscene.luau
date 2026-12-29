@@ -1,5 +1,6 @@
 -- Короткая сцена после доставки: персонаж выходит, танцует под салют и говорит одну фразу.
 -- Танцы: Dances.luau, салют: Fireworks.luau, звуки: SoundFx.luau.
+-- На «Садовом квартале» своё место и фонарики: GardenStage.luau, свои танцы: GardenDances.luau.
 -- Модели лежат в src/shared/Characters. Нет модели или она сломана: выходит временный робот.
 local Players = game:GetService("Players")
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
@@ -10,6 +11,7 @@ local Theme = require(Shared:WaitForChild("Theme"))
 local Config = require(Shared:WaitForChild("Config"))
 local Dances = require(script.Parent:WaitForChild("Dances"))
 local Fireworks = require(script.Parent:WaitForChild("Fireworks"))
+local GardenStage = require(script.Parent:WaitForChild("GardenStage"))
 local SoundFx = require(script.Parent:WaitForChild("SoundFx"))
 
 local Cutscene = {}
@@ -39,20 +41,23 @@ local function block(size: Vector3, offset: Vector3, look)
 	p.Material = look.Material
 	p.Parent = stage
 end
-block(Vector3.new(260, 1, 90), Vector3.new(0, -0.5, 10), Theme.Floor)
-block(Vector3.new(260, 9, 2), Vector3.new(0, 4.5, 24), Theme.Floor)
-block(Vector3.new(260, 0.4, 2.2), Vector3.new(0, 9, 24), Theme.Goal)
--- Круглая сцена.
-for i, look in { Theme.Wall, Theme.Goal } do
-	local p = Instance.new("Part")
-	p.Shape = Enum.PartType.Cylinder
-	p.Anchored = true
-	p.CanCollide = false
-	p.Size = if i == 1 then Vector3.new(0.2, 11, 11) else Vector3.new(0.1, 11.8, 11.8)
-	p.CFrame = CFrame.new(STAGE + Vector3.new(0, p.Size.X / 2, 0)) * CFrame.Angles(0, 0, math.pi / 2)
-	p.Color = look.Color
-	p.Material = look.Material
-	p.Parent = stage
+-- Сцена «Дока 7».
+local function buildDock()
+	block(Vector3.new(260, 1, 90), Vector3.new(0, -0.5, 10), Theme.Floor)
+	block(Vector3.new(260, 9, 2), Vector3.new(0, 4.5, 24), Theme.Floor)
+	block(Vector3.new(260, 0.4, 2.2), Vector3.new(0, 9, 24), Theme.Goal)
+	-- Круглая сцена.
+	for i, look in { Theme.Wall, Theme.Goal } do
+		local p = Instance.new("Part")
+		p.Shape = Enum.PartType.Cylinder
+		p.Anchored = true
+		p.CanCollide = false
+		p.Size = if i == 1 then Vector3.new(0.2, 11, 11) else Vector3.new(0.1, 11.8, 11.8)
+		p.CFrame = CFrame.new(STAGE + Vector3.new(0, p.Size.X / 2, 0)) * CFrame.Angles(0, 0, math.pi / 2)
+		p.Color = look.Color
+		p.Material = look.Material
+		p.Parent = stage
+	end
 end
 -- Прожектор спереди, чтобы лицо персонажа было видно ночью.
 local lamp = Instance.new("Part")
@@ -110,6 +115,7 @@ local show: Dances.Show? = nil
 local animate: ((t: number) -> Dances.Pose)? = nil
 local fireworks: ((t: number) -> ())? = nil
 local nextSound = 1
+local built = false
 
 local function load(id: string): Model?
 	local file = Characters:FindFirstChild(id)
@@ -141,6 +147,15 @@ local function placeholder(index: number): Model
 end
 
 function Cutscene.show(index: number)
+	local garden = Level.id == "garden"
+	if not built then -- карту выбирают в меню, поэтому место строим перед первой сценой
+		built = true
+		if garden then
+			GardenStage.build(stage, STAGE)
+		else
+			buildDock()
+		end
+	end
 	local route = Level.routes[index]
 	local model = load(route.id) or placeholder(index)
 	-- Сварка двигает детали только в мире, поэтому ставим их на места сами. Несколько проходов для цепочек.
@@ -170,7 +185,7 @@ function Cutscene.show(index: number)
 	actor = model
 	show = Dances.get(route.id)
 	animate = Dances.rig(model, show, CFrame.new(STAGE + Vector3.new(0, 0.2, 0)))
-	fireworks = Fireworks.new(stage, STAGE, show.colors)
+	fireworks = (if garden then GardenStage.effect else Fireworks.new)(stage, STAGE, show.colors)
 	nextSound = 1
 	SoundFx.entrance()
 	stage.Parent = workspace

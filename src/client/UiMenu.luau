@@ -1,17 +1,14 @@
 local Input = game:GetService("UserInputService")
-local RunService = game:GetService("RunService")
 local StarterGui = game:GetService("StarterGui")
 local TweenService = game:GetService("TweenService")
-local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local Sounds = require(script.Parent:WaitForChild("Sounds"))
 
 local Menu = {}
 
 -- Карты в меню «Уровни», id из Level.luau. ready = false: кнопка серая.
--- Пока модель «Садового квартала» не загружена в Roblox, он открыт только в Studio, с простыми коробками.
 local LEVELS = {
 	{ id = "dock", name = "Док 7", ready = true },
-	{ id = "garden", name = "Садовый квартал", ready = Shared:FindFirstChild("GardenMesh") ~= nil or RunService:IsStudio() },
+	{ id = "garden", name = "Садовый квартал", ready = true },
 }
 
 local function gradient(frame, top, bottom)
