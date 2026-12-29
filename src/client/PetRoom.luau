@@ -366,7 +366,7 @@ function FINALES.leviafan(parent)
 		tube.Material = Enum.Material.Glass
 		jets[i] = { tube = tube, foam = part(parent, "ball", V(1.7, 1.7, 1.7), BASE, rgb(220, 255, 255), true, 0.2) }
 	end
-	local sea = part(parent, "tube", V(0.2, 26, 26), BASE * at(0, -0.9, 0) * UP, rgb(40, 170, 200), true, 0.55)
+	local sea = part(parent, "tube", V(0.2, 26, 26), BASE * at(0, -0.9, 0) * UP, rgb(40, 150, 185), false, 0.45)
 	return function(t)
 		sea.Size = V(0.2, 24 + math.sin(t * 2), 24 + math.sin(t * 2))
 		for i, jet in jets do
@@ -469,7 +469,8 @@ function FINALES.grifon(parent)
 	end
 end
 PetRoom.FINALES = FINALES
-local EPICS = PetFinales(part, BASE) -- у эпических концовки поменьше
+local EPICS, MORE = PetFinales(part, BASE) -- у эпических концовки поменьше, MORE: добавки к легендарным
+PetRoom.MORE = MORE
 PetRoom.EPICS = EPICS
 
 -- Состояние ----------------------------------------------------------------------
@@ -483,7 +484,7 @@ local accent = rgb(90, 220, 255)
 
 type Show = {
 	pet: Pets.Pet, body: any, t: number, wait: number, props: { any }, folder: Folder, color: Color3,
-	finale: ((number, CFrame) -> ())?, epicAt: number?, nextCue: number, cues: { { any } }, dark: boolean, landed: boolean,
+	finale: ((number, CFrame) -> ())?, epicAt: number?, more: ((number) -> ())?, nextCue: number, cues: { { any } }, dark: boolean, landed: boolean,
 }
 local show: Show? = nil
 local shake, flash = 0, 0
@@ -798,6 +799,7 @@ local function updateShow(s: Show, dt: number)
 		PetModel.shade(s.body, false)
 		local make = FINALES[s.pet.id]
 		s.finale = if make then make(s.folder) else nil
+		s.more = if MORE[s.pet.id] then MORE[s.pet.id](s.folder) else nil
 	end
 	-- Эпический встал на место: за спиной вырастает его концовка.
 	if not legend and EPICS[s.pet.id] and after > ENTER + 0.2 then
@@ -814,6 +816,9 @@ local function updateShow(s: Show, dt: number)
 		for i, p in s.props do
 			local px, py, pz, ps = move(i, n, since)
 			PetModel.place(p, BASE * at(px, py, pz) * turn(since * 1.2 + i, since * 1.7 + i * 2, 0), {}, math.max(ps * size, 0.02))
+		end
+		if s.more then
+			s.more(since)
 		end
 		if s.finale and legend then
 			s.finale(since, place)

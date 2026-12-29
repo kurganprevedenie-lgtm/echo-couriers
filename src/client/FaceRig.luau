@@ -83,6 +83,15 @@ function FaceRig.new(model: Model): Rig
 			end
 			dark = dark or p.dark
 		end
+		if not dark then -- светящиеся глаза на экране: соседние детали это очки и рамка, их не трогаем
+			for i = #pieces, 1, -1 do
+				if not table.find(cores, pieces[i]) then
+					used[pieces[i]] = nil
+					table.remove(pieces, i)
+				end
+			end
+			big = pieces[1]
+		end
 		-- Цвет века: как у головы за глазом.
 		local skin, room = nil, math.huge
 		for _, p in all do
@@ -147,7 +156,8 @@ local function tall(piece: Piece, k: number)
 end
 
 -- После того, как танец расставил детали. open: насколько открыт рот.
-function FaceRig.update(rig: Rig, t: number, seed: number, open: number)
+-- ahead: не водить глазами. Нужно там, где модель двигают целиком через PivotTo: сдвиг зрачков копился бы с каждым кадром.
+function FaceRig.update(rig: Rig, t: number, seed: number, open: number, ahead: boolean?)
 	local shut = Face.blink(t, seed)
 	if shut ~= rig.shut then
 		rig.shut = shut
@@ -166,7 +176,7 @@ function FaceRig.update(rig: Rig, t: number, seed: number, open: number)
 			end
 		end
 	end
-	local look = Face.look(t, seed)
+	local look = if ahead then 0 else Face.look(t, seed)
 	if look ~= 0 then
 		for _, eye in rig.eyes do
 			for _, p in eye.pieces do

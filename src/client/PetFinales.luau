@@ -1,4 +1,4 @@
--- Концовки эпических питомцев: у каждого за спиной вырастает своё. Поменьше, чем у легендарных (те в PetRoom.luau).
+-- Концовки эпических питомцев: у каждого за спиной вырастает своё. Главные концовки легендарных в PetRoom.luau, здесь по две добавки к ним (MORE).
 -- Каждая строит детали и возвращает функцию кадра. t: секунды с начала концовки.
 local rgb = Color3.fromRGB
 local at, turn, V = CFrame.new, CFrame.Angles, Vector3.new
@@ -11,7 +11,7 @@ local function rise(t: number, from: number, long: number): number -- от 0 д�
 end
 
 -- part(parent, форма, размер, место, цвет, неон, прозрачность), BASE: пол под питомцем
-return function(part, BASE: CFrame): { [string]: (Instance) -> (number) -> () }
+return function(part, BASE: CFrame): ({ [string]: (Instance) -> (number) -> () }, { [string]: (Instance) -> (number) -> () })
 	local F = {}
 	local AWAY = BASE * at(0, -80, 0)
 
@@ -252,5 +252,160 @@ return function(part, BASE: CFrame): { [string]: (Instance) -> (number) -> () }
 			end
 		end
 	end
-	return F
+
+	-- Добавки к концовкам легендарных
+	local L = {}
+	local WHITE = rgb(255, 255, 255)
+	-- Летят вверх и начинают снова: пузыри, искры, шарики.
+	local function floats(parent, n: number, size: number, colors: { Color3 }, neon: boolean, pace: number)
+		local list = {}
+		for i = 1, n do
+			local d = size * (0.7 + i % 3 * 0.3)
+			list[i] = part(parent, "ball", V(d, d, d), AWAY, colors[i % #colors + 1], neon, if neon then 0.15 else 0)
+		end
+		return function(t: number)
+			for i, p in list do
+				local k = (t * pace * (0.8 + i % 4 * 0.12) + i * 0.618) % 1
+				p.CFrame = if t * pace * 1.4 > i / n * 0.6 then BASE * at(((i * 0.754) % 1 - 0.5) * 20 + sin(t * 1.5 + i) * 0.7, k * 12 - 0.8, 5 + i % 4 * 1.4) else AWAY
+			end
+		end
+	end
+	-- Звездорык: созвездие льва загорается звезда за звездой, и мигают дальние звёзды.
+	function L.zvezdoryk(parent)
+		local spots = { { -7, 4 }, { -5.6, 6.6 }, { -3, 7.8 }, { -0.4, 6.8 }, { 3.2, 7.4 }, { 6, 5.8 }, { 7.4, 8.4 } }
+		local dots, lines, sky = {}, {}, floats(parent, 14, 0.24, { WHITE, rgb(200, 180, 255) }, true, 0.12)
+		for i, p in spots do
+			dots[i] = part(parent, "ball", V(0.7, 0.7, 0.7), AWAY, rgb(255, 240, 170), true)
+			local q = spots[i + 1]
+			if q then
+				local dx, dy = q[1] - p[1], q[2] - p[2]
+				lines[i] = { part(parent, "box", V(math.sqrt(dx * dx + dy * dy) - 0.6, 0.1, 0.1), AWAY, rgb(190, 170, 255), true, 0.3), at((p[1] + q[1]) / 2, (p[2] + q[2]) / 2, 9) * turn(0, 0, math.atan2(dy, dx)) }
+			end
+		end
+		return function(t)
+			sky(t)
+			for i, p in spots do
+				local on = t > 0.4 + i * 0.25
+				dots[i].CFrame = if on then BASE * at(p[1], p[2], 9) else AWAY
+				if lines[i] then lines[i][1].CFrame = if t > 0.6 + i * 0.25 then BASE * lines[i][2] else AWAY end
+			end
+		end
+	end
+	-- Жар-птица: огненные крылья во всю сцену и искры вверх.
+	function L.zharptica(parent)
+		local plumes, embers = {}, floats(parent, 16, 0.3, { rgb(255, 220, 90), rgb(255, 130, 40) }, true, 0.4)
+		for i = 1, 14 do plumes[i] = part(parent, "box", V(0.9, 1, 0.2), AWAY, ({ rgb(255, 90, 40), rgb(255, 170, 50), rgb(255, 226, 110) })[i % 3 + 1], true, 0.15) end
+		return function(t)
+			embers(t)
+			for i, p in plumes do
+				local side, j = if i % 2 == 0 then 1 else -1, (i + 1) // 2
+				local long = math.max((3 + j * 0.55) * rise(t, 0.2 + j * 0.08, 0.6), 0.05)
+				p.Size = V(0.9, long, 0.2)
+				p.CFrame = BASE * at(side * 1.6, 3, 7) * turn(0, 0, side * (-0.35 - j * 0.2 + sin(t * 3 - j * 0.3) * 0.12)) * at(0, 3.4 + long / 2, 0)
+			end
+		end
+	end
+	-- Цветорог: по кругу вырастают цветы, над ними летят мыльные пузыри.
+	function L.cvetorog(parent)
+		local flowers, soap = {}, floats(parent, 12, 0.7, { rgb(190, 235, 255), rgb(255, 205, 235) }, false, 0.16)
+		for i = 1, 10 do
+			local petals = {}
+			for j = 1, 5 do petals[j] = part(parent, "ball", V(0.62, 0.62, 0.62), AWAY, ({ rgb(255, 130, 180), rgb(255, 214, 100), rgb(160, 150, 255) })[i % 3 + 1]) end
+			flowers[i] = { part(parent, "tube", V(1.4, 0.16, 0.16), AWAY, rgb(90, 180, 90)), part(parent, "ball", V(0.6, 0.6, 0.6), AWAY, rgb(255, 240, 160)), petals }
+		end
+		return function(t)
+			soap(t)
+			for i, f in flowers do
+				local up, a = rise(t, 0.2 + i * 0.1, 0.5), pi * (i - 0.5) / 10
+				local spot = if up > 0.02 then BASE * at(cos(a) * 5.6, 1.5 * up, sin(a) * 4.4) * turn(0, 0, sin(t * 2 + i) * 0.08) else AWAY
+				f[1].CFrame, f[2].CFrame = spot * at(0, -0.7, 0) * UP, spot * at(0, 0, -0.2)
+				for j, p in f[3] do p.CFrame = spot * at(cos(j * 1.257 + t) * 0.52, sin(j * 1.257 + t) * 0.52, 0) end
+			end
+		end
+	end
+	-- Левиафанчик: рыбки выпрыгивают дугой, вокруг поднимаются пузыри.
+	function L.leviafan(parent)
+		local fish, air = {}, floats(parent, 18, 0.5, { rgb(180, 245, 255), rgb(120, 220, 240) }, false, 0.28)
+		for i = 1, 5 do
+			local c = ({ rgb(255, 170, 70), rgb(255, 120, 150), rgb(255, 226, 100) })[i % 3 + 1]
+			fish[i] = { part(parent, "ball", V(1, 1, 1), AWAY, c), part(parent, "box", V(0.7, 0.9, 0.2), AWAY, c) }
+		end
+		return function(t)
+			air(t)
+			for i, f in fish do
+				local k = (t * 0.55 + i * 0.37) % 1
+				local spot = BASE * at(-9 + k * 18, sin(k * pi) * 6.5 - 1.5, 6 + i % 2 * 1.5) * turn(0, 0, cos(k * pi) * 1.1)
+				f[1].CFrame, f[2].CFrame = spot, spot * at(-0.75, 0, 0) * turn(0, 0, sin(t * 12 + i) * 0.4)
+			end
+		end
+	end
+	-- Горыныч: за спиной вырастают вулканы, по бокам горка сокровищ.
+	function L.gorynych(parent)
+		local hills, gold, ash = {}, {}, floats(parent, 14, 0.36, { rgb(255, 150, 50), rgb(255, 90, 40) }, true, 0.35)
+		for i = 1, 3 do
+			hills[i] = {}
+			for j = 1, 5 do hills[i][j] = part(parent, "tube", V(1.3, 1, 1), AWAY, if j == 5 then rgb(255, 130, 40) else rgb(92 - j * 6, 66 - j * 4, 80 - j * 4), j == 5) end
+		end
+		for i = 1, 16 do gold[i] = part(parent, "tube", V(0.22, 1, 1), AWAY, rgb(255, 205, 80)) end
+		return function(t)
+			ash(t)
+			for i, hill in hills do
+				local up, tall = rise(t, i * 0.15, 0.9), if i == 2 then 1.35 else 1
+				for j, p in hill do
+					local d = (6.6 - j * 1.1) * tall
+					p.Size = V(1.3 * tall, d, d)
+					p.CFrame = BASE * at((i - 2) * 7, (j - 0.5) * 1.3 * tall - 8 * (1 - up) - 0.8, 11) * UP
+				end
+			end
+			for i, p in gold do
+				local side = if i % 2 == 0 then 1 else -1
+				local fall = math.clamp((t - 0.5 - i * 0.07) * 2.4, 0, 1)
+				p.CFrame = if fall > 0 then BASE * at(side * (4.6 + i * 0.73 % 2), 9 * (1 - fall * fall) - 0.9 + i // 6 * 0.3, 1.5 + i * 0.41 % 2) * turn(0.2, i, 0.15) * UP else AWAY
+			end
+		end
+	end
+	-- Тортозавр: взлетают воздушные шары, по бокам падают подарки с бантами.
+	function L.tortozavr(parent)
+		local balls, gifts = {}, {}
+		for i = 1, 8 do balls[i] = { part(parent, "ball", V(1.7, 1.7, 1.7), AWAY, ({ rgb(255, 110, 130), rgb(110, 200, 255), rgb(255, 220, 100), rgb(160, 230, 150) })[i % 4 + 1]), part(parent, "box", V(0.06, 2.6, 0.06), AWAY, WHITE) } end
+		for i = 1, 6 do
+			local c = ({ rgb(120, 190, 255), rgb(255, 150, 190), rgb(255, 220, 120) })[i % 3 + 1]
+			gifts[i] = { part(parent, "box", V(1.5, 1.3, 1.5), AWAY, c), part(parent, "box", V(0.3, 1.34, 1.54), AWAY, WHITE), part(parent, "ball", V(0.5, 0.5, 0.5), AWAY, rgb(255, 90, 110)) }
+		end
+		return function(t)
+			for i, b in balls do
+				local side = if i % 2 == 0 then 1 else -1
+				local y = -3 + 9 * rise(t, 0.3 + i * 0.12, 1.4) + sin(t * 1.4 + i) * 0.5
+				local spot = BASE * at(side * (6.2 + i * 0.5) + sin(t + i) * 0.4, y + i % 3 * 0.9, 6)
+				b[1].CFrame, b[2].CFrame = spot, spot * at(0, -2.1, 0)
+			end
+			for i, g in gifts do
+				local side = if i % 2 == 0 then 1 else -1
+				local fall = math.clamp((t - 0.6 - i * 0.18) * 2, 0, 1)
+				local bounce = if fall >= 1 then math.abs(sin((t - 1.1 - i * 0.18) * 5)) * math.max(0.8 - (t - 1.1 - i * 0.18), 0) else 0
+				local spot = if fall > 0 then BASE * at(side * (4.4 + (i // 2) * 0.8), 10 * (1 - fall * fall) - 0.2 + bounce, 3 - i // 2 * 1.6) * turn(0, i * 0.7, 0) else AWAY
+				g[1].CFrame, g[2].CFrame, g[3].CFrame = spot, spot, spot * at(0, 0.85, 0)
+			end
+		end
+	end
+	-- Грифон Полночь: качаются два маятника, по кругу плывут бумажные звёзды.
+	function L.grifon(parent)
+		local swings, stars = {}, {}
+		for i = 1, 2 do swings[i] = { part(parent, "box", V(0.22, 5.4, 0.2), AWAY, rgb(214, 160, 84)), part(parent, "tube", V(0.4, 2, 2), AWAY, rgb(255, 214, 120)) } end
+		for i = 1, 10 do stars[i] = { part(parent, "box", V(1, 0.3, 0.16), AWAY, rgb(255, 240, 170), true), part(parent, "box", V(0.3, 1, 0.16), AWAY, rgb(255, 240, 170), true) } end
+		return function(t)
+			for i, s in swings do
+				local grow = rise(t, 0.2, 0.7)
+				local spot = BASE * at((i - 1.5) * 17, 8.6, 7) * turn(0, 0, sin(t * pi) * 0.42)
+				s[1].CFrame = if grow > 0.05 then spot * at(0, -2.7, 0) else AWAY
+				s[2].CFrame = if grow > 0.05 then spot * at(0, -5.4, -0.1) * FACE else AWAY
+			end
+			for i, s in stars do
+				local a = i * pi / 5 + t * 0.4
+				local spot = if t > 0.5 + i * 0.1 then BASE * at(cos(a) * 6.8, 0.6 + sin(t * 2 + i) * 0.5, sin(a) * 4 + 1.5) * turn(0, 0, t + i) else AWAY
+				s[1].CFrame, s[2].CFrame = spot, spot
+			end
+		end
+	end
+	return F, L
 end

@@ -586,7 +586,7 @@ function Travel.update(t: number)
 			end
 		end
 		rider.model:PivotTo(cf)
-		FaceRig.update(rider.face, t, i, if t >= ROAD and t < ARRIVE and math.abs(t - BUMP) < 0.45 then 1 else 0) -- над помехой все кричат «ух!»
+		FaceRig.update(rider.face, t, i, if t >= ROAD and t < ARRIVE and math.abs(t - BUMP) < 0.45 then 1 else 0, true) -- над помехой все кричат «ух!»
 	end
 
 	if t >= LEAVE - 0.1 then
