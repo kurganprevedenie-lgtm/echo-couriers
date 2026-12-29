@@ -150,7 +150,7 @@ end
 local tripStart = Instance.new("Sound")
 tripStart.Name = "TripStart"
 tripStart.SoundId = "rbxassetid://80507356788091"
-tripStart.Volume = 0.5
+tripStart.Volume = 0.35
 tripStart.Parent = folder
 task.spawn(function()
 	ContentProvider:PreloadAsync({ tripStart })
