@@ -100,7 +100,7 @@ for _ = 1, 170 do
 end
 near(body.speed, Config.Speed)
 
--- Кружок с секундами: не в стене, не на старте и не на финише, и по пути, без большого крюка.
+-- Кружок с секундами: не в стене, не на старте и не на финише, а у стены и с небольшим крюком.
 for _, r in Level.routes do
 	local function dist(ax, az, bx, bz)
 		return math.sqrt((ax - bx) ^ 2 + (az - bz) ^ 2)
@@ -108,7 +108,8 @@ for _, r in Level.routes do
 	assert(not Level.blocked(r.cx, r.cz, Config.Radius + 1), r.name .. ": кружок в стене")
 	local first, second = dist(r.sx, r.sz, r.cx, r.cz), dist(r.cx, r.cz, r.gx, r.gz)
 	assert(first > 15 and second > 15, r.name .. ": кружок слишком близко к старту или финишу")
-	assert(first + second < dist(r.sx, r.sz, r.gx, r.gz) * 1.25, r.name .. ": кружок не по пути")
+	assert(first + second < dist(r.sx, r.sz, r.gx, r.gz) * 1.4, r.name .. ": слишком большой крюк за кружком")
+	assert(Level.blocked(r.cx, r.cz, 6), r.name .. ": кружок должен быть у стены")
 end
 
 body = { x = 97.5, z = 75, yaw = -0.3, speed = Config.Speed }

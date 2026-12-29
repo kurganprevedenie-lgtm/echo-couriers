@@ -57,7 +57,7 @@ local function place(robot: Part, x: number, z: number, yaw: number, hop: number
 	robot.CFrame = CFrame.new(x, 1.5 + (hop or 0), z) * CFrame.Angles(0, yaw, 0)
 end
 
-type Echo = { frames: { Recording.Frame }, robot: Part, joy: ParticleEmitter, hitUntil: number }
+type Echo = { frames: { Recording.Frame }, robot: Part, joy: ParticleEmitter, smoke: ParticleEmitter, crashedAt: number?, hitUntil: number }
 local echoes: { Echo } = {}
 local player = makeRobot(Theme.Robot, 0)
 local smoke, joy = Effects.smoke(player), Effects.joy(player)
@@ -65,6 +65,7 @@ local arrow = GoalArrow.new(Theme.Goal)
 local routeIndex, battery = 1, Config.Battery
 local state = "ready" -- ready | drive | cheer | scene | over
 local sceneTime = 0
+local crashedAt: number? = nil -- когда робот впервые врезался, с этого момента дымится до конца поездки
 local cheerTime = 0 -- сколько игрок уже радуется
 local taken: { [number]: boolean } = {} -- в каких поездках кружок уже собран, до конца смены
 local body: Driving.Body = { x = 0, z = 0, yaw = 0, speed = 0 }
@@ -77,6 +78,7 @@ local function startRoute()
 	clock, nextSample, hitUntil = 0, 0, 0
 	frames = {}
 	cheerTime = 0
+	crashedAt = nil
 	for i, model in cellModels do
 		model.Parent = if i == routeIndex and not taken[i] then world else nil
 	end
@@ -86,6 +88,7 @@ local function startRoute()
 		echo.hitUntil = 0
 		echo.robot.Parent = world
 		echo.joy.Enabled = false
+		echo.smoke.Enabled = false
 		place(echo.robot, Recording.sample(echo.frames, 0))
 	end
 	state = "ready"
@@ -165,6 +168,7 @@ local function moveEcho(echo: Echo): (number, number, number, boolean)
 	local x, z, yaw = Recording.sample(echo.frames, clock)
 	local parked = not Recording.active(echo.frames, clock)
 	echo.joy.Enabled = parked
+	echo.smoke.Enabled = echo.crashedAt ~= nil and clock >= echo.crashedAt
 	if parked then
 		local t = clock - echo.frames[#echo.frames].t
 		yaw += t * Config.CheerSpin
@@ -193,6 +197,7 @@ local function drive(dt: number)
 		-- Куски стены летят от носа робота.
 		Effects.burst(world, Vector3.new(body.x - math.sin(body.yaw) * 3, 2, body.z - math.cos(body.yaw) * 3), Theme.Wall, 10)
 		Sounds.crash()
+		crashedAt = crashedAt or clock
 	end
 
 	for _, echo in echoes do
@@ -203,6 +208,7 @@ local function drive(dt: number)
 			Ui.addSeconds(-Config.HitCost)
 			echo.hitUntil = clock + Config.HitCooldown
 			hitUntil = echo.hitUntil
+			crashedAt = crashedAt or clock
 		end
 	end
 	local x, z = body.x, body.z
@@ -259,7 +265,7 @@ local function scene(dt: number)
 		return
 	end
 	local robot = makeRobot(Theme.Echo, Theme.EchoTransparency)
-	table.insert(echoes, { frames = frames, robot = robot, joy = Effects.joy(robot), hitUntil = 0 })
+	table.insert(echoes, { frames = frames, robot = robot, joy = Effects.joy(robot), smoke = Effects.smoke(robot), crashedAt = crashedAt, hitUntil = 0 })
 	routeIndex += 1
 	startRoute()
 end
@@ -316,7 +322,7 @@ RunService.RenderStepped:Connect(function(dt)
 		cheer(dt)
 	end
 	joy.Enabled = won and state ~= "ready"
-	smoke.Enabled = (body.smoke or 0) > 0 and not won
+	smoke.Enabled = crashedAt ~= nil
 	if state ~= "scene" then
 		updateCamera(dt)
 	end
