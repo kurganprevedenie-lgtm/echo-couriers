@@ -25,6 +25,8 @@ jobs:
       - name: Syntax
         run: find src tests -name '*.luau' -print0 | xargs -0 -n1 luau-compile --null
       - name: Logic tests
-        run: luau tests/logic.luau
+        run: |
+          luau tests/logic.luau
+          luau tests/village.luau
       - name: Build
         run: rojo build -o game.rbxl

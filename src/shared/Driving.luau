@@ -2,6 +2,7 @@
 local Config = require("./Config")
 local Level = require("./Level")
 local Riders = require("./Riders")
+local VillageTerrain = require("./VillageTerrain")
 
 export type Body = { x: number, z: number, yaw: number, speed: number, crashes: number?, ride: Riders.Ride?, power: number?, dashTap: number?, dashReadyAt: number?, dashRemaining: number? }
 
@@ -77,14 +78,14 @@ end
 -- turn: от -1 (вправо) до 1 (влево). coast: газ отпущен, робот катится до остановки. Меняет body на месте.
 function Driving.step(body: Body, turn: number, brake: boolean, dt: number, coast: boolean?): boolean
 	local ride = body.ride or Riders.get(nil) -- у каждого персонажа своя езда
-	local top = speedLimit(body)
+	local top = speedLimit(body) * VillageTerrain.speedFactor(Level, body.x, body.z) -- в деревне грязь и ямы
 	-- Рывок: недолго быстрее обычного, потом скорость сразу возвращается.
 	local remaining = body.dashRemaining or 0
 	local dashing = remaining > 0 and not brake
 	body.dashRemaining = if dashing then math.max(0, remaining - dt) else 0
 	if dashing then
 		top *= Config.DashMultiplier
-	elseif body.speed > top then
+	elseif body.speed > top and Level.id ~= "village" then
 		body.speed = top
 	end
 	body.yaw += math.clamp(turn, -1, 1) * Config.TurnSpeed * ride.turn * dt
@@ -93,7 +94,11 @@ function Driving.step(body: Body, turn: number, brake: boolean, dt: number, coas
 		local drop = (if brake then Config.Brake else Config.Coast) * dt
 		body.speed = if body.speed > 0 then math.max(body.speed - drop, 0) else math.min(body.speed + drop, 0)
 	else
-		body.speed = math.min(body.speed + Config.Acceleration * ride.start * (body.power or 1) * dt, top)
+		if Level.id == "village" and body.speed > top then
+			body.speed = math.max(top, body.speed - Config.Brake * dt)
+		else
+			body.speed = math.min(body.speed + Config.Acceleration * ride.start * (body.power or 1) * dt, top)
+		end
 	end
 
 	local dx, dz = -math.sin(body.yaw), -math.cos(body.yaw)

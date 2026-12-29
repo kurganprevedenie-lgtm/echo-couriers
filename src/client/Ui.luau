@@ -17,6 +17,7 @@ export type View = {
 	line: string,
 	crashes: number,
 	race: boolean, -- идёт гонка
+	surface: string?,
 }
 
 local gui = Instance.new("ScreenGui")
@@ -168,6 +169,8 @@ gui.Enabled = true
 lastUpdate = os.clock()
 
 local Ui = { wantsRace = wantsRace, level = level }
+local VillageTerrainWidget = require(script.Parent:WaitForChild("UiVillageTerrain"))
+local terrainLabel = VillageTerrainWidget.new(gui)
 
 -- Короткое название карты на сумке, длинное туда не влезает.
 function Ui.setLevel(badgeText: string)
@@ -216,6 +219,7 @@ end
 
 function Ui.update(view: View)
 	Sounds.update(view)
+	VillageTerrainWidget.update(terrainLabel, view.state, view.surface)
 	gui.Enabled = view.state ~= "scene" and view.state ~= "travel"
 	retry.Visible = view.state == "drive"
 	updateBattery(view.battery)

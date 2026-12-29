@@ -47,6 +47,16 @@ local rides: { [string]: Ride } = {
 	naut = ride(0.85, 0.75, 0.95, 1.08),
 	aqua = ride(1.05, 1.1, 1.05, 0.95),
 	mayak = ride(0.92, 0.85, 1, 1.12),
+	-- «Деревня»
+	village_courier = usual,
+	village_milk = ride(0.9, 0.8, 0.95, 1.1),
+	village_post = ride(1.08, 1.15, 1.08, 0.92),
+	village_egg = ride(1.02, 1, 1, 1),
+	village_bread = ride(0.96, 0.9, 1, 1.04),
+	village_honey = ride(1.05, 1.1, 1.05, 0.94),
+	village_tools = ride(0.88, 0.8, 0.95, 1.12),
+	village_jam = ride(0.94, 0.9, 1.05, 0.86),
+	village_rooster = ride(1.12, 1.25, 1.1, 0.84),
 }
 
 function Riders.get(id: string?): Ride

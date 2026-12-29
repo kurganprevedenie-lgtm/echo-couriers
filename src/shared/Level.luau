@@ -3,6 +3,7 @@
 local Abyss = require("./Abyss")
 local Garden = require("./Garden")
 local Moscow = require("./Moscow")
+local Village = require("./LevelVillage")
 
 -- Круглая стена. Дуга вокруг x, z: r радиус, t половина толщины, from и to углы в градусах (0 вправо, 90 вниз по карте).
 -- r = 0: просто круг радиусом t.
@@ -46,12 +47,13 @@ local maps = {
 	moscow = { name = "Москва", badge = "МОСКВА", walls = Moscow.walls, routes = Moscow.routes, firstRider = Moscow.firstRider },
 	garden = { name = "Садовый квартал", badge = "САД", walls = {}, routes = Garden.routes, curves = Garden.curves, rim = Garden.rim, firstRider = "sputnik" },
 	abyss = { name = "Abyss 8", badge = "ABYSS 8", walls = Abyss.walls, routes = Abyss.routes, firstRider = "krot" },
+	village = { name = "Деревня", badge = "ДЕРЕВНЯ", walls = Village.walls, routes = Village.routes, firstRider = "village_courier" },
 }
 
-local Level = { id = "dock", badge = maps.dock.badge, ids = { "dock", "moscow", "garden", "abyss" }, size = 204, walls = walls, routes = routes, curves = {} :: { Curve }, rim = nil :: number?, firstRider = nil :: string? }
+local Level = { id = "dock", badge = maps.dock.badge, ids = { "dock", "moscow", "garden", "abyss", "village" }, size = 204, walls = walls, routes = routes, curves = {} :: { Curve }, rim = nil :: number?, firstRider = nil :: string? }
 
 -- Все персонажи со всех карт: по этому списку Cutscene проверяет имена моделей.
-Level.couriers = {} :: { [string]: boolean }
+Level.couriers = { village_courier = true } :: { [string]: boolean }
 for _, map in maps do
 	for _, route in map.routes do
 		Level.couriers[route.id] = true
@@ -122,6 +124,12 @@ function Level.blocked(x: number, z: number, radius: number): boolean
 		end
 	end
 	return false
+end
+
+-- Покрытие замедляет только в деревне. Остальные карты сохраняют прежнюю физику.
+function Level.terrainAt(x: number, z: number): (string, number)
+	if Level.id == "village" then return Village.terrainAt(x, z) end
+	return "normal", 1
 end
 
 return Level

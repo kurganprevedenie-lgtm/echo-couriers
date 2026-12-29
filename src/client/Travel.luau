@@ -1,5 +1,5 @@
 -- Переезд между уровнями: все персонажи пройденной карты садятся в транспорт этой карты и едут на следующую.
--- «Док 7»: космолёт, «Москва»: вагон метро, «Садовый квартал»: воздушные шары, «Abyss 8»: батискаф.
+-- «Док 7»: космолёт, «Москва»: вагон метро, «Садовый квартал»: воздушные шары, «Abyss 8»: батискаф, «Деревня»: трактор с прицепом.
 -- Три части: посадка на старой карте, дорога, прибытие на новую. Места сцен и модели берём у Cutscene.
 local Players = game:GetService("Players")
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
@@ -196,6 +196,41 @@ function vehicles.abyss(k)
 		arrive = function(a) return move(-46 * (1 - a), 14 * (1 - a), 0) * turn(0, 0, -0.2 * (1 - a)) end }
 end
 
+-- Трактор тянет деревянный прицеп с сеном
+function vehicles.village(k)
+	local red, wood, plank = rgb(206, 66, 50), rgb(150, 98, 58), rgb(190, 136, 80)
+	local function wheel(x: number, d: number)
+		for _, s in { -1, 1 } do
+			k.tube(move(x, d / 2 - 0.7, s * 3) * FACE, 0.9, d, INK, M.Rubber)
+			k.tube(move(x, d / 2 - 0.7, s * 3.1) * FACE, 0.9, d * 0.5, GOLD, M.Metal)
+		end
+	end
+	k.box(move(-1, 1.4, 0), V(15.4, 0.5, 5.8), wood, M.WoodPlanks)
+	for _, s in { -1, 1 } do
+		k.box(move(-1, 2.1, s * 2.95), V(15.6, 0.5, 0.3), plank, M.Wood)
+		k.box(move(-1 + s * 7.7, 2.1, 0), V(0.3, 0.9, 5.8), plank, M.Wood)
+		k.egg(move(-1 + s * 6.4, 2, 2), V(2.6, 1.6, 1.6), rgb(226, 188, 88), M.Grass)
+	end
+	wheel(-6, 2.4)
+	wheel(3.6, 2.4)
+	k.box(move(7.6, 1.2, 0), V(2.4, 0.3, 0.3), INK, M.Metal)
+	k.box(move(12.6, 2.9, 0), V(5.4, 2, 2.6), red)
+	k.box(move(9.6, 2.4, 0), V(2.6, 1.4, 3.6), red)
+	k.box(move(9.4, 6.6, 0), V(3.4, 0.35, 4), red)
+	for _, s in { -1, 1 } do
+		for _, x in { 8.1, 10.8 } do
+			k.box(move(x, 4.8, s * 1.7), V(0.25, 3.6, 0.25), INK, M.Metal)
+		end
+		k.tube(move(15.4, 3.1, s * 0.8), 0.3, 0.7, LAMP, M.Neon)
+	end
+	k.tube(move(13.6, 5, 0) * UP, 2.6, 0.45, INK, M.Metal)
+	wheel(9.2, 4.6)
+	wheel(14, 2.8)
+	return { deck = 1.7, far = 22, start = "horn", ride = "wind",
+		leave = function(a) return move(58 * a * a, 0, 0) end,
+		arrive = function(a) return move(-58 * (1 - a), 0, 0) end }
+end
+
 -- Дорога: цвет вначале и в конце, что пролетает мимо
 type Fly = { part: BasePart, at: Vector3, speed: number, rise: number }
 local ROADS: { [string]: { any } } = {
@@ -203,6 +238,7 @@ local ROADS: { [string]: { any } } = {
 	moscow = { rgb(44, 42, 58), rgb(120, 180, 150), "tunnel" },
 	garden = { rgb(126, 198, 240), rgb(36, 112, 156), "clouds" },
 	abyss = { rgb(18, 86, 118), rgb(16, 20, 56), "bubbles" },
+	village = { rgb(140, 200, 236), rgb(250, 196, 130), "fields" },
 }
 local function buildRoad(kind: string, parent: Instance): { Fly }
 	local list: { Fly } = {}
@@ -225,6 +261,18 @@ local function buildRoad(kind: string, parent: Instance): { Fly }
 			fly(V(1.2, 34, 1.2), V(i * 12, 15, 16), rgb(84, 78, 98), M.Concrete, 55, 0, false)
 			fly(V(4, 0.7, 0.5), V(i * 12 + 6, 11, 15.6), LAMP, M.Neon, 55, 0, false)
 			fly(V(1, 0.3, 12), V(i * 12 + 3, -0.6, 0), rgb(116, 84, 66), M.Wood, 55, 0, false)
+		end
+		return list
+	end
+	if kind == "fields" then
+		local floor = newPart(parent, V(300, 1, 130), rgb(122, 168, 80), M.Grass)
+		floor.Position = WAY + V(0, -1.2, 40)
+		for i = 0, 11 do
+			fly(V(0.5, 3, 0.5), V(i * 12, 0.6, 9), rgb(196, 152, 98), M.Wood, 40, 0, false)
+			fly(V(12, 0.4, 0.3), V(i * 12 + 6, 1.4, 9), rgb(196, 152, 98), M.Wood, 40, 0, false)
+			local h = random:NextNumber(7, 12)
+			fly(V(1.2, h, 1.2), V(i * 12 + 3, h / 2 - 1, 30), rgb(112, 78, 52), M.Wood, 22, 0, false)
+			fly(V(8, 8, 8), V(i * 12 + 3, h + 1, 30), rgb(92, 150, 70), M.Grass, 22, 0, true)
 		end
 		return list
 	end
