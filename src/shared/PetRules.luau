@@ -16,6 +16,7 @@ export type Profile = {
 local PetRules = {
 	COINS_TRIP = 20, -- за доставку
 	COINS_SHIFT = 100, -- за всю смену
+	TRICKS_TRIP = 30, -- больше этого за трюки в одной поездке не дают
 	COINS_DAY = 4000, -- больше этого в день не дают: так накрутка не имеет смысла
 	TRIP_TIME = 4, -- доставки чаще не засчитываем, секунды
 	FREE_DAY = 3,
@@ -71,6 +72,14 @@ function PetRules.earn(p: Profile, base: number, vip: boolean): number
 	p.coins += amount
 	p.today += amount
 	return amount
+end
+
+-- Монеты за трюки. Их считает игра игрока, поэтому верим только в меру: чем больше эхо на дороге, тем выше потолок.
+function PetRules.trickCoins(route: number, points: any): number
+	if type(points) ~= "number" or points ~= points or math.abs(points) == math.huge then
+		return 0
+	end
+	return math.clamp(math.floor(points), 0, math.min((route - 1) * 8, PetRules.TRICKS_TRIP))
 end
 
 -- Какой питомец выпал. random: число от 0 до 1. sure: легендарный гарантирован.

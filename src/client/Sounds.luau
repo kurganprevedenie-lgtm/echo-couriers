@@ -39,6 +39,10 @@ function Sounds.crash()
 	SoundFx.crash()
 end
 
+function Sounds.trick(combo: number)
+	SoundFx.trick(combo)
+end
+
 function Sounds.boom()
 	SoundFx.explosion()
 end

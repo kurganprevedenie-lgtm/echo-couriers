@@ -24,12 +24,12 @@ task.spawn(function()
 	askRemote = net:WaitForChild("Ask")
 end)
 
-function PetData.ask(action: string, a: any?, b: any?): any
+function PetData.ask(action: string, a: any?, b: any?, c: any?): any
 	if not askRemote then
 		return nil
 	end
 	local ok, result = pcall(function()
-		return askRemote:InvokeServer(action, a, b)
+		return askRemote:InvokeServer(action, a, b, c)
 	end)
 	return if ok then result else nil
 end
@@ -46,8 +46,8 @@ task.spawn(function()
 end)
 
 -- Доставка: сервер сам решает, сколько монет дать.
-function PetData.trip(map: string, route: number)
-	task.spawn(PetData.ask, "trip", map, route)
+function PetData.trip(map: string, route: number, tricks: number)
+	task.spawn(PetData.ask, "trip", map, route, tricks)
 end
 
 -- Можно ли показать товар: номер есть или мы в Studio, и сундуки за Robux разрешены в стране игрока.

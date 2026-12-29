@@ -133,6 +133,13 @@ end
 function SoundFx.crash()
 	play(IDS.boom, 0.14, 2.2 * vary(0.12), 0.35)
 	play(IDS.thud, 0.45, 0.55, 0.4)
+	task.delay(0.12, play, IDS.spring, 0.1, vary(0.2), 0.6) -- смешное «боинг»
+end
+
+-- Впритирку: лёгкий свист и колокольчик, в серии всё выше.
+function SoundFx.trick(combo: number)
+	play(IDS.whoosh, 0.12, 1.7, 0.4)
+	task.delay(0.05, play, IDS.bell, 0.16, 0.9 + combo * 0.18, 0.5)
 end
 
 function SoundFx.explosion()

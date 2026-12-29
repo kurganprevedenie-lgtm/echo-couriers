@@ -34,6 +34,9 @@ local Items = require(Shared:WaitForChild("Items"))
 local Lesson = require(Shared:WaitForChild("Lesson"))
 local Pets = require(Shared:WaitForChild("Pets"))
 local UiHint = require(script.Parent:WaitForChild("UiHint"))
+local Silly = require(script.Parent:WaitForChild("Silly"))
+local Tricks = require(Shared:WaitForChild("Tricks"))
+local UiTricks = require(script.Parent:WaitForChild("UiTricks"))
 local UiInvite = require(script.Parent:WaitForChild("UiInvite"))
 
 type Look = { Color: Color3, Material: Enum.Material }
@@ -116,6 +119,7 @@ local items: { Items.Item } = {} -- бусты и помехи этой поез
 local effects: Items.Effects = {}
 local lesson = Lesson.new(not Ui.wantsRace and Ui.level == "dock" and Lesson.newcomer(PetData.view))
 UiInvite.onOpen = UiPets.show
+local tricks = Tricks.new() -- «впритирку» в этой поездке
 
 local function startRoute()
 	local route = Level.routes[routeIndex]
@@ -127,6 +131,8 @@ local function startRoute()
 	crashes, nextCrash, boomTime = 0, 0, 0
 	player.Parent = world
 	effects = {}
+	tricks = Tricks.new()
+	Silly.stop()
 	items = if Race.active then {} else Items.place(routeIndex) -- в гонке без предметов
 	ItemsView.show(world, items)
 	for i, model in cellModels do
@@ -273,6 +279,13 @@ local function crash()
 	nextCrash = clock + Config.CrashCooldown
 	crashes += 1
 	body.crashes = crashes
+	Tricks.crash(tricks)
+	Silly.crash(world, Vector3.new(body.x, 1.5, body.z), crashes >= Config.MaxCrashes)
+	if crashes < Config.MaxCrashes then
+		Silly.dizzy(world, os.clock())
+	else
+		Silly.stop()
+	end
 	if crashes >= Config.MaxCrashes then
 		state = "boom"
 		player.Parent = nil
@@ -338,7 +351,16 @@ local function drive(dt: number)
 			Ui.addSeconds(-Config.HitCost)
 			echo.hitUntil = clock + Config.HitCooldown
 			hitUntil = echo.hitUntil
+			Silly.grumble(echo.robot)
 			crash()
+		end
+		-- Доехавшее эхо стоит на месте, рядом с ним трюк не считаем.
+		if not parked and state == "drive" and not Race.active then
+			local trick = Tricks.step(tricks, echo, body, body.speed, { x = ex, z = ez, yaw = eyaw }, hitEcho, clock)
+			if trick then
+				UiTricks.show(trick)
+				Sounds.trick(trick.combo)
+			end
 		end
 	end
 	local x, z = body.x, body.z
@@ -371,7 +393,7 @@ local function drive(dt: number)
 		state = "cheer"
 		Race.delivered(routeIndex)
 		Lesson.delivered(lesson)
-		PetData.trip(Level.id, routeIndex) -- монеты за доставку считает сервер
+		PetData.trip(Level.id, routeIndex, tricks.points) -- монеты за доставку считает сервер
 	end
 end
 
@@ -553,6 +575,7 @@ RunService.RenderStepped:Connect(function(dt)
 		updateCamera(dt)
 	end
 	ItemsView.update(player, effects, clock)
+	Silly.update(player.CFrame, os.clock())
 	Checkpoint.update(Vector3.new(body.x, 0, body.z), state == "ready" or state == "drive" or state == "grid", if state == "drive" then 24 else 300)
 	Continue.update(state == "over" and canContinue)
 	local _, nextName = Level.next()

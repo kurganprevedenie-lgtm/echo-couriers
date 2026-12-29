@@ -201,7 +201,7 @@ local function leave(player: Player)
 end
 
 local random = Random.new()
-local actions: { [string]: (Player, Session, any, any) -> any } = {}
+local actions: { [string]: (Player, Session, any, any, any) -> any } = {}
 
 function actions.get(_, session)
 	return view(session)
@@ -238,7 +238,7 @@ function actions.trail(player, session, id)
 end
 
 -- Доставка. Езду считает игра игрока, поэтому сервер следит за временем между доставками, порядком и дневным пределом.
-function actions.trip(player, session, map, route)
+function actions.trip(player, session, map, route, tricks)
 	local now = os.clock()
 	if type(map) ~= "string" or type(route) ~= "number" or not table.find(Level.ids, map) or route % 1 ~= 0 or route < 1 or route > 8 then
 		return nil
@@ -254,7 +254,7 @@ function actions.trip(player, session, map, route)
 	end
 	session.routes[route] = true
 	session.profile.trips += 1
-	local base = PetRules.COINS_TRIP
+	local base = PetRules.COINS_TRIP + PetRules.trickCoins(route, tricks)
 	if route == 8 then
 		local all = true
 		for i = 1, 8 do
@@ -309,7 +309,7 @@ function actions.test(player, session, key)
 	return true
 end
 
-ask.OnServerInvoke = function(player, action, a, b)
+ask.OnServerInvoke = function(player, action, a, b, c)
 	local session = sessions[player]
 	local run = type(action) == "string" and actions[action]
 	if not session or not run then
@@ -324,7 +324,7 @@ ask.OnServerInvoke = function(player, action, a, b)
 	if session.calls > 12 then
 		return { error = "Подожди секунду" }
 	end
-	return run(player, session, a, b)
+	return run(player, session, a, b, c)
 end
 net.Parent = ReplicatedStorage
 
