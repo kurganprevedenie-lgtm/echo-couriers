@@ -47,5 +47,6 @@ jobs:
           luau tests/face.luau
           luau tests/pace.luau
           python3 tests/lang.py
+          python3 tests/cargo.py
       - name: Build
         run: rojo build -o game.rbxl

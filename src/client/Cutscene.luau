@@ -22,6 +22,8 @@ local DockStage = require(script.Parent:WaitForChild("DockStage"))
 local SoundFx = require(script.Parent:WaitForChild("SoundFx"))
 local FaceRig = require(script.Parent:WaitForChild("FaceRig"))
 local Face = require(Shared:WaitForChild("Face"))
+local PetModel = require(Shared:WaitForChild("PetModel"))
+local CargoModel = require(Shared:WaitForChild("CargoModel"))
 
 local Cutscene = {}
 
@@ -158,6 +160,20 @@ local presented = false
 local size = 1 -- рост персонажа из Riders
 local built = "" -- для какой карты стоят декорации
 
+-- Посылка сбоку от персонажа: крышка отлетает, и видно, что внутри.
+local GIFT = Vector3.new(6, 0, -3.4)
+local OPEN = 1.5 -- когда открывается
+local cargo: PetModel.Body? = nil
+local parcel = PetModel.make("Parcel", function(k)
+	k.box(0, 0.75, 0, 2.6, 1.5, 2.2, Color3.fromRGB(214, 160, 100))
+	k.box(0, 0.75, 0, 0.45, 1.54, 2.24, Color3.fromRGB(90, 220, 200))
+	k.box(0, 1.46, 0, 2.2, 0.1, 1.8, Color3.fromRGB(255, 236, 170), nil, Enum.Material.Neon)
+	k.g("lid")
+	k.box(0, 1.65, 0, 2.8, 0.34, 2.4, Color3.fromRGB(228, 176, 114))
+	k.box(0, 1.65, 0, 0.5, 0.38, 2.44, Color3.fromRGB(90, 220, 200))
+end)
+parcel.pivots = { lid = Vector3.new(0, 1.5, 1.1) }
+
 local function load(id: string): Model?
 	local file = Characters:FindFirstChild(id)
 	if not file then
@@ -233,6 +249,11 @@ function Cutscene.show(index: number, said: string?)
 	show = Dances.get(route.id)
 	face, seed = FaceRig.new(model), index
 	animate = Dances.rig(model, show, CFrame.new(STAGE + Vector3.new(0, 0.2, 0)))
+	if cargo then
+		cargo.model:Destroy()
+	end
+	cargo = CargoModel.new(route.id, 1.15)
+	cargo.model.Parent, parcel.model.Parent = stage, stage
 	fireworks = (if place then place.effect else Fireworks.new)(stage, STAGE, show.colors)
 	nextSound, peak = 1, 0
 	SoundFx.ambience(Level.id)
@@ -248,6 +269,19 @@ end
 local function glide(t: number, a: number, b: number): number
 	local k = math.clamp((t - a) / (b - a), 0, 1)
 	return k * k * (3 - 2 * k)
+end
+
+local function unpack(t: number)
+	local spot = CFrame.new(STAGE + GIFT) * CFrame.Angles(0, -0.35, 0)
+	local shiver = if t > OPEN - 0.6 and t < OPEN then math.sin(t * 50) * 0.04 else 0
+	local lift = glide(t, OPEN, OPEN + 0.35)
+	PetModel.place(parcel, spot * CFrame.Angles(0, 0, shiver), { lid = CFrame.Angles(lift * 2.1, 0, 0) })
+	if cargo then
+		-- Выпрыгивает, крутится и парит над коробкой.
+		local out = glide(t, OPEN + 0.1, OPEN + 0.7)
+		local pop = 1 + math.sin(math.clamp((t - OPEN - 0.1) / 0.7, 0, 1) * math.pi) * 0.25
+		PetModel.place(cargo, spot * CFrame.new(0, 0.9 + out * 2.7 + math.sin(t * 2.4) * 0.14 * out, 0) * CFrame.Angles(0, math.sin(t * 1.1) * 0.6 + (1 - out) * 5, 0), {}, math.max(out * pop, 0.02))
+	end
 end
 
 function Cutscene.update(t: number)
@@ -266,6 +300,7 @@ function Cutscene.update(t: number)
 		FaceRig.update(face, t, seed, open)
 	end
 	fireworks(t)
+	unpack(t)
 
 	if remark and t >= REMARK then
 		bubble.Text, bubble.Visible = remark, true
