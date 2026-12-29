@@ -117,6 +117,7 @@ motion.OnClientEvent:Connect(function(list)
 			end
 			rival.tx, rival.tz, rival.tyaw = x, z, yaw
 			rival.smoke.Enabled = crashes > 0
+			rival.robot:SetAttribute("Crashes", crashes) -- вмятины видны всем
 		end
 	end
 end)

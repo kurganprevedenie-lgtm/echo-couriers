@@ -10,6 +10,8 @@ local Characters = Shared:WaitForChild("Characters")
 local Level = require(Shared:WaitForChild("Level")) :: any
 local Riders = require(Shared:WaitForChild("Riders"))
 local Theme = require(Shared:WaitForChild("Theme"))
+local SkinModel = require(Shared:WaitForChild("SkinModel"))
+local CarLook = require(script.Parent:WaitForChild("CarLook"))
 -- Мир появляется только после меню, ждать можно сколько угодно.
 local world = workspace:WaitForChild("EchoCouriersWorld", math.huge)
 local goal = world:WaitForChild("Goal")
@@ -161,13 +163,15 @@ end
 
 local function dressPlayer()
 	if player then
+		local id = Level.rider(currentRoute())
+		player.root:SetAttribute("Rider", if id then id else "") -- SkinFollow.client.luau даёт персонажу тележку
 		-- Сменили машину: персонажа собираем заново, рост и высота другие.
 		local seat = player.root:GetAttribute("Seat") or 0
 		if seat ~= player.seat then
 			player.seat = seat
 			wear(player, nil, false)
 		end
-		wear(player, Level.rider(currentRoute()), false)
+		wear(player, id, false)
 	end
 end
 
@@ -188,7 +192,13 @@ local function added(child: Instance)
 	if child:GetAttribute("Echo") then
 		local rider = newRider(child)
 		table.insert(echoes, rider)
-		wear(rider, Level.rider(#echoes), true)
+		local id = Level.rider(#echoes)
+		CarLook.echo(child)
+		if id then -- эхо персонажа тоже на тележке
+			rider.seat = SkinModel.ghost(child, Theme.Echo.Color, Theme.EchoTransparency)
+			child:SetAttribute("Seat", rider.seat)
+		end
+		wear(rider, id, true)
 	elseif not player then
 		player = newRider(child)
 		child:GetAttributeChangedSignal("Seat"):Connect(dressPlayer)
@@ -224,7 +234,10 @@ local function animate(rider: Rider, dt: number)
 	rider.phase += speed * STEP * dt
 	local power = math.min(speed / 12, 1)
 	local swing = math.sin(rider.phase)
-	costume.walk.C0 = FEET * CFrame.new(0, rider.seat + math.abs(swing) * BOB * power, 0) * CFrame.Angles(0, 0, swing * SWAY * power)
+	if rider.seat > 0 then -- на машине не шагает, а кренится вместе с ней и немного пружинит
+		power *= 0.35
+	end
+	costume.walk.C0 = FEET * CarLook.tilt(rider.root) * CFrame.new(0, rider.seat + math.abs(swing) * BOB * power, 0) * CFrame.Angles(0, 0, swing * SWAY * power)
 	if costume.glow then
 		costume.glow.Enabled = rider.root.Color == Theme.HitColor
 	end

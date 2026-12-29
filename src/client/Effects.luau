@@ -37,15 +37,29 @@ function Effects.joy(robot: Part): ParticleEmitter
 	return e
 end
 
--- Вспышка и обломки. Только картинка: давление взрыва выключено.
+-- Смешной взрыв: пухлое облачко раздувается и тает, во все стороны летят куски. Без огня и вспышки.
+local PUFF = { Color3.fromRGB(255, 255, 255), Color3.fromRGB(255, 236, 190), Color3.fromRGB(255, 205, 120) }
 function Effects.boom(parent: Instance, position: Vector3, look: { Color: Color3, Material: Enum.Material })
-	local e = Instance.new("Explosion")
-	e.BlastPressure = 0
-	e.DestroyJointRadiusPercent = 0
-	e.BlastRadius = 10
-	e.Position = position
-	e.Parent = parent
-	Effects.burst(parent, position, look, 26)
+	for i = 1, 11 do
+		local a = i * 2.4 -- шары ложатся спиралью, ровно со всех сторон
+		local far = math.sqrt(i / 11) * 3.6
+		local p = Instance.new("Part")
+		p.Name = "Debris"
+		p.Shape = Enum.PartType.Ball
+		p.Size = Vector3.one * 0.8
+		p.Color, p.Material = PUFF[i % 3 + 1], Enum.Material.SmoothPlastic
+		p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow = true, false, false, false, false
+		p.Position = position
+		p.Parent = parent
+		local size = 4.6 - far * 0.55
+		TweenService:Create(p, TweenInfo.new(0.35, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {
+			Size = Vector3.one * size,
+			Position = position + Vector3.new(math.cos(a) * far, 1 + i % 4 * 0.8, math.sin(a) * far),
+		}):Play()
+		TweenService:Create(p, TweenInfo.new(0.5, Enum.EasingStyle.Linear, Enum.EasingDirection.Out, 0, false, 0.45), { Transparency = 1 }):Play()
+		Debris:AddItem(p, 1)
+	end
+	Effects.burst(parent, position, look, 12)
 end
 
 -- Разлетающиеся куски, через пару секунд тают.

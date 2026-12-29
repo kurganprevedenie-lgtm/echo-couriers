@@ -1,4 +1,6 @@
 -- Запуск из папки проекта: luau tests/logic.luau
+-- Только одна карта: luau tests/logic.luau -a moscow. Так карты можно проверять одновременно.
+local only = ...
 local Recording = require("../src/shared/Recording")
 local Level = require("../src/shared/Level")
 local Config = require("../src/shared/Config")
@@ -327,7 +329,11 @@ end
 Level.select("dock")
 
 -- Езду проверили на «Доке 7», а маршруты, кружки и целую смену проверяем на каждой карте.
+assert(only == nil or table.find(Level.ids, only), "нет такой карты")
 for _, id in Level.ids do
+	if only and id ~= only then
+		continue
+	end
 	Level.select(id)
 	print(id .. ":")
 	routesOk()

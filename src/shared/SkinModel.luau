@@ -1,6 +1,7 @@
 -- Модели машин-скинов из простых деталей: ничего не нужно загружать в Roblox. Набор для сборки общий с питомцами.
 -- Машина смотрит в -Z, колёса или низ на y = 0. seat: на какой высоте стоит персонаж.
 local PetModel = require(script.Parent:WaitForChild("PetModel"))
+local CarMotion = require(script.Parent:WaitForChild("CarMotion"))
 
 local M = Enum.Material
 local rgb = Color3.fromRGB
@@ -10,22 +11,86 @@ local WHITE, INK, GOLD, RED = rgb(248, 248, 252), rgb(30, 32, 46), rgb(255, 200,
 
 -- fx: где и что летит. kind: fire | foam | spark
 export type Fx = { kind: string, at: Vector3 }
-export type Car = { body: PetModel.Body, seat: number, fx: { Fx }, id: string }
+export type Car = { body: PetModel.Body, seat: number, fx: { Fx }, id: string, hurt: number, tint: { BasePart }, hurts: { [string]: { BasePart } } }
 type Build = { seat: number, fx: { Fx }?, make: (any) -> () }
 
 local SkinModel = {}
 local PIVOTS = { head = V(0, 2.4, -2), wingL = V(-1.6, 3, 0.4), wingR = V(1.6, 3, 0.4), tail = V(0, 2, 2.8), spin = V(0, 1.7, 0), wave = V() }
 
+-- Передние колёса поворачивают, все крутятся: по группам их двигает SkinModel.pose.
 local function wheels(k, x: number, z: number, d: number, tire: Color3, hub: Color3)
 	for _, side in { -1, 1 } do
 		for _, front in { -1, 1 } do
+			local group = if front > 0 then "wheelB" elseif side < 0 then "wheelL" else "wheelR"
+			k.pivots[group] = V(if front > 0 then 0 else side * x, d / 2, front * z)
+			k.g(group)
 			k.tube(side * x, d / 2, front * z, 0.7, d, d, tire)
 			k.tube(side * (x + 0.06), d / 2, front * z, 0.7, d * 0.5, d * 0.5, hub)
+			k.box(side * (x + 0.08), d / 2, front * z, 0.72, d * 0.8, d * 0.16, hub) -- спица: видно, что колесо крутится
 		end
 	end
+	k.g("body")
 end
 
 local builds: { [string]: Build } = {}
+
+-- Обычная тележка: на ней едет каждый персонаж без купленной машины. Глаза-фары меняют выражение,
+-- посылка прыгает в багажнике, после ударов появляются вмятины и пластырь. TINT красится в цвет робота.
+local TINT, DARK = rgb(255, 110, 25), rgb(38, 44, 60)
+local EYE = V(0.95, 2.05, -2.35) -- середина правого глаза
+builds.cart = { seat = 1.75, make = function(k)
+	local function paint(part)
+		table.insert(k.tint, part)
+	end
+	local cream, shade = rgb(255, 226, 180), rgb(200, 78, 20)
+	paint(k.box(0, 1.1, 0.2, 3.5, 0.9, 5, TINT))
+	paint(k.tube(0, 1.12, -2.3, 3.5, 0.95, 0.95, TINT))
+	paint(k.tube(0, 1.12, 2.75, 3.5, 0.95, 0.95, TINT))
+	paint(k.egg(0, 1.55, -1.9, 3.3, 1.1, 2.2, TINT)) -- капот
+	k.up(0, 1.6, 0, 0.3, 3.3, DARK) -- коврик под ногами
+	k.both(function(s)
+		for _, z in { -1.65, 1.75 } do k.egg(s * 1.8, 1.3, z, 1.15, 1, 1.9, shade) end -- крылья
+		k.egg(s * 1.35, 1.1, -2.78, 0.5, 0.42, 0.3, rgb(255, 245, 190), nil, M.Neon) -- фары
+		k.egg(s * 1.35, 1.2, 3.2, 0.5, 0.36, 0.2, rgb(255, 70, 80), nil, M.Neon)
+		k.box(s * 1.45, 1.95, 2.35, 0.3, 0.9, 1.7, cream) -- борта багажника
+	end)
+	k.box(0, 1.95, 3.1, 3.1, 0.9, 0.3, cream)
+	k.g("bumper")
+	k.tube(0, 0.72, -2.75, 3.3, 0.5, 0.5, cream)
+	k.tube(0, 1.06, -2.8, 0.7, 0.16, 0.16, INK) -- улыбка
+	k.both(function(s) k.tube(s * 0.5, 1.15, -2.79, 0.4, 0.16, 0.16, INK, turn(0, 0, s * 0.55)) end)
+	k.g("parcel")
+	k.box(0, 2.4, 2.25, 1.8, 1.5, 1.4, rgb(214, 160, 100))
+	k.box(0, 2.42, 2.25, 0.35, 1.52, 1.44, rgb(90, 220, 200))
+	k.g("antenna")
+	k.up(1.45, 3, 1.35, 2.2, 0.14, DARK)
+	k.egg(1.45, 4.15, 1.35, 0.5, 0.5, 0.5, rgb(255, 235, 110), nil, M.Neon)
+	k.g("body")
+	k.both(function(s)
+		k.egg(s * EYE.X, EYE.Y, EYE.Z, 1.15, 1.2, 0.9, WHITE)
+		k.g("pupils")
+		k.egg(s * EYE.X * 0.95, EYE.Y, EYE.Z - 0.32, 0.62, 0.74, 0.4, INK)
+		k.egg(s * EYE.X * 0.95 - 0.13, EYE.Y + 0.2, EYE.Z - 0.49, 0.2, 0.2, 0.1, WHITE, nil, M.Neon)
+		k.g(if s < 0 then "lidL" else "lidR")
+		paint(k.egg(s * EYE.X, EYE.Y + 0.3, EYE.Z, 1.3, 0.85, 1.12, TINT))
+		k.g("body")
+	end)
+	-- Следы ударов: до аварии прозрачные
+	-- Видны сверху и сзади: оттуда смотрит камера
+	k.g("hurt1") -- пластырь крестом на крыле
+	for _, a in { 0.8, -0.8 } do k.box(1.85, 1.83, 1.75, 1.2, 0.1, 0.4, rgb(255, 226, 190), turn(0, a, 0)) end
+	k.box(1.85, 1.86, 1.75, 0.3, 0.1, 0.3, rgb(255, 130, 140))
+	k.g("hurt2") -- вмятины
+	k.egg(-1.85, 1.72, 1.85, 0.75, 0.24, 1, rgb(120, 45, 15))
+	k.egg(-1.75, 1.72, -1.6, 0.7, 0.24, 0.8, rgb(120, 45, 15))
+	k.g("hurt3") -- копоть на багажнике и капоте
+	k.egg(-0.7, 2, 3.24, 1, 0.6, 0.1, rgb(80, 68, 76))
+	k.egg(0.8, 2.41, 3.1, 0.8, 0.1, 0.34, rgb(80, 68, 76))
+	k.egg(0, 2.06, -1.7, 1.1, 0.14, 0.7, rgb(80, 68, 76))
+	k.pivots.bumper, k.pivots.parcel, k.pivots.antenna = V(-1.6, 0.72, -2.75), V(0, 1.65, 2.25), V(1.45, 1.9, 1.35)
+	k.pivots.pupils, k.pivots.lidL, k.pivots.lidR = V(), V(-EYE.X, EYE.Y, EYE.Z), EYE
+	wheels(k, 1.75, 1.7, 1.45, INK, cream)
+end }
 
 builds.duck = { seat = 2.3, make = function(k)
 	local c, light = rgb(255, 214, 60), rgb(255, 238, 140)
@@ -352,26 +417,104 @@ end
 function SkinModel.new(id: string, scale: number?, shadow: boolean?): Car
 	local build = builds[id]
 	assert(build, "нет модели машины: " .. id)
-	local body = PetModel.make(id, build.make, scale)
-	body.pivots = PIVOTS
+	local pivots, tint = table.clone(PIVOTS), {}
+	local body = PetModel.make(id, function(k)
+		k.pivots, k.tint = pivots, tint
+		build.make(k)
+	end, scale)
+	body.pivots = pivots
+	local hurts = {}
+	for _, piece in body.pieces do
+		if string.sub(piece.group, 1, 4) == "hurt" then
+			hurts[piece.group] = hurts[piece.group] or {}
+			table.insert(hurts[piece.group], piece.part)
+			piece.part.Transparency = 1
+		end
+	end
 	if shadow then
 		PetModel.shade(body, true)
 	end
-	local car: Car = { body = body, seat = build.seat * (scale or 1), fx = build.fx or {}, id = id }
+	local car: Car = { body = body, seat = build.seat * (scale or 1), fx = build.fx or {}, id = id, hurt = 0, tint = tint, hurts = hurts }
 	SkinModel.pose(car, CFrame.identity, 0, 0)
 	return car
 end
 
+-- Сколько раз ударилась: пластырь, вмятины, копоть.
+function SkinModel.damage(car: Car, crashes: number)
+	car.hurt = crashes
+	for i = 1, 3 do
+		for _, part in car.hurts["hurt" .. i] or {} do
+			part.Transparency = if crashes >= i then 0 else 1
+		end
+	end
+end
+
+function SkinModel.paint(car: Car, color: Color3)
+	for _, part in car.tint do
+		part.Color = color
+	end
+end
+
+-- Веко: насколько закрывает глаз и как наклонено внутрь.
+local LIDS = { calm = { 1, 0 }, scared = { 1.7, 0 }, joy = { -2.3, 0 }, thrill = { 0.15, 0.4 } }
+
 -- at: точка на полу под машиной, run: от 0 (стоит) до 1 (едет на полной)
-function SkinModel.pose(car: Car, at: CFrame, t: number, run: number)
+-- motion и mood: крен, колёса и лицо на дороге (CarMotion.luau). В окошках их нет.
+function SkinModel.pose(car: Car, at: CFrame, t: number, run: number, motion: CarMotion.Motion?, mood: string?)
 	local flap = math.sin(t * (4 + run * 8)) * (0.08 + run * 0.22)
 	local hover = if car.id == "ufo" or car.id == "star" then 0.2 + math.sin(t * 3) * 0.15 else 0
-	PetModel.place(car.body, at * move(0, hover, 0) * turn(0, 0, math.sin(t * 9) * 0.02 * run), {
+	local tilt = turn(0, 0, math.sin(t * 9) * 0.02 * run)
+	local spin, steer = t * run * 8, 0
+	if motion then
+		tilt = turn(motion.pitch, 0, motion.roll) * tilt
+		spin, steer = motion.spin, motion.steer
+	end
+	-- Кузов кренится, а колёса остаются на полу.
+	local function wheel(group: string, angle: number): CFrame?
+		local pivot = car.body.pivots[group]
+		return if pivot then move(-pivot) * tilt:Inverse() * move(pivot) * turn(0, angle, 0) * turn(-spin, 0, 0) else nil
+	end
+	local lid = LIDS[mood or "calm"]
+	local open, slant = lid[1], lid[2]
+	if (mood or "calm") == "calm" and t % 3.4 < 0.13 then
+		open = -0.7 -- моргает
+	end
+	local shake = if mood == "scared" then math.sin(t * 45) * 0.05 else 0
+	local hurt = math.min(car.hurt, 4)
+	PetModel.place(car.body, at * move(0, hover, 0) * tilt, {
 		head = turn(math.sin(t * 3) * 0.03, math.sin(t * 1.7) * 0.06, 0),
 		wingL = turn(0, 0, -flap), wingR = turn(0, 0, flap),
 		tail = turn(0, math.sin(t * (4 + run * 6)) * 0.2, 0),
 		spin = turn(0, t * 2.5, 0), wave = move(0, math.sin(t * 4) * 0.1, 0),
+		wheelL = wheel("wheelL", steer) :: any, wheelR = wheel("wheelR", steer) :: any, wheelB = wheel("wheelB", 0) :: any,
+		parcel = move(0, math.abs(math.sin(t * 11)) * 0.32 * run, 0) * turn(0, 0, math.sin(t * 11) * 0.08 * run),
+		antenna = turn(math.sin(t * 13) * 0.1 * run + hurt * 0.14, 0, hurt * -0.26),
+		bumper = turn(0, 0, if hurt >= 3 then -0.16 + math.sin(t * 15) * 0.03 * run else 0),
+		pupils = move(math.clamp(-steer * 0.35, -0.16, 0.16) + shake, if mood == "scared" then 0.1 else 0, 0),
+		lidL = turn(open, 0, -slant), lidR = turn(open, 0, slant),
 	})
+end
+
+-- Тележка эха: мало деталей, приклеена к роботу и ничего не считает на ходу. Возвращает высоту сиденья.
+function SkinModel.ghost(root: BasePart, color: Color3, transparency: number): number
+	local dark = color:Lerp(DARK, 0.5)
+	local body = PetModel.make("GhostCart", function(k)
+		k.box(0, 1.1, 0.2, 3.5, 0.9, 5, color, nil, M.Neon)
+		k.tube(0, 1.12, -2.3, 3.5, 0.95, 0.95, color, nil, M.Neon)
+		k.box(0, 2.3, 2.25, 1.8, 1.4, 1.4, dark)
+		for _, z in { -1.7, 1.7 } do k.tube(0, 0.72, z, 4.2, 1.45, 1.45, dark) end
+		k.both(function(s) k.egg(s * EYE.X, EYE.Y, EYE.Z, 1.15, 1.2, 0.9, rgb(190, 245, 255), nil, M.Neon) end)
+	end)
+	for _, piece in body.pieces do
+		local p = piece.part
+		p.Anchored, p.Massless, p.CastShadow, p.Transparency = false, true, false, transparency
+		local weld = Instance.new("Weld")
+		weld.Part0, weld.Part1 = root, p
+		weld.C0 = move(0, -1.5, 0) * piece.rest
+		weld.Parent = p
+	end
+	body.model.Parent = root
+	return builds.cart.seat
 end
 
 return SkinModel

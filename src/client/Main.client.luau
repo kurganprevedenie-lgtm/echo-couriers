@@ -139,6 +139,8 @@ local function startRoute()
 	cheerTime = 0
 	crashedAt = nil
 	crashes, nextCrash, boomTime = 0, 0, 0
+	player:SetAttribute("Crashes", 0) -- вмятины и лицо машины: SkinFollow.client.luau
+	player:SetAttribute("Tricks", 0)
 	player.Parent = world
 	effects = {}
 	tricks = Tricks.new()
@@ -299,6 +301,7 @@ local function crash()
 	table.insert(crashTimes, clock)
 	legCrashes += 1
 	body.crashes = crashes
+	player:SetAttribute("Crashes", crashes)
 	Tricks.crash(tricks)
 	Silly.crash(world, Vector3.new(body.x, 1.5, body.z), crashes >= Config.MaxCrashes)
 	if crashes < Config.MaxCrashes then
@@ -380,6 +383,7 @@ local function drive(dt: number)
 			local trick = Tricks.step(tricks, echo, body, body.speed, { x = ex, z = ez, yaw = eyaw }, hitEcho, clock)
 			if trick then
 				UiTricks.show(trick)
+				player:SetAttribute("Tricks", tricks.count)
 				Sounds.trick(trick.combo)
 			end
 		end
@@ -498,7 +502,8 @@ local function cheer(dt: number)
 			return
 		end
 		state = "scene"
-		sceneTime = 0
+		sceneTime, zoom = 0, 0
+		workspace.CurrentCamera.FieldOfView = FOV
 		Cutscene.show(routeIndex)
 	end
 end
@@ -546,6 +551,9 @@ local OVERVIEW_EYE, OVERVIEW_FOCUS = Vector3.new(0, 1.12, 0.55) * Level.size, Ve
 local FOLLOW_OFFSET = Vector3.new(0, 52, 30)
 local eye, focus = OVERVIEW_EYE, OVERVIEW_FOCUS
 
+local FOV, DASH_ZOOM = 70, 7
+local zoom = 0
+
 local CLOSE_OFFSET = Vector3.new(0, 34, 22) -- крупный план парада
 
 -- Камера парада: вся карта, потом по очереди самые интересные машины. План меняется сразу, как в кино.
@@ -583,6 +591,10 @@ local function updateCamera(dt: number)
 	local camera = workspace.CurrentCamera
 	camera.CameraType = Enum.CameraType.Scriptable
 	camera.CFrame = CFrame.lookAt(eye, focus)
+	-- На рывке камера чуть отдаляется, потом плавно возвращается.
+	local dashing = state == "drive" and (body.dashRemaining or 0) > 0
+	zoom += ((if dashing then DASH_ZOOM else 0) - zoom) * k
+	camera.FieldOfView = FOV + zoom
 end
 
 startRoute()

@@ -55,6 +55,14 @@ function BUILD.star(at: CFrame): Part
 	end
 	return star
 end
+-- Пружина: кольца одно над другим, немного вразнобой.
+function BUILD.spring(at: CFrame): Part
+	local spring = piece(nil, Enum.PartType.Cylinder, Vector3.new(0.2, 1.3, 1.3), at, IRON)
+	for i = 1, 4 do
+		piece(spring, Enum.PartType.Cylinder, Vector3.new(0.2, 1.3, 1.3), CFrame.new(i * 0.42, 0, 0) * CFrame.Angles(0, 0, if i % 2 == 0 then 0.22 else -0.22), if i % 2 == 0 then IRON else GOLD)
+	end
+	return spring
+end
 Silly.BUILD = BUILD
 
 -- Разлёт. big: взрыв, летит больше.
@@ -67,7 +75,7 @@ function Silly.crash(parent: Instance, position: Vector3, big: boolean)
 	task.delay(2, function()
 		flying -= 1
 	end)
-	local list = if big then { "hat", "hat", "nut", "nut", "nut", "nut", "star", "star", "star", "star" } else { "hat", "nut", "nut", "star", "star" }
+	local list = if big then { "hat", "spring", "nut", "star", "spring", "hat", "nut", "star", "spring", "star" } else { "hat", "nut", "nut", "star", "star" }
 	for i, kind in list do
 		local a = (i + math.random() * 0.6) / #list * math.pi * 2
 		local at = CFrame.new(position + Vector3.new(math.cos(a) * 1.4, 2, math.sin(a) * 1.4)) * CFrame.Angles(math.random() * 6, 0, math.pi / 2)

@@ -5,18 +5,20 @@ local RunService = game:GetService("RunService")
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local PetModel = require(Shared:WaitForChild("PetModel"))
 local Shop = require(Shared:WaitForChild("Shop"))
+local CarLook = require(script.Parent:WaitForChild("CarLook"))
 
 local world = workspace:WaitForChild("EchoCouriersWorld", math.huge)
 local SIZE = 1.15
 local SPOTS = { Vector3.new(4.4, -1.5, 2.6), Vector3.new(-4.4, -1.5, 2.6) } -- справа и слева чуть позади
 
-type Pet = { body: any, position: Vector3, yaw: number, run: number }
+type Pet = { body: any, shade: Part, position: Vector3, yaw: number, run: number }
 type Crew = { root: BasePart, owner: Player, pets: { Pet }, pieces: { Instance }, links: { RBXScriptConnection } }
 local crews: { [BasePart]: Crew } = {}
 
 local function dress(crew: Crew)
 	for _, pet in crew.pets do
 		pet.body.model:Destroy()
+		pet.shade:Destroy()
 	end
 	table.clear(crew.pets)
 	for i, id in string.split(crew.owner:GetAttribute("TryPets") or crew.owner:GetAttribute("Pets") or "", ",") do
@@ -26,7 +28,8 @@ local function dress(crew: Crew)
 				piece.part.CastShadow = false
 			end
 			body.model.Parent = world
-			table.insert(crew.pets, { body = body, position = crew.root.CFrame * SPOTS[i], yaw = 0, run = 0 })
+			local shade = CarLook.shade(world, 2.6)
+			table.insert(crew.pets, { shade = shade, body = body, position = crew.root.CFrame * SPOTS[i], yaw = 0, run = 0 })
 		end
 	end
 end
@@ -72,6 +75,7 @@ local function remove(root: Instance)
 	end
 	for _, pet in crew.pets do
 		pet.body.model:Destroy()
+		pet.shade:Destroy()
 	end
 	for _, piece in crew.pieces do
 		piece:Destroy()
@@ -129,6 +133,7 @@ RunService.RenderStepped:Connect(function(dt)
 			local look = if speed > 3 then math.atan2(-gap.X, -gap.Z) else math.atan2(-frame.LookVector.X, -frame.LookVector.Z)
 			pet.yaw += ((look - pet.yaw + math.pi) % (2 * math.pi) - math.pi) * math.min(dt * 9, 1)
 			local hop = math.abs(math.sin(now * 9 + i)) * 0.7 * math.min(pet.run, 1)
+			pet.shade.CFrame = CFrame.new(pet.position.X, 0.3, pet.position.Z) * CFrame.Angles(0, 0, math.pi / 2) -- тень остаётся на полу
 			PetModel.pose(pet.body, CFrame.new(pet.position + Vector3.new(0, hop, 0)) * CFrame.Angles(0, pet.yaw, 0), now + i, pet.run)
 		end
 	end
