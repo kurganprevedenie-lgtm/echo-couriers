@@ -17,9 +17,12 @@ local Theme = require(Shared:WaitForChild("Theme"))
 local Sounds = require(script.Parent:WaitForChild("Sounds"))
 local SoundFx = require(script.Parent:WaitForChild("SoundFx"))
 local Ui = require(script.Parent:WaitForChild("Ui"))
+local ItemsView = require(script.Parent:WaitForChild("ItemsView"))
 local UiNext = require(script.Parent:WaitForChild("UiNext"))
 local Continue = require(script.Parent:WaitForChild("Continue"))
 local Race = require(script.Parent:WaitForChild("Race")) -- после Ui: он ждёт, пока закроют меню
+
+local Items = require(Shared:WaitForChild("Items"))
 
 type Look = { Color: Color3, Material: Enum.Material }
 
@@ -94,6 +97,8 @@ local taken: { [number]: boolean } = {} -- в каких поездках кру
 local body: Driving.Body = { x = 0, z = 0, yaw = 0, speed = 0 }
 local clock, nextSample, hitUntil = 0, 0, 0
 local frames: { Recording.Frame } = {}
+local items: { Items.Item } = {} -- бусты и помехи этой поездки
+local effects: Items.Effects = {}
 
 local function startRoute()
 	local route = Level.routes[routeIndex]
@@ -104,6 +109,9 @@ local function startRoute()
 	crashedAt = nil
 	crashes, nextCrash, boomTime = 0, 0, 0
 	player.Parent = world
+	effects = {}
+	items = if Race.active then {} else Items.place(routeIndex) -- в гонке без предметов
+	ItemsView.show(world, items)
 	for i, model in cellModels do
 		model.Parent = if i == routeIndex and not taken[i] then world else nil
 	end
@@ -214,6 +222,9 @@ end)
 
 -- Столкновение: машина дымится и с каждым ударом едет медленнее, после пятого взрывается.
 local function crash()
+	if Items.active(effects, "shield", clock) then
+		return
+	end
 	crashedAt = crashedAt or clock
 	if clock < nextCrash then
 		return
@@ -263,6 +274,8 @@ local function drive(dt: number)
 	local brake = (left and right)
 		or UserInputService:IsKeyDown(Enum.KeyCode.S)
 		or UserInputService:IsKeyDown(Enum.KeyCode.Down)
+	turn, brake = Items.controls(effects, clock, turn, brake)
+	body.power = Items.power(effects, clock)
 	if Driving.step(body, turn, brake, dt, not usesTouch and not gas()) then
 		-- Куски стены летят от носа робота.
 		Effects.burst(world, Vector3.new(body.x - math.sin(body.yaw) * 3, 2, body.z - math.cos(body.yaw) * 3), Theme.Wall, 10)
@@ -273,7 +286,13 @@ local function drive(dt: number)
 	for _, echo in echoes do
 		-- Эхо всегда твёрдое. Доехавшее тоже, но заряд не отнимает.
 		local ex, ez, eyaw, parked = moveEcho(echo)
-		if Driving.hitEcho(body, ex, ez, eyaw) and not parked and clock >= echo.hitUntil then
+		if
+			not Items.active(effects, "phantom", clock)
+			and Driving.hitEcho(body, ex, ez, eyaw)
+			and not parked
+			and not Items.active(effects, "shield", clock)
+			and clock >= echo.hitUntil
+		then
 			battery -= Config.HitCost
 			Ui.addSeconds(-Config.HitCost)
 			echo.hitUntil = clock + Config.HitCooldown
@@ -288,6 +307,10 @@ local function drive(dt: number)
 		cellModels[routeIndex].Parent = nil
 		battery += Config.CellBonus
 		Ui.addSeconds(Config.CellBonus)
+		Sounds.pickup()
+	end
+	local picked = Items.pick(items, effects, x, z, clock)
+	if picked and Items.KINDS[picked.kind].good then
 		Sounds.pickup()
 	end
 	place(player, x, z, body.yaw)
@@ -451,6 +474,7 @@ RunService.RenderStepped:Connect(function(dt)
 	if state ~= "scene" then
 		updateCamera(dt)
 	end
+	ItemsView.update(player, effects, clock)
 	Checkpoint.update(Vector3.new(body.x, 0, body.z), state == "ready" or state == "drive" or state == "grid", if state == "drive" then 24 else 300)
 	Continue.update(state == "over" and canContinue)
 	local _, nextName = Level.next()
