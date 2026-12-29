@@ -20,7 +20,7 @@ Rules.STREAK_TIME = 30 -- столько секунд ждёт серия
 Rules.STREAK_STEP = 0.25
 Rules.STREAK_MAX = 2
 Rules.NEAR = 25 -- очки «На волоске»
-Rules.NEAR_GAP = 2.5 -- насколько близко должен проехать дрон
+Rules.NEAR_GAP = 4 -- насколько близко должен проехать дрон
 
 -- drones и speed умножают число дронов и их скорость, points умножает очки.
 export type Level = { id: string, name: string, about: string, drones: number, speed: number, lives: number, points: number }
@@ -92,6 +92,14 @@ end
 function Rules.near(score: Score, level: Level): number
 	local earned = math.floor(Rules.NEAR * level.points + 0.5)
 	score.near += 1
+	score.points += earned
+	return earned
+end
+
+-- Рывком оглушил дрона сзади.
+Rules.STUN = 50
+function Rules.stun(score: Score, level: Level): number
+	local earned = math.floor(Rules.STUN * level.points + 0.5)
 	score.points += earned
 	return earned
 end

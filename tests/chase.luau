@@ -1,5 +1,6 @@
 -- Правила «Облавы»: очки, серия, сложности, звёзды и сама карта. Запуск: luau tests/chase.luau
 local Chase = require("../src/shared/Chase")
+local Drones = require("../src/shared/ChaseDrones")
 local Rules = require("../src/shared/ChaseRules")
 
 local normal = Rules.LEVELS[2]
@@ -94,6 +95,111 @@ do
 	for _, c in Chase.cells() do
 		assert(Chase.depot(c[1], c[2]) or Chase.distance(field, c[1], c[2]) < 9999, `клетка {c[1]} {c[2]} отрезана`)
 	end
+end
+
+-- 11-20. Дроны.
+do
+	local seed = 77
+	local function roll(): number
+		seed = seed * 48271 % 2147483647
+		return seed / 2147483647
+	end
+	local center = Chase.N // 2
+	assert(Drones.sight(5, 5, 6, 5, 8) and not Drones.sight(5, 5, 6, 6, 8), "видно только вдоль улицы")
+	assert(not Drones.sight(5, 5, 6, 5, 8, { [5 * Chase.N + 6] = true }), "закрытые ворота не просвечивают")
+
+	-- Робот катается по кругу по случайным улицам, а стая его ловит.
+	local function run(alert: number, more: any, seconds: number, check: ((any, any) -> ())?): (any, { [string]: boolean })
+		local pack = Drones.new(roll)
+		for _ = 1, 8 do
+			Drones.add(pack)
+		end
+		if alert == 5 then
+			Drones.add(pack, "boss")
+		end
+		local at, to = { 11, 11 }, { 11, 11 }
+		local x, z = Chase.world(11, 11)
+		local yaw, moods = 0, {}
+		for _ = 1, seconds * 20 do
+			local tx, tz = Chase.world(to[1], to[2])
+			local dx, dz = tx - x, tz - z
+			local far = math.sqrt(dx * dx + dz * dz)
+			if far < 1 then
+				local ways = {}
+				for _, c in Chase.neighbors(to[1], to[2]) do
+					if (c[1] ~= at[1] or c[2] ~= at[2]) and math.abs(c[1] - to[1]) <= 1 and not Chase.depot(c[1], c[2]) then
+						table.insert(ways, c)
+					end
+				end
+				at, to = to, if #ways > 0 then ways[math.min(math.floor(roll() * #ways) + 1, #ways)] else at
+			else
+				x += dx / far
+				z += dz / far
+				yaw = math.atan2(-dx, -dz)
+			end
+			local view = { x = x, z = z, yaw = yaw, alert = alert, power = 1, hidden = false }
+			for name, value in more do
+				(view :: any)[name] = value
+			end
+			local was = {}
+			for d in pack.drones do
+				was[d] = { pack.drones[d].x, pack.drones[d].z }
+			end
+			Drones.step(pack, 0.05, view)
+			for n, d in pack.drones do
+				moods[d.mood] = true
+				local moved = math.sqrt((d.x - was[n][1]) ^ 2 + (d.z - was[n][2]) ^ 2)
+				assert(moved < Drones.LIMIT * 1.31 * 0.05 + 0.01 or moved > Chase.SIZE - 40, `{d.kind.id} прыгнул на {moved}`)
+				local i, j = Chase.cell(d.x, d.z)
+				if not d.kind.flies then
+					assert(Chase.open(i, j), `{d.kind.id} въехал в стену`)
+				end
+				assert(not Chase.depot(i, j), `{d.kind.id} заехал на склад`)
+				if check then
+					check(d, { x = x, z = z })
+				end
+			end
+		end
+		return pack, moods
+	end
+
+	local pack, moods = run(1, {}, 60)
+	assert(moods.hatch and moods.chase and moods.search and moods.calm, "дроны видят, теряют и бродят")
+	assert(#pack.path <= 81 and #pack.puddles <= Drones.PUDDLES)
+	-- На пятой тревоге робота находят все, лужи появляются.
+	local met, dropped = {}, false
+	run(5, {}, 60, function(d, at)
+		if (d.x - at.x) ^ 2 + (d.z - at.z) ^ 2 < 12 ^ 2 then
+			met[d.kind.id] = true
+		end
+		dropped = dropped or d.dropAt > 0
+	end)
+	for _, id in { "hound", "ambush", "guard", "sniffer", "flyer" } do
+		assert(met[id], id .. " так и не догнал")
+	end
+	assert(dropped, "Липучка не оставила луж")
+	-- Мороз держит на месте, спрятавшегося робота никто не преследует.
+	local _, frozen = run(3, { freeze = true }, 5)
+	assert(frozen.ice and not frozen.chase)
+	local _, hidden = run(3, { hidden = true }, 20)
+	assert(not hidden.chase and hidden.calm)
+	local _, scared = run(3, { jammer = true }, 10)
+	assert(scared.flee and not scared.chase)
+	-- Закрытые клетки дроны объезжают.
+	local shut = Drones.new(roll)
+	local d = Drones.add(shut)
+	local home = Chase.neighbors(d.i, d.j)[1]
+	shut.closed[home[2] * Chase.N + home[1]] = true
+	for _ = 1, 600 do
+		local x, z = Chase.world(home[1], home[2])
+		Drones.step(shut, 0.05, { x = x, z = z, yaw = 0, alert = 5, power = 1, hidden = false })
+		assert(not (d.ti == home[1] and d.tj == home[2]), "дрон проехал закрытые ворота")
+	end
+	-- Рывок сзади.
+	local one = Drones.add(Drones.new(roll))
+	one.x, one.z, one.yaw = 0, 0, 0 -- смотрит в -Z
+	assert(Drones.behind(one, 0, 4, 0) and not Drones.behind(one, 0, -4, math.pi) and not Drones.behind(one, 0, -4, 0))
+	assert(Chase.open(center, center))
 end
 
 print("chase OK")

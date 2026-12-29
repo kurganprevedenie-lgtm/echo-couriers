@@ -10,6 +10,7 @@ local SoundService = game:GetService("SoundService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Chase = require(Shared:WaitForChild("Chase"))
+local Drones = require(Shared:WaitForChild("ChaseDrones"))
 local Rules = require(Shared:WaitForChild("ChaseRules"))
 local Config = require(Shared:WaitForChild("Config"))
 local Driving = require(Shared:WaitForChild("Driving"))
@@ -17,6 +18,7 @@ local Level = require(Shared:WaitForChild("Level"))
 local Recording = require(Shared:WaitForChild("Recording"))
 local RobotModel = require(Shared:WaitForChild("RobotModel"))
 local Theme = require(Shared:WaitForChild("Theme"))
+local ChaseDroneView = require(script.Parent:WaitForChild("ChaseDroneView"))
 local ChaseHud = require(script.Parent:WaitForChild("ChaseHud"))
 local ChaseParcels = require(script.Parent:WaitForChild("ChaseParcels"))
 local ChaseView = require(script.Parent:WaitForChild("ChaseView"))
@@ -111,34 +113,12 @@ function ChaseMode.run()
 	robot.Parent = world
 	local smoke = Effects.smoke(robot)
 
-	-- Дроны.
-	local KINDS = {
-		{ id = "hound", color = rgb(255, 70, 70), speed = 1, size = 1 }, -- едет прямо за тобой
-		{ id = "ambush", color = rgb(255, 120, 220), speed = 1.05, size = 1 }, -- перехватывает впереди
-		{ id = "guard", color = rgb(186, 240, 84), speed = 0.95, size = 1 }, -- сторожит свой квартал
-		{ id = "heavy", color = rgb(255, 165, 50), speed = 0.7, size = 1.6 }, -- медленный, но широкий
-	}
-	local HOMES = { { 5, 5 }, { Chase.N - 6, Chase.N - 6 }, { Chase.N - 6, 5 }, { 5, Chase.N - 6 } }
-	type Drone = { kind: any, model: Model, x: number, z: number, i: number, j: number, ti: number, tj: number, home: { number }, roam: any, wait: number, close: boolean }
-	local drones: { Drone } = {}
-
-	local function sendHome(d: Drone, wait: number)
-		d.i, d.j = d.home[1], d.home[2]
-		d.ti, d.tj = d.i, d.j
-		d.x, d.z = Chase.world(d.i, d.j)
-		d.wait, d.close = wait, false
-		d.model:PivotTo(CFrame.new(d.x, 0, d.z))
-	end
-
-	local function addDrone()
-		local n = #drones
-		local kind = KINDS[n % #KINDS + 1]
-		local model = ChaseView.drone(kind.id, kind.color, kind.size)
-		model.Parent = world
-		local d: Drone = { kind = kind, model = model, x = 0, z = 0, i = 0, j = 0, ti = 0, tj = 0, home = HOMES[n % #HOMES + 1], roam = nil, wait = 0, close = false }
-		sendHome(d, 2)
-		table.insert(drones, d)
-	end
+	-- Дроны: ум в ChaseDrones, вид в ChaseDroneView.
+	local pack = Drones.new(function()
+		return rng:NextNumber()
+	end)
+	local drones = pack.drones
+	local showDrones = ChaseDroneView.new(world)
 
 	-- Эхо-охотник: повторяет твой путь с опозданием.
 	local ECHO_DELAY = 8
@@ -228,6 +208,7 @@ function ChaseMode.run()
 	local score = Rules.new()
 	local clock, lives, delivered, safe, shake, lean = 0, level.lives, 0, 0, 0, 0
 	local carried: { Thing } = {} -- посылки на роботе
+	local bossOut = false
 	local place = 0 -- район, где сейчас робот
 	local note, noteUntil = "", 0
 
@@ -248,7 +229,7 @@ function ChaseMode.run()
 		body = { x = 0, z = 0, yaw = 0, speed = 0 }
 		safe = clock + 3
 		for i, d in drones do
-			sendHome(d, 1 + i * 0.2)
+			Drones.sendHome(d, 1 + i * 0.2)
 		end
 		table.clear(trail)
 		echo.Parent = nil
@@ -266,10 +247,8 @@ function ChaseMode.run()
 			end
 			table.clear(list)
 		end
-		for _, d in drones do
-			d.model:Destroy()
-		end
-		table.clear(drones)
+		pack = Drones.new(pack.roll)
+		drones = pack.drones
 		table.clear(used)
 		table.clear(effects)
 		for _, kind in Rules.deal(PARCELS) do
@@ -285,10 +264,11 @@ function ChaseMode.run()
 		end
 		table.clear(carried)
 		clock, lives, delivered, place = 0, level.lives, 0, 0
+		bossOut = false
 		score = Rules.new()
 		showDelivered(0)
 		for _ = 1, dronesNow() do
-			addDrone()
+			Drones.add(pack)
 		end
 		respawn()
 		state = "ready"
@@ -396,7 +376,7 @@ function ChaseMode.run()
 		elseif kind == "wave" then
 			for _, d in drones do
 				if (d.x - body.x) ^ 2 + (d.z - body.z) ^ 2 < 90 ^ 2 then
-					sendHome(d, 3)
+					Drones.sendHome(d, 3)
 				end
 			end
 		elseif kind == "portal" then
@@ -422,86 +402,6 @@ function ChaseMode.run()
 		else
 			respawn()
 			say("Поймали! Осталось жизней: " .. lives)
-		end
-	end
-
-	-- Один шаг дронов.
-	local fields: { [string]: any } = {}
-	local nextFields = 0
-	local function moveDrones(dt: number)
-		local pi, pj = Chase.cell(body.x, body.z)
-		local hidden = Chase.depot(pi, pj) -- на складе робота не видно
-		local alert = Chase.alert(delivered)
-		if clock >= nextFields then
-			nextFields = clock + 0.25
-			fields.player = Chase.field(pi % Chase.N, pj)
-			-- Засадник целит на три клетки вперёд по ходу робота.
-			local ai, aj = pi, pj
-			for n = 3, 1, -1 do
-				local i, j = Chase.cell(body.x - math.sin(body.yaw) * CELL * n, body.z - math.cos(body.yaw) * CELL * n)
-				if Chase.open(i, j) and not Chase.depot(i, j) then
-					ai, aj = i % Chase.N, j
-					break
-				end
-			end
-			fields.ahead = Chase.field(ai, aj)
-		end
-		local base = Chase.SPEED[alert] * level.speed
-		for _, d in drones do
-			if d.wait > 0 then
-				d.wait -= dt
-				continue
-			end
-			if has("freeze") then
-				continue
-			end
-			local tx, tz = Chase.world(d.ti, d.tj)
-			local dx, dz = tx - d.x, tz - d.z
-			local far = math.sqrt(dx * dx + dz * dz)
-			local speed = base * d.kind.speed * (if has("alarm") then 1.35 elseif has("jammer") then 0.65 else 1)
-			if far > speed * dt then
-				d.x += dx / far * speed * dt
-				d.z += dz / far * speed * dt
-				d.model:PivotTo(CFrame.new(d.x, 0.4 * math.sin(clock * 5 + d.x), d.z) * CFrame.Angles(0, math.atan2(-dx, -dz), 0))
-				continue
-			end
-			-- Доехал до середины клетки: выбираем следующую.
-			d.x, d.z, d.i, d.j = tx, tz, d.ti, d.tj
-			local field, flee = fields.player, false
-			local far = Chase.distance(fields.player, d.i, d.j)
-			if hidden or (d.kind.id == "guard" and alert < 5 and not has("alarm") and far > 8) then
-				-- Робота не видно: объезжает свой квартал.
-				if not d.roam or Chase.distance(d.roam, d.i, d.j) == 0 then
-					local c
-					repeat
-						c = cells[rng:NextInteger(1, #cells)]
-					until math.abs(c[1] - d.home[1]) + math.abs(c[2] - d.home[2]) < 10 and not Chase.depot(c[1], c[2])
-					d.roam = Chase.field(c[1], c[2])
-				end
-				field = d.roam
-			elseif has("jammer") then
-				flee = true
-			elseif d.kind.id == "ambush" and alert < 5 and far > 4 and not has("alarm") then
-				field = fields.ahead
-			end
-			local nextCell, score = nil, math.huge
-			for _, to in Chase.neighbors(d.i, d.j) do
-				if Chase.depot(to[1], to[2]) then
-					continue
-				end
-				local s = Chase.distance(field, to[1], to[2])
-				s = (if flee then -s else s) + rng:NextNumber() * 0.5
-				if s < score then
-					nextCell, score = to, s
-				end
-			end
-			if nextCell then
-				d.ti, d.tj = nextCell[1], nextCell[2]
-				-- Туннель: переезжаем на другой край карты.
-				if math.abs(d.ti - d.i) > 1 then
-					d.x = Chase.world(d.ti, d.tj)
-				end
-			end
 		end
 	end
 
@@ -665,10 +565,26 @@ function ChaseMode.run()
 			end
 		end
 
-		while #drones < dronesNow() do
-			addDrone()
+		while #drones < dronesNow() + (if bossOut then 1 else 0) do
+			Drones.add(pack)
 		end
-		moveDrones(dt)
+		-- На пятой тревоге выезжает Командир.
+		if Chase.alert(delivered) == 5 and not bossOut then
+			bossOut = true
+			Drones.add(pack, "boss")
+			say("Выехал Командир! Рядом с ним дроны быстрее", 3)
+		end
+		Drones.step(pack, dt, {
+			x = body.x, z = body.z, yaw = body.yaw, alert = Chase.alert(delivered), power = level.speed,
+			hidden = Chase.depot(ci % Chase.N, cj), -- на складе робота не видно
+			freeze = has("freeze"), alarm = has("alarm"), jammer = has("jammer"),
+		})
+		for _, puddle in pack.puddles do
+			if not has("slime") and (puddle.x - body.x) ^ 2 + (puddle.z - body.z) ^ 2 < 3.4 ^ 2 then
+				puddle.till = 0
+				use("slime")
+			end
+		end
 
 		Recording.add(trail, clock, body.x, body.z, body.yaw)
 		local hunted = state == "drive" and clock >= safe and not has("phantom")
@@ -695,16 +611,21 @@ function ChaseMode.run()
 				if hunted and not has("freeze") then
 					say(`На волоске! +{Rules.near(score, level)}`, 1.2)
 				end
-			elseif gap > 0 and gap < Rules.NEAR_GAP and hunted and d.wait <= 0 and not has("freeze") and not has("jammer") then
+			elseif gap > 0 and gap < Rules.NEAR_GAP and hunted and d.wait <= 0 and d.stun <= 0 and not has("freeze") and not has("jammer") then
 				d.close = true
 			end
-			if state == "drive" and d.wait <= 0 and (d.x - body.x) ^ 2 + (d.z - body.z) ^ 2 < reach ^ 2 then
+			if state == "drive" and d.wait <= 0 and d.stun <= 0 and (d.x - body.x) ^ 2 + (d.z - body.z) ^ 2 < reach ^ 2 then
 				if has("jammer") then
-					Effects.boom(world, Vector3.new(d.x, 2, d.z), { Color = d.kind.color, Material = Enum.Material.Neon })
-					sendHome(d, 6)
+					Effects.boom(world, Vector3.new(d.x, 2, d.z), { Color = ChaseView.DRONES[d.kind.id], Material = Enum.Material.Neon })
+					Drones.sendHome(d, 6)
+				elseif (body.dashRemaining or 0) > 0 and Drones.behind(d, body.x, body.z, body.yaw) then
+					Drones.stun(d)
+					Sounds.crash()
+					Effects.burst(world, Vector3.new(d.x, 3, d.z), { Color = rgb(255, 230, 120), Material = Enum.Material.Neon }, 6)
+					say(`Рывок в спину! +{Rules.stun(score, level)}`, 1.2)
 				elseif has("shield") then
 					effects.shield = 0
-					sendHome(d, 3)
+					Drones.sendHome(d, 3)
 					say("Щит спас!")
 				elseif hunted and not has("freeze") then
 					caught()
@@ -746,6 +667,7 @@ function ChaseMode.run()
 			load[n] = if parcel.broken then "broken" else parcel.kind
 		end
 		showStack(load, robot.CFrame, lean)
+		showDrones(pack, state == "drive")
 		showScore(score, clock)
 		showLevels(state == "ready", chosen)
 		showArrow(#carried > 0 and state ~= "over", body.x, body.z)
@@ -809,7 +731,7 @@ function ChaseMode.run()
 			droneDots[i] = droneDots[i] or dot(6, Color3.new(1, 1, 1), 4)
 			droneDots[i].Visible = d ~= nil
 			if d then
-				droneDots[i].BackgroundColor3 = d.kind.color
+				droneDots[i].BackgroundColor3 = ChaseView.DRONES[d.kind.id]
 				onMap(droneDots[i], d.x, d.z)
 			end
 		end

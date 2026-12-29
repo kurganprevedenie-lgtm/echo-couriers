@@ -272,7 +272,74 @@ local shapes: { [string]: (any, Color3) -> () } = {
 	end,
 }
 
-function ChaseView.drone(id: string, color: Color3, size: number): Model
+-- Нюхач: длинный нос на колёсиках, уши-радары.
+shapes.sniffer = function(add, color)
+	add("Block", Vector3.new(2.2, 1.5, 3), CFrame.new(0, 1.7, 0.6), color)
+	add("Block", Vector3.new(2.3, 0.4, 3.1), CFrame.new(0, 1.2, 0.6), INK)
+	add("Cylinder", Vector3.new(2, 1.1, 1.1), CFrame.new(0, 1.3, -1.8) * CFrame.Angles(0, math.pi / 2, 0), color)
+	add("Ball", Vector3.one * 1.2, CFrame.new(0, 1.3, -2.8), INK)
+	for _, s in { -1, 1 } do
+		add("Ball", Vector3.one * 0.8, CFrame.new(s * 0.6, 2.4, -0.8), CREAM, true)
+		add("Ball", Vector3.one * 0.36, CFrame.new(s * 0.6, 2.45, -1.14), INK)
+		add("Cylinder", Vector3.new(0.3, 1.5, 1.5), CFrame.new(s * 1.3, 2.9, 0.9) * CFrame.Angles(0, 0, s * 0.5), rgb(220, 224, 236))
+		add("Cylinder", Vector3.new(0.6, 1.2, 1.2), CFrame.new(s * 1.3, 0.6, 1.5), rgb(40, 44, 60))
+		add("Cylinder", Vector3.new(0.6, 1.2, 1.2), CFrame.new(s * 1.3, 0.6, -0.2), rgb(40, 44, 60))
+	end
+end
+-- Липучка: бак со слизью и капающая труба.
+shapes.sticky = function(add, color)
+	add("Block", Vector3.new(3, 0.9, 3.6), CFrame.new(0, 0.9, 0), INK)
+	add("Ball", Vector3.one * 2.9, CFrame.new(0, 2.5, 0.2), color).Transparency = 0.25
+	add("Ball", Vector3.one * 1.7, CFrame.new(0, 2.2, 0.2), color, true)
+	add("Cylinder", Vector3.new(0.4, 1.7, 1.7), CFrame.new(0, 3.9, 0.2) * UP, rgb(220, 224, 236))
+	add("Cylinder", Vector3.new(1.5, 0.8, 0.8), CFrame.new(0, 1.2, 2.2) * CFrame.Angles(0, math.pi / 2, 0.4), rgb(120, 126, 146))
+	for _, s in { -1, 1 } do
+		add("Ball", Vector3.one * 0.7, CFrame.new(s * 0.6, 3, -1.05), CREAM, true)
+		add("Ball", Vector3.one * 0.34, CFrame.new(s * 0.6, 3, -1.36), INK)
+		add("Cylinder", Vector3.new(0.6, 1.3, 1.3), CFrame.new(s * 1.6, 0.65, 0), rgb(40, 44, 60))
+	end
+end
+-- Летун: четыре винта и прожектор вниз.
+shapes.flyer = function(add, color)
+	add("Ball", Vector3.one * 2.2, CFrame.new(0, 2, 0), color)
+	add("Cylinder", Vector3.new(0.35, 2.4, 2.4), CFrame.new(0, 2, 0) * UP, INK)
+	add("Ball", Vector3.one * 1, CFrame.new(0, 1.9, -0.8), CREAM, true)
+	add("Ball", Vector3.one * 0.45, CFrame.new(0, 1.85, -1.2), INK)
+	for _, x in { -1, 1 } do
+		for _, z in { -1, 1 } do
+			add("Block", Vector3.new(0.3, 0.25, 2.4), CFrame.new(x, 2.4, z) * CFrame.Angles(0, x * z * math.pi / 4, 0), INK)
+			add("Cylinder", Vector3.new(0.12, 2, 2), CFrame.new(x * 1.7, 2.7, z * 1.7) * UP, rgb(220, 236, 255)).Transparency = 0.5
+			add("Ball", Vector3.one * 0.4, CFrame.new(x * 1.7, 2.75, z * 1.7), color, true)
+		end
+	end
+end
+-- Командир: броневик с мигалкой и звездой.
+shapes.boss = function(add, color)
+	add("Block", Vector3.new(3.2, 1.5, 4.4), CFrame.new(0, 1.6, 0), INK)
+	add("Block", Vector3.new(2.6, 1.2, 2.4), CFrame.new(0, 2.9, 0.4), color)
+	add("Block", Vector3.new(2.2, 0.5, 0.2), CFrame.new(0, 3, -0.85), rgb(255, 90, 80), true)
+	add("Block", Vector3.new(3.4, 0.35, 4.6), CFrame.new(0, 1.3, 0), GOLD)
+	add("Block", Vector3.new(3, 0.9, 0.6), CFrame.new(0, 1, -2.3) * CFrame.Angles(0.35, 0, 0), rgb(170, 176, 192))
+	for n = 0, 2 do -- звезда на крыше
+		add("Block", Vector3.new(1.1, 0.16, 1.1), CFrame.new(0, 3.6, 0.6) * CFrame.Angles(0, n * math.pi / 6, 0), GOLD, true)
+	end
+	for _, s in { -1, 1 } do
+		add("Ball", Vector3.one * 0.7, CFrame.new(s * 0.9, 3.8, -0.4), if s < 0 then rgb(255, 60, 60) else rgb(70, 130, 255), true)
+		for _, z in { -1.4, 0, 1.4 } do
+			add("Cylinder", Vector3.new(0.7, 1.3, 1.3), CFrame.new(s * 1.7, 0.65, z), rgb(40, 44, 60))
+		end
+		add("Cylinder", Vector3.new(2.4, 0.18, 0.18), CFrame.new(s * 1.1, 4.4, 1.5) * UP, rgb(200, 205, 220))
+	end
+end
+
+-- Цвета видов: у модели и на мини-карте.
+ChaseView.DRONES = {
+	hound = rgb(255, 70, 70), ambush = rgb(255, 120, 220), guard = rgb(186, 240, 84), heavy = rgb(255, 165, 50),
+	sniffer = rgb(150, 120, 255), sticky = rgb(90, 220, 120), flyer = rgb(90, 200, 255), boss = rgb(200, 40, 60),
+} :: { [string]: Color3 }
+
+function ChaseView.drone(id: string, size: number): Model
+	local color = ChaseView.DRONES[id]
 	local model = Instance.new("Model")
 	model.Name = id
 	local function add(shape: string, s: Vector3, at: CFrame, c: Color3, glow: boolean?): Part
