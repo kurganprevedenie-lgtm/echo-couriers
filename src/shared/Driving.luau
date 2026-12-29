@@ -20,23 +20,48 @@ function Driving.step(body: Body, turn: number, brake: boolean, dt: number)
 	local dx, dz = -math.sin(body.yaw), -math.cos(body.yaw)
 	local nx, nz = body.x + dx * body.speed * dt, body.z + dz * body.speed * dt
 	-- Оси проверяем отдельно, чтобы робот скользил вдоль стены.
-	local impact = 0 -- насколько прямо врезались: 0 вскользь, 1 в лоб
-	if Level.blocked(nx, body.z, Config.Radius) then
-		impact = math.abs(dx)
-	else
+	local hitX = Level.blocked(nx, body.z, Config.Radius)
+	if not hitX then
 		body.x = nx
 	end
-	if Level.blocked(body.x, nz, Config.Radius) then
-		impact = math.max(impact, math.abs(dz))
-	else
+	local hitZ = Level.blocked(body.x, nz, Config.Radius)
+	if not hitZ then
 		body.z = nz
 	end
+	if not hitX and not hitZ then
+		return
+	end
 
-	if impact > Config.BounceAngle then
-		body.speed = if body.speed > Config.MinBounceSpeed then -body.speed * Config.Bounce else 0
-	elseif impact > 0 then
+	-- Насколько прямо врезались: 0 вскользь, 1 в лоб.
+	local impact = math.max(if hitX then math.abs(dx) else 0, if hitZ then math.abs(dz) else 0)
+	if body.speed <= 0 then
+		body.speed = 0
+		return
+	elseif impact > Config.BounceAngle and body.speed > Config.MinBounceSpeed then
+		body.speed *= -Config.Bounce
+		return
+	elseif impact > Config.BounceAngle then
+		body.speed = math.min(body.speed, Config.SlideSpeed)
+	else
 		body.speed -= body.speed * math.min(Config.WallFriction * dt, 1)
 	end
+
+	-- Доворачиваем вдоль стены, чтобы робот не прилипал.
+	local maxTurn = Config.WallTurn * dt
+	local along = if hitX then dz else dx
+	if (hitX and hitZ) or math.abs(along) < 0.05 then
+		-- Угол или удар точно в лоб: уходим туда, куда рулит игрок, иначе влево.
+		body.yaw += if turn < 0 then -maxTurn else maxTurn
+		return
+	end
+	local target
+	if hitX then
+		target = if dz < 0 then 0 else math.pi
+	else
+		target = if dx < 0 then math.pi / 2 else -math.pi / 2
+	end
+	local diff = (target - body.yaw + math.pi) % (2 * math.pi) - math.pi
+	body.yaw += math.clamp(diff, -maxTurn, maxTurn)
 end
 
 return Driving

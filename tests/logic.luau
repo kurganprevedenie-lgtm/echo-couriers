@@ -71,6 +71,22 @@ for _ = 1, 60 do
 end
 assert(body.z < 30, "робот должен скользить вдоль стены")
 
+-- Робот не прилипает: без руля сам уходит от стены под любым углом удара и из угла карты.
+for degrees = -60, 60, 5 do
+	body = { x = 0, z = 20, yaw = math.rad(degrees) * 0.3, speed = Config.Speed }
+	for _ = 1, 180 do
+		Driving.step(body, 0, false, dt)
+	end
+	assert(body.z < 5 or math.abs(body.x) > 7, `прилип к блоку, угол {degrees * 0.3}`)
+end
+for degrees = 0, 355, 5 do
+	body = { x = -57, z = -57, yaw = math.rad(degrees), speed = 0 }
+	for _ = 1, 180 do
+		Driving.step(body, 0, false, dt)
+	end
+	assert(math.sqrt((body.x + 57) ^ 2 + (body.z + 57) ^ 2) > 15, `застрял в углу карты, угол {degrees}`)
+end
+
 -- Случайная езда не заводит робота в стену даже при низком FPS.
 math.randomseed(7)
 body = { x = 0, z = 52, yaw = 0, speed = 0 }
