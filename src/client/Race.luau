@@ -50,7 +50,9 @@ local function addRival(id: number, name: string, color: Color3, x: number, z: n
 	text.TextSize = 15
 	text.TextColor3 = color
 	text.TextStrokeTransparency = 0.3
-	text.Text = name
+	local owner = Players:GetPlayerByUserId(id)
+	local sign = if owner then owner:GetAttribute("Sign") or "" else ""
+	text.Text = if sign ~= "" then `{sign} {name}` else name -- знак за собранную коллекцию
 	text.Parent = tag
 	tag.Parent = robot
 	robot.Parent = workspace

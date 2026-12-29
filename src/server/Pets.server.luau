@@ -8,6 +8,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Collections = require(Shared:WaitForChild("Collections"))
 local Level = require(Shared:WaitForChild("Level"))
 local PetRules = require(Shared:WaitForChild("PetRules"))
 local Pets = require(Shared:WaitForChild("Pets"))
@@ -119,11 +120,13 @@ local function announce(player: Player, session: Session, extra: any?)
 	local stats = player:FindFirstChild("leaderstats")
 	if stats then
 		(stats :: any)["Питомцы"].Value = count;
-		(stats :: any)["Звёзды"].Value = Stars.total(session.profile.maps)
+		(stats :: any)["Звёзды"].Value = Stars.total(session.profile.maps);
+		(stats :: any)["Знак"].Value = Collections.badges(session.profile.trails)
 	end
 	-- Надетых питомцев и след видят все игроки.
 	player:SetAttribute("Pets", table.concat(session.profile.worn, ","))
 	player:SetAttribute("Trail", session.profile.trail)
+	player:SetAttribute("Sign", Collections.badges(session.profile.trails))
 	push:FireClient(player, view(session), extra)
 end
 
@@ -151,6 +154,9 @@ local function join(player: Player)
 	local stars = Instance.new("IntValue")
 	stars.Name = "Звёзды"
 	stars.Parent = stats
+	local sign = Instance.new("StringValue") -- знаки за коллекции видят все в списке игроков
+	sign.Name = "Знак"
+	sign.Parent = stats
 	stats.Parent = player
 
 	local profile = nil
@@ -190,7 +196,7 @@ local function join(player: Player)
 	sessions[player] = session
 	Quests.roll(session.profile.quests, today())
 	local gift = PetRules.daily(session.profile, today(), vip(session))
-	announce(player, session, { gift = gift, streak = session.profile.streak })
+	announce(player, session, { gift = gift, streak = session.profile.streak, sets = Collections.collect(session.profile.pets, session.profile.trails) })
 end
 
 local function leave(player: Player)
@@ -226,7 +232,10 @@ function actions.open(player, session, chest, pay)
 	if pay == "keys" then
 		task.spawn(save, player, session, false)
 	end
-	announce(player, session, { quest = PetRules.quest(session.profile, { { "chest", 1 } }) })
+	announce(player, session, {
+		quest = PetRules.quest(session.profile, { { "chest", 1 } }),
+		sets = Collections.collect(session.profile.pets, session.profile.trails),
+	})
 	return result
 end
 

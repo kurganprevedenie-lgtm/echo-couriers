@@ -6,6 +6,7 @@ local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local ChestModel = require(Shared:WaitForChild("ChestModel"))
+local Collections = require(Shared:WaitForChild("Collections"))
 local PetModel = require(Shared:WaitForChild("PetModel"))
 local PetRules = require(Shared:WaitForChild("PetRules"))
 local Pets = require(Shared:WaitForChild("Pets"))
@@ -545,9 +546,19 @@ end
 local petsPanel = frame(page, 16, 66, 928, 462, INK, 18)
 petsPanel.BackgroundTransparency = 0.08
 panels.pets = petsPanel
-local countLabel = text(petsPanel, 16, 8, 300, 28, "", 18, CREAM, Enum.Font.GothamBlack)
+local countLabel = text(petsPanel, 16, 8, 220, 28, "", 18, CREAM, Enum.Font.GothamBlack)
 countLabel.TextXAlignment = Enum.TextXAlignment.Left
 local list = new("ScrollingFrame", petsPanel, { Position = UDim2.fromOffset(12, 40), Size = UDim2.fromOffset(596, 412), BackgroundTransparency = 1, BorderSizePixel = 0, ScrollBarThickness = 8, CanvasSize = UDim2.new() })
+-- Наборы карт: сколько собрано. Нажал: узнал награду.
+local setChips: { [string]: { button: TextButton, stroke: UIStroke } } = {}
+for i, set in Collections.sets do
+	local b = new("TextButton", petsPanel, { Position = UDim2.fromOffset(240 + (i - 1) * 74, 6), Size = UDim2.fromOffset(68, 30), BackgroundColor3 = NIGHT, TextColor3 = CREAM, TextSize = 14, Font = Enum.Font.GothamBlack, Text = "", BorderSizePixel = 0 })
+	round(b, 10)
+	setChips[set.id] = { button = b, stroke = edge(b, SLATE, 2) }
+	b.Activated:Connect(function()
+		toast(`Все 10: след «{set.name}» и знак {set.badge}`)
+	end)
+end
 type Cell = { button: TextButton, stroke: UIStroke, level: TextLabel, badge: TextLabel, view: Window?, owned: boolean? }
 local cells: { [string]: Cell } = {}
 local chosen = "boltik"
@@ -565,7 +576,7 @@ local sideWear = button(side, 47, 288, 200, 46, "", 17, MINT, function()
 	end
 end)
 text(side, 8, 344, 278, 20, "След за машиной", 14, GREY)
-local trailRow = new("Frame", side, { Position = UDim2.fromOffset(8, 368), Size = UDim2.fromOffset(278, 60), BackgroundTransparency = 1 })
+local trailRow = new("ScrollingFrame", side, { Position = UDim2.fromOffset(8, 364), Size = UDim2.fromOffset(280, 70), BackgroundTransparency = 1, BorderSizePixel = 0, ScrollBarThickness = 4, CanvasSize = UDim2.new() })
 local trailButtons: { [string]: { button: TextButton, stroke: UIStroke } } = {}
 
 local function colorsOf(id: string): ColorSequence
@@ -656,6 +667,12 @@ local function refreshPets()
 		cell.button.BackgroundColor3 = if level then NIGHT:Lerp(COLORS[pet.rarity], 0.22) else NIGHT
 	end
 	countLabel.Text = `Собрано {owned} из {#ordered}`
+	for _, set in Collections.sets do
+		local have, all = Collections.count(if view then view.pets else {}, set.id)
+		local chip = setChips[set.id]
+		chip.button.Text = `{set.badge} {have}/{all}`
+		chip.stroke.Color = if have >= all then GOLD else SLATE
+	end
 	local pet = Pets.byId[chosen]
 	local level = if view then view.pets[chosen] else nil
 	local key = chosen .. (if level then "+" else "-")
@@ -679,8 +696,8 @@ local function refreshPets()
 		local has = view ~= nil and view.trails[id] == true
 		local entry = trailButtons[id]
 		if has and not entry then
-			local b = new("TextButton", trailRow, { Size = UDim2.fromOffset(40, 40), BackgroundColor3 = Color3.new(1, 1, 1), Text = "", BorderSizePixel = 0 })
-			round(b, 20)
+			local b = new("TextButton", trailRow, { Size = UDim2.fromOffset(30, 30), BackgroundColor3 = Color3.new(1, 1, 1), Text = "", BorderSizePixel = 0 })
+			round(b, 15)
 			new("UIGradient", b, { Color = colorsOf(id), Rotation = 45 })
 			entry = { button = b, stroke = edge(b, INK, 3) }
 			trailButtons[id] = entry
@@ -690,11 +707,12 @@ local function refreshPets()
 		end
 		if entry then
 			entry.button.Visible = has
-			entry.button.Position = UDim2.fromOffset(4 + x * 46, 6)
+			entry.button.Position = UDim2.fromOffset(4 + x % 7 * 38, 3 + x // 7 * 36)
 			entry.stroke.Color = if view.trail == id then MINT else INK
 			x += if has then 1 else 0
 		end
 	end
+	trailRow.CanvasSize = UDim2.fromOffset(0, math.ceil(x / 7) * 36)
 end
 
 -- Вкладка «Магазин» ------------------------------------------------------------------------
@@ -899,9 +917,9 @@ local function popCoins(amount: number)
 	task.delay(1.5, label.Destroy, label)
 end
 
--- Задание выполнено: плашка сверху, играть не мешает.
+-- Плашка сверху: задание выполнено или набор собран. Играть не мешает.
 local questPop: Frame? = nil
-local function popQuest(quest: { texts: { string }, coins: number, spins: number })
+local function popNews(first: string, second: string)
 	if questPop then
 		questPop:Destroy()
 	end
@@ -910,8 +928,8 @@ local function popQuest(quest: { texts: { string }, coins: number, spins: number
 	edge(box, MINT, 3)
 	local size = hud.AbsoluteSize
 	new("UIScale", box, { Scale = math.clamp(size.X / 900, 0.7, 1.2) })
-	text(box, 10, 6, 360, 26, "✅ " .. table.concat(quest.texts, ", "), 17, CREAM, Enum.Font.GothamBlack).TextTruncate = Enum.TextTruncate.AtEnd
-	text(box, 10, 32, 360, 26, `+{quest.coins} монет` .. (if quest.spins > 0 then `  и  +{quest.spins} спин 🎁` else ""), 17, GOLD, Enum.Font.GothamBlack)
+	text(box, 10, 6, 360, 26, first, 17, CREAM, Enum.Font.GothamBlack).TextTruncate = Enum.TextTruncate.AtEnd
+	text(box, 10, 32, 360, 26, second, 17, GOLD, Enum.Font.GothamBlack)
 	questPop = box
 	box.Position = UDim2.fromScale(0.5, -0.1)
 	TweenService:Create(box, TweenInfo.new(0.4, Enum.EasingStyle.Back), { Position = UDim2.fromScale(0.5, 0.17) }):Play()
@@ -935,7 +953,19 @@ PetData.changed:Connect(function(extra)
 	end
 	refresh()
 	if extra.quest then
-		popQuest(extra.quest)
+		local quest = extra.quest
+		popNews("✅ " .. table.concat(quest.texts, ", "), `+{quest.coins} монет` .. (if quest.spins > 0 then `  и  +{quest.spins} спин 🎁` else ""))
+	end
+	for _, set in Collections.sets do
+		if extra.sets and table.find(extra.sets, set.id) then
+			-- Сначала пусть питомец появится, потом поздравление.
+			task.spawn(function()
+				while busy do
+					task.wait(0.2)
+				end
+				popNews(`{set.badge} Коллекция собрана!`, `След «{set.name}» и знак у имени`)
+			end)
+		end
 	end
 	if extra.coins and extra.coins > 0 then
 		popCoins(extra.coins)
