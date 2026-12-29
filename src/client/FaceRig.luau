@@ -109,15 +109,26 @@ function FaceRig.new(model: Model): Rig
 		end
 	end
 	if #rig.mouth == 0 then
-		local best: Piece? = nil
-		for _, p in all do
-			local down = top - p.at.Y
-			if p.dark and not used[p] and math.abs(p.at.X - middle) < wide * 0.12 and down > wide * 0.3 and down < wide * 2.2 and p.size.X >= p.size.Y and p.size.X < wide * 1.4 and p.size.Y < wide * 0.5 and (not best or p.at.Z - p.size.Z / 2 < best.at.Z - best.size.Z / 2) then
-				best = p
+		-- Сначала тёмная полоска, не нашлась: светящаяся или коричневая улыбка.
+		for _, soft in { false, true } do
+			local best: Piece? = nil
+			for _, p in all do
+				local down, c = top - p.at.Y, p.color
+				local fits = p.dark or (soft and (p.material == Enum.Material.Neon or c.R + c.G + c.B < 1.35))
+				local close = if soft then wide * 0.3 else wide * 0.12
+				if fits and not used[p] and math.abs(p.at.X - middle) < close and down > wide * 0.3 and down < wide * 2.2 and (soft or p.size.X >= p.size.Y) and p.size.X < wide * (if soft then 0.7 else 1.4) and p.size.Y < wide * (if soft then 0.35 else 0.5) and (not best or p.at.Z - p.size.Z / 2 < best.at.Z - best.size.Z / 2) then
+					best = p
+				end
 			end
-		end
-		if best then
-			rig.mouth[1] = best
+			if best then
+				rig.mouth[1] = best
+				for _, p in all do -- улыбка бывает из нескольких кусочков
+					if soft and p ~= best and not used[p] and p.color == best.color and math.abs(p.at.X - middle) < wide and math.abs(p.at.Y - best.at.Y) < wide * 0.3 and math.abs(p.at.Z - best.at.Z) < wide * 0.6 and p.size.X < wide * 0.7 and p.size.Y < wide * 0.35 then
+						table.insert(rig.mouth, p)
+					end
+				end
+				break
+			end
 		end
 	end
 	return rig
