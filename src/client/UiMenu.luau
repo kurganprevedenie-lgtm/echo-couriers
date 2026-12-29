@@ -11,6 +11,7 @@ local LEVELS = {
 	{ id = "moscow", name = "Москва", ready = true },
 	{ id = "garden", name = "Садовый квартал", ready = true },
 	{ id = "abyss", name = "Abyss 8", ready = true },
+	{ id = "village", name = "Деревня", ready = true },
 }
 
 local function gradient(frame, top, bottom)
@@ -98,7 +99,7 @@ function Menu.show(bag: Frame, panel): (boolean, string)
 	rules.TextSize = 10
 	rules.TextColor3 = cream
 	rules.TextWrapped = true
-	rules.Text = "Вези посылку по зелёной стрелке.\nТвои прошлые поездки едут рядом и мешают.\nКружок на полу даёт секунды, удар об эхо отнимает.\nПять ударов, и машина взорвётся.\nW: газ, S: тормоз, A и D: поворот, R: на старт\nТелефон: зажми край экрана"
+	rules.Text = "Вези посылку по зелёной стрелке.\nТвои прошлые поездки едут рядом и мешают.\nКружок на полу даёт секунды, удар об эхо отнимает.\nПять ударов, и машина взорвётся.\nW: газ, W × 2: рывок, S: тормоз, A/D: поворот, R: на старт\nТелефон: зажми край экрана"
 	rules.Visible = false
 	rules.Parent = pocket
 
@@ -119,12 +120,19 @@ function Menu.show(bag: Frame, panel): (boolean, string)
 	local start = button("Start", "Начать смену", 44, mint, ink)
 	local levels = button("Levels", "Уровни", 70, Color3.fromRGB(110, 205, 255), ink)
 	local race = button("Race", "Гонка", 96, orange, ink)
+	-- «Облава»: отдельный режим, кнопка делит строку с гонкой.
+	local chase = button("Chase", "Облава", 96, Color3.fromRGB(255, 105, 125), ink)
+	race.Parent.Size = UDim2.fromOffset(105, 23)
+	chase.Parent.Size = UDim2.fromOffset(105, 23)
+	chase.Parent.Position = UDim2.fromOffset(124, 96)
 	local help = button("Help", "Как играть", 122, slate, cream)
 	local started = Instance.new("BindableEvent")
 
 	local cards = {}
 	for i, level in LEVELS do
-		local card = button("Level" .. i, if level.ready then level.name else level.name .. " · скоро", 30 + (i - 1) * 23, if level.ready then mint else slate, if level.ready then ink else cream)
+		local card = button("Level" .. i, if level.ready then level.name else level.name .. " · скоро", 28 + (i - 1) * 19, if level.ready then mint else slate, if level.ready then ink else cream)
+		card.Parent.Size = UDim2.fromOffset(214, 18)
+		card.TextSize = 12
 		card.Active = level.ready
 		card.AutoButtonColor = level.ready
 		card.TextTransparency = if level.ready then 0 else 0.45
@@ -144,7 +152,7 @@ function Menu.show(bag: Frame, panel): (boolean, string)
 		local main = name == "main"
 		Sounds.menu(not main)
 		rules.Visible = name == "rules"
-		for _, action in { start, levels, race } do
+		for _, action in { start, levels, race, chase } do
 			action.Parent.Visible = main
 		end
 		for _, card in cards do
@@ -163,6 +171,9 @@ function Menu.show(bag: Frame, panel): (boolean, string)
 	end)
 	race.Activated:Connect(function()
 		started:Fire(true)
+	end)
+	chase.Activated:Connect(function()
+		started:Fire(false, "chase")
 	end)
 	help.Activated:Connect(function()
 		open(if screen == "main" then "rules" else "main")

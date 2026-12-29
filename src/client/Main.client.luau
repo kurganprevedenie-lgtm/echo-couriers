@@ -15,12 +15,20 @@ local Recording = require(Shared:WaitForChild("Recording"))
 local Riders = require(Shared:WaitForChild("Riders"))
 local RobotModel = require(Shared:WaitForChild("RobotModel"))
 local Theme = require(Shared:WaitForChild("Theme"))
+local VillageTheme = require(Shared:WaitForChild("ThemeVillage"))
 local Sounds = require(script.Parent:WaitForChild("Sounds"))
 local Ui = require(script.Parent:WaitForChild("Ui"))
+if Ui.level == "chase" then
+	require(script.Parent:WaitForChild("ChaseMode")).run() -- отдельный режим «Облава»
+	return
+end
+local ItemsView = require(script.Parent:WaitForChild("ItemsView"))
 local UiNext = require(script.Parent:WaitForChild("UiNext"))
 local Travel = require(script.Parent:WaitForChild("Travel"))
 local Continue = require(script.Parent:WaitForChild("Continue"))
 local Race = require(script.Parent:WaitForChild("Race")) -- после Ui: он ждёт, пока закроют меню
+
+local Items = require(Shared:WaitForChild("Items"))
 
 type Look = { Color: Color3, Material: Enum.Material }
 
@@ -46,6 +54,7 @@ local cellModels: { Model } = {}
 -- Строит карту. По атрибуту Level остальные скрипты узнают, что карта сменилась, стены появляются после него.
 local function buildLevel(id: string)
 	Level.select(id)
+	local mapTheme = if id == "village" then VillageTheme else Theme
 	for _, p in ground do
 		p:Destroy()
 	end
@@ -54,13 +63,13 @@ local function buildLevel(id: string)
 	end
 	table.clear(cellModels)
 	world:SetAttribute("Level", id)
-	ground = { part("Floor", Vector3.new(Level.size, 1, Level.size), Vector3.new(0, -0.5, 0), Theme.Floor) }
+	ground = { part("Floor", Vector3.new(Level.size, 1, Level.size), Vector3.new(0, -0.5, 0), mapTheme.Floor) }
 	ground[1].CanCollide = true -- по полу прыгают обломки
 	for _, wall in Level.walls do
-		table.insert(ground, part("Wall", Vector3.new(wall.w, 6, wall.d), Vector3.new(wall.x, 3, wall.z), Theme.Wall))
+		table.insert(ground, part("Wall", Vector3.new(wall.w, 6, wall.d), Vector3.new(wall.x, 3, wall.z), mapTheme.Wall))
 	end
 	for i, route in Level.routes do
-		cellModels[i] = CellModel.new(Theme.Cell, route.cx, route.cz, Config.CellBonus)
+		cellModels[i] = CellModel.new(mapTheme.Cell, route.cx, route.cz, Config.CellBonus)
 	end
 	Ui.setLevel(Level.badge)
 end
@@ -97,6 +106,8 @@ local taken: { [number]: boolean } = {} -- в каких поездках кру
 local body: Driving.Body = { x = 0, z = 0, yaw = 0, speed = 0 }
 local clock, nextSample, hitUntil = 0, 0, 0
 local frames: { Recording.Frame } = {}
+local items: { Items.Item } = {} -- бусты и помехи этой поездки
+local effects: Items.Effects = {}
 
 local function startRoute()
 	local route = Level.routes[routeIndex]
@@ -107,6 +118,9 @@ local function startRoute()
 	crashedAt = nil
 	crashes, nextCrash, boomTime = 0, 0, 0
 	player.Parent = world
+	effects = {}
+	items = if Race.active then {} else Items.place(routeIndex) -- в гонке без предметов
+	ItemsView.show(world, items)
 	for i, model in cellModels do
 		model.Parent = if i == routeIndex and not taken[i] then world else nil
 	end
@@ -172,6 +186,8 @@ end
 -- На телефоне робот едет сам: палец слева поворачивает влево, справа вправо, оба сразу тормозят.
 local touches: { [InputObject]: number } = {}
 local usesTouch = UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
+local wHeld = false
+local dashDust = { Color = Color3.fromRGB(239, 193, 139), Material = Enum.Material.SmoothPlastic }
 UserInputService.InputBegan:Connect(function(input, processed)
 	if processed then
 		return
@@ -208,9 +224,27 @@ UserInputService.InputBegan:Connect(function(input, processed)
 	elseif state == "over" and not Race.active and input.UserInputType == Enum.UserInputType.Touch then
 		restartShift()
 	end
+
+	if input.KeyCode == Enum.KeyCode.W and not wHeld then
+		wHeld = true
+		local braking = UserInputService:IsKeyDown(Enum.KeyCode.S)
+			or UserInputService:IsKeyDown(Enum.KeyCode.Down)
+		if state == "drive" and not braking and Driving.pressDash(body, os.clock()) then
+			local behind = Vector3.new(body.x + math.sin(body.yaw) * 2, 0.45, body.z + math.cos(body.yaw) * 2)
+			Effects.burst(world, behind, dashDust, 6)
+		end
+	end
 end)
 UserInputService.InputEnded:Connect(function(input)
 	touches[input] = nil
+	if input.KeyCode == Enum.KeyCode.W then
+		wHeld = false
+	end
+end)
+UserInputService.WindowFocusReleased:Connect(function()
+	wHeld = false
+	body.dashTap = nil
+	body.dashRemaining = 0
 end)
 
 Ui.retry:Connect(function()
@@ -221,6 +255,9 @@ end)
 
 -- Столкновение: машина дымится и с каждым ударом едет медленнее, после пятого взрывается.
 local function crash()
+	if Items.active(effects, "shield", clock) then
+		return
+	end
 	crashedAt = crashedAt or clock
 	if clock < nextCrash then
 		return
@@ -270,6 +307,8 @@ local function drive(dt: number)
 	local brake = (left and right)
 		or UserInputService:IsKeyDown(Enum.KeyCode.S)
 		or UserInputService:IsKeyDown(Enum.KeyCode.Down)
+	turn, brake = Items.controls(effects, clock, turn, brake)
+	body.power = Items.power(effects, clock)
 	if Driving.step(body, turn, brake, dt, not usesTouch and not gas()) then
 		-- Куски стены летят от носа робота.
 		Effects.burst(world, Vector3.new(body.x - math.sin(body.yaw) * 3, 2, body.z - math.cos(body.yaw) * 3), Theme.Wall, 10)
@@ -280,7 +319,11 @@ local function drive(dt: number)
 	for _, echo in echoes do
 		-- Эхо всегда твёрдое. Доехавшее тоже, но заряд не отнимает.
 		local ex, ez, eyaw, parked = moveEcho(echo)
-		if Driving.hitEcho(body, ex, ez, eyaw) and not parked and clock >= echo.hitUntil then
+		local hitEcho = not Items.active(effects, "phantom", clock) and Driving.hitEcho(body, ex, ez, eyaw)
+		if hitEcho then
+			body.dashRemaining = 0
+		end
+		if hitEcho and not parked and not Items.active(effects, "shield", clock) and clock >= echo.hitUntil then
 			battery -= Config.HitCost
 			Ui.addSeconds(-Config.HitCost)
 			echo.hitUntil = clock + Config.HitCooldown
@@ -295,6 +338,10 @@ local function drive(dt: number)
 		cellModels[routeIndex].Parent = nil
 		battery += Config.CellBonus
 		Ui.addSeconds(Config.CellBonus)
+		Sounds.pickup()
+	end
+	local picked = Items.pick(items, effects, x, z, clock)
+	if picked and Items.KINDS[picked.kind].good then
 		Sounds.pickup()
 	end
 	place(player, x, z, body.yaw)
@@ -482,6 +529,7 @@ RunService.RenderStepped:Connect(function(dt)
 	if state ~= "scene" and state ~= "travel" then
 		updateCamera(dt)
 	end
+	ItemsView.update(player, effects, clock)
 	Checkpoint.update(Vector3.new(body.x, 0, body.z), state == "ready" or state == "drive" or state == "grid", if state == "drive" then 24 else 300)
 	Continue.update(state == "over" and canContinue)
 	local _, nextName = Level.next()
@@ -489,7 +537,9 @@ RunService.RenderStepped:Connect(function(dt)
 	player.Color = if clock < hitUntil then Theme.HitColor else Theme.Robot.Color
 
 	local route = Level.routes[routeIndex]
+	local surface = Level.terrainAt(body.x, body.z)
 	Ui.update({
+		surface = surface,
 		state = state,
 		battery = battery,
 		routeIndex = routeIndex,

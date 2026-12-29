@@ -186,7 +186,7 @@ function SoundFx.confetti()
 end
 
 -- Тихий фон места: станция, город, птицы, вода. Нарастает плавно.
-local BACKS = { dock = { "spaceHum", 0.05 }, moscow = { "city", 0.06 }, garden = { "birds", 0.12 }, abyss = { "underwater", 0.16 } }
+local BACKS = { dock = { "spaceHum", 0.05 }, moscow = { "city", 0.06 }, garden = { "birds", 0.12 }, abyss = { "underwater", 0.16 }, village = { "birds", 0.12 } }
 function SoundFx.ambience(id: string)
 	tone.HighGain = if id == "abyss" then -9 else 0
 	local back = BACKS[id]
@@ -205,7 +205,7 @@ end
 -- Выход персонажа: на каждой карте своё.
 function SoundFx.entrance(id: string)
 	play(IDS.whoosh, 0.13, vary(0.06), 1, scene)
-	if id == "garden" then
+	if id == "garden" or id == "village" then
 		play(IDS.leaves, 0.25, 1.1, 1.1, scene)
 	elseif id == "abyss" then
 		play(IDS.bubbles, 0.25, 1, 1.3, scene)
