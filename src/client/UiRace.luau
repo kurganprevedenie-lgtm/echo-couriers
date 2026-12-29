@@ -83,7 +83,7 @@ local hidPlayers = false
 function UiRace.update(view: any)
 	gui.Enabled = view.state ~= "scene"
 
-	button.Visible = not view.active
+	button.Visible = not view.active and Level.id == "dock" -- гонка пока только на «Доке 7»
 	button.Text = if not view.queued
 		then "Гонка"
 		elseif view.phase == "gather" then `Старт через {math.max(math.ceil(view.wait), 0)}\nОтмена`

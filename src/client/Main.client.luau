@@ -20,6 +20,8 @@ local Ui = require(script.Parent:WaitForChild("Ui"))
 local Continue = require(script.Parent:WaitForChild("Continue"))
 local Race = require(script.Parent:WaitForChild("Race")) -- после Ui: он ждёт, пока закроют меню
 
+Level.select(Ui.level) -- до создания мира: по нему остальные скрипты узнают карту
+
 type Look = { Color: Color3, Material: Enum.Material }
 
 local world = Instance.new("Folder")

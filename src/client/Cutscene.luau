@@ -109,7 +109,7 @@ local actor: Model? = nil
 local show: Dances.Show? = nil
 local animate: ((t: number) -> Dances.Pose)? = nil
 local fireworks: ((t: number) -> ())? = nil
-local noteIndex, cheered = 0, false
+local nextSound = 1
 
 local function load(id: string): Model?
 	local file = Characters:FindFirstChild(id)
@@ -171,7 +171,7 @@ function Cutscene.show(index: number)
 	show = Dances.get(route.id)
 	animate = Dances.rig(model, show, CFrame.new(STAGE + Vector3.new(0, 0.2, 0)))
 	fireworks = Fireworks.new(stage, STAGE, show.colors)
-	noteIndex, cheered = 0, false
+	nextSound = 1
 	SoundFx.entrance()
 	stage.Parent = workspace
 	nameLabel.Text = route.name
@@ -187,14 +187,11 @@ function Cutscene.update(t: number)
 	local pose = animate(t)
 	fireworks(t)
 
-	-- Мелодия персонажа: по две ноты на долю.
-	while t >= Dances.start + noteIndex * show.beat / 2 and t < Config.SceneTime - 0.6 do
-		SoundFx.note(show.notes[noteIndex % #show.notes + 1], noteIndex % 2 == 0)
-		noteIndex += 1
-	end
-	if t >= 4.6 and not cheered then
-		cheered = true
-		SoundFx.cheer()
+	-- Звуки персонажа, каждый в свой момент танца.
+	while show.sounds[nextSound] and t >= show.sounds[nextSound][1] and t < Config.SceneTime do
+		local cue = show.sounds[nextSound]
+		SoundFx.cue(cue[2], cue[3], cue[4])
+		nextSound += 1
 	end
 
 	-- Камера медленно облетает сцену и подъезжает ближе, при ударе о пол вздрагивает.

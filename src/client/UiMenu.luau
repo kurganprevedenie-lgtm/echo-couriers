@@ -1,14 +1,17 @@
 local Input = game:GetService("UserInputService")
+local RunService = game:GetService("RunService")
 local StarterGui = game:GetService("StarterGui")
 local TweenService = game:GetService("TweenService")
+local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local Sounds = require(script.Parent:WaitForChild("Sounds"))
 
 local Menu = {}
 
--- Карты в меню «Уровни». ready = false: карта ещё не готова, кнопка серая.
+-- Карты в меню «Уровни», id из Level.luau. ready = false: кнопка серая.
+-- Пока модель «Садового квартала» не загружена в Roblox, он открыт только в Studio, с простыми коробками.
 local LEVELS = {
-	{ name = "Док 7", ready = true },
-	{ name = "Садовый квартал", ready = false },
+	{ id = "dock", name = "Док 7", ready = true },
+	{ id = "garden", name = "Садовый квартал", ready = Shared:FindFirstChild("GardenMesh") ~= nil or RunService:IsStudio() },
 }
 
 local function gradient(frame, top, bottom)
@@ -46,8 +49,8 @@ local function sky(gui, panel)
 	rim.Parent = planet
 end
 
--- Возвращает true, если игрок выбрал гонку.
-function Menu.show(bag: Frame, panel): boolean
+-- Возвращает, выбрал ли игрок гонку, и id карты. Гонка всегда на «Доке 7».
+function Menu.show(bag: Frame, panel): (boolean, string)
 	local gui = Instance.new("ScreenGui")
 	gui.Name = "CourierMenu"
 	gui.DisplayOrder = 100
@@ -129,7 +132,7 @@ function Menu.show(bag: Frame, panel): boolean
 		card.Parent.Visible = false
 		if level.ready then
 			card.Activated:Connect(function()
-				started:Fire()
+				started:Fire(false, level.id)
 			end)
 		end
 		cards[i] = card
@@ -183,13 +186,13 @@ function Menu.show(bag: Frame, panel): boolean
 	TweenService:Create(menu, TweenInfo.new(0.35, Enum.EasingStyle.Back), {
 		Position = UDim2.fromScale(0.5, 0.5),
 	}):Play()
-	local wantsRace = started.Event:Wait() == true
+	local wantsRace, level = started.Event:Wait()
 	Sounds.start()
 	keyboard:Disconnect()
 	started:Destroy()
 	gui:Destroy()
 	StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.PlayerList, showPlayers)
-	return wantsRace
+	return wantsRace == true, level or "dock"
 end
 
 return Menu

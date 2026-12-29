@@ -161,11 +161,14 @@ local function dressGoal(goal: BasePart)
 	end)
 end
 
-layRoads()
-layStarts()
--- Main.client.luau создаёт стены при запуске, поэтому смотрим и готовые, и новые.
-world.ChildAdded:Connect(dress)
-for _, child in world:GetChildren() do
-	dress(child)
+-- «Садовый квартал» рисует Garden.client.luau, от «Дока 7» там только площадка доставки.
+if Level.id == "dock" then
+	layRoads()
+	layStarts()
+	-- Main.client.luau создаёт стены при запуске, поэтому смотрим и готовые, и новые.
+	world.ChildAdded:Connect(dress)
+	for _, child in world:GetChildren() do
+		dress(child)
+	end
 end
 dressGoal(world:WaitForChild("Goal"))

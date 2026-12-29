@@ -1,5 +1,5 @@
 """Карта «Садовый квартал» для Эхо-Курьеров. Всё собирается кодом, чужих моделей и текстур нет.
-Запуск: ~/bpy-env/bin/python maps/garden/build.py   (картинка, garden.glb и walls.json лягут рядом)
+Запуск: ~/bpy-env/bin/python maps/garden/build.py   (картинки, garden.glb и map.json лягут рядом)
 Оси как в игре: x вправо, z вниз по карте, высота вверх. Размер 204 x 204 studs, как у «Дока 7»."""
 import bpy, json, math, os, random, sys
 from mathutils import Vector
@@ -108,17 +108,20 @@ def cut(o, tool):
     bpy.context.view_layer.objects.active = o
     with bpy.context.temp_override(object=o, active_object=o): bpy.ops.object.modifier_apply(modifier="cut")
 
+lights = []
 def light(x, z, y, power, color, size=0.6):
+    lights.append({"x": x, "y": round(y, 2), "z": z, "cool": color is COOL})
     d = bpy.data.lights.new("L", "POINT"); d.energy = power * 2.2; d.color = color; d.shadow_soft_size = size
     o = bpy.data.objects.new("L", d); o.location = (x, -z, y); scene.collection.objects.link(o)
 
 WARM, COOL = (1, 0.78, 0.45), (0.45, 0.85, 1)
 
 # ---------- части района ----------
-G = 0.6   # высота газона над дорогой
+G = 0.12  # высота газона над дорогой: машина ездит и по траве
 def solid(x, z, w, d): walls.append({"x": x, "z": z, "w": w, "d": d})
 
 def tree(x, z, r):
+    solid(x, z, r * 0.9, r * 0.9)
     leaf = random.choice(["LeafA", "LeafA", "LeafB", "LeafC"])
     disc(x, z, r * 0.16, G, G + r, "Dark", 8)
     ball(x, z, G + r * 1.35, r, leaf, 0.85, 0.06, 3)
@@ -196,7 +199,7 @@ def blob(points, n=10):
 POND_W = blob([(41.5, 50), (30, 47), (18, 52), (6, 58), (4, 67), (14, 74), (26, 71), (34, 77), (41.5, 74)])
 POND_E = blob([(54.5, 50), (64, 46), (76, 52), (82, 62), (76, 73), (66, 78), (54.5, 74)])
 for x0, x1, z0, z1 in blocks:
-    for inset, y0, y1, mat, r in ((0, -0.5, 0.45, "Walk", 3), (2, 0, G, "Grass", 2)):
+    for inset, y0, y1, mat, r in ((0, -0.5, 0.08, "Walk", 3), (2, 0, G, "Grass", 2)):
         o = prism(rounded(x0 + inset, x1 - inset, z0 + inset, z1 - inset, r), y0, y1, mat)
         if math.hypot(max(x0 - ROUND[0], 0, ROUND[0] - x1), max(z0 - ROUND[1], 0, ROUND[1] - z1)) < R_ROAD + 2:
             t = disc(*ROUND, R_ROAD + inset, -3, 3, "Dark", 96); cut(o, t); bpy.data.objects.remove(t)
@@ -301,9 +304,9 @@ box(60.8, -10, 0.4, 9, G, G + 5, "Orange", 0.05); lamp(59, -21, 800); lamp(59, 1
 
 # юго-запад: посадочная площадка с челноком
 PX, PZ = -64, 62
-disc(PX, PZ, 21, G, G + 0.5, "Metal", 64, bevel=0.1); disc(PX, PZ, 18.6, G + 0.5, G + 0.6, "Dark", 64)
+disc(PX, PZ, 21, G, G + 0.06, "Metal", 64); disc(PX, PZ, 18.6, G + 0.06, G + 0.1, "Dark", 64)
 for i in range(24):
-    a = i * math.pi / 12; box(PX + math.cos(a) * 17.2, PZ + math.sin(a) * 17.2, 2.2, 0.7, G + 0.6, G + 0.75, "Green_Neon", 0, a + math.pi / 2)
+    a = i * math.pi / 12; box(PX + math.cos(a) * 17.2, PZ + math.sin(a) * 17.2, 2.2, 0.7, G + 0.1, G + 0.16, "Green_Neon", 0, a + math.pi / 2)
 solid(PX, PZ, 12, 22)
 prism([(PX-3.4, PZ+10), (PX-4, PZ+2), (PX-3.2, PZ-6), (PX-1.2, PZ-11), (PX+1.2, PZ-11), (PX+3.2, PZ-6), (PX+4, PZ+2), (PX+3.4, PZ+10)], G + 1.6, G + 5.4, "White", 0.9)
 for s in (-1, 1):
@@ -338,7 +341,7 @@ groups = {}
 for o in [o for o in scene.objects if o.type == "MESH"]:
     groups.setdefault(o.data.materials[0].name, []).append(o)
 print("деталей", sum(map(len, groups.values())))
-total = 0
+total = 0; sizes = {}
 for name, objects in groups.items():
     bm = bmesh.new()
     for o in objects:
@@ -347,11 +350,13 @@ for name, objects in groups.items():
     d = bpy.data.meshes.new(name); bm.to_mesh(d); bm.free(); d.materials.clear(); d.materials.append(M[name])
     for o in objects: bpy.data.objects.remove(o)
     scene.collection.objects.link(bpy.data.objects.new(name, d)); total += len(d.polygons)
+    xs, ys, zs = zip(*((v.co.x, v.co.z, -v.co.y) for v in d.vertices))
+    sizes[name] = {"center": [round((min(a) + max(a)) / 2, 4) for a in (xs, ys, zs)], "size": [round(max(a) - min(a), 4) for a in (xs, ys, zs)]}
     print(f"  {name}: {len(d.polygons)} треугольников")
 print("всего", total)
 if not QUICK and ONLY in (None, "top"):
     bpy.ops.export_scene.gltf(filepath=os.path.join(HERE, "garden.glb"), export_lights=False, export_cameras=False)
-    json.dump(walls, open(os.path.join(HERE, "walls.json"), "w"), indent=1)
+    json.dump({"walls": walls, "lights": lights, "parts": sizes}, open(os.path.join(HERE, "map.json"), "w"), indent=1)
 
 # ---------- картинка ----------
 w = bpy.data.worlds.new("W"); scene.world = w; w.use_nodes = True
@@ -359,7 +364,7 @@ w.node_tree.nodes["Background"].inputs[0].default_value = (0.20, 0.21, 0.34, 1);
 sun = bpy.data.lights.new("S", "SUN"); sun.energy = 1.5; sun.color = (0.85, 0.85, 1); sun.angle = 0.1
 so = bpy.data.objects.new("S", sun); so.rotation_euler = (0.65, 0.5, 0.3); scene.collection.objects.link(so)
 def shoot(name, eye, look, lens, size):
-    if ONLY and not name.startswith(ONLY): return
+    if "--no-pictures" in sys.argv or (ONLY and not name.startswith(ONLY)): return
     c = bpy.data.objects.new("C", bpy.data.cameras.new("C")); c.data.lens = lens; c.data.clip_end = 2000; scene.collection.objects.link(c)
     c.location = (eye[0], -eye[2], eye[1]); d = Vector((look[0], -look[2], look[1])) - c.location
     c.rotation_euler = d.to_track_quat("-Z", "Y").to_euler(); scene.camera = c

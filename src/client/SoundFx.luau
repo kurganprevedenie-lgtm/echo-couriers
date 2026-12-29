@@ -1,5 +1,5 @@
--- Настоящие звуки: салют, музыка сцен, мотор, удары. Короткие сигналы интерфейса лежат в Sounds.luau.
--- Все номера из официальной библиотеки Roblox (автор ProSoundEffects), их можно использовать в любой игре.
+-- Настоящие звуки: салют, звуки персонажей, мотор, удары. Короткие сигналы интерфейса лежат в Sounds.luau.
+-- Все номера из официальной библиотеки Roblox (авторы Roblox и ProSoundEffects), их можно использовать в любой игре.
 local ContentProvider = game:GetService("ContentProvider")
 local Debris = game:GetService("Debris")
 local SoundService = game:GetService("SoundService")
@@ -14,7 +14,18 @@ local IDS = {
 	crackle = "rbxassetid://9114447275",
 	rocket = "rbxassetid://9125805579",
 	crowd = "rbxassetid://9112766176",
-	horn = "rbxassetid://9117241274",
+	chimes = "rbxassetid://9120749869",
+	spoonA = "rbxassetid://9119515749",
+	spoonB = "rbxassetid://9119518114",
+	pan = "rbxassetid://9125720578",
+	purr = "rbxassetid://9113984347",
+	ratchet = "rbxassetid://9118046636",
+	reel = "rbxassetid://9116480637",
+	newspaper = "rbxassetid://9125723307",
+	pages = "rbxassetid://9118835414",
+	spring = "rbxassetid://12222124",
+	page = "rbxassetid://12222076",
+	beep = "rbxassetid://9114650491",
 	motor = "rbxassetid://9114260905",
 	whoosh = "rbxassetid://9126229255",
 	boom = "rbxasset://sounds/impact_explosion_03.mp3", -- лежит в самом Roblox
@@ -78,7 +89,6 @@ end
 
 function SoundFx.win()
 	play(IDS.crowd, 0.18, 1, 4.5)
-	play(IDS.horn, 0.15, 1, 1)
 end
 
 local motor = Instance.new("Sound")
@@ -115,7 +125,6 @@ function SoundFx.firework(crackle: boolean)
 end
 
 function SoundFx.confetti()
-	play(IDS.horn, 0.12, 1.1, 0.9, scene)
 	play(IDS.thud, 0.15, 1.6, 0.3, scene)
 end
 
@@ -123,18 +132,9 @@ function SoundFx.entrance()
 	play(IDS.whoosh, 0.15, 0.9, 1, scene)
 end
 
-function SoundFx.cheer()
-	play(IDS.crowd, 0.12, 1, 3.5, scene)
-end
-
--- Мелодия: нота в полутонах от начальной, на каждую долю ещё мягкий барабан.
-function SoundFx.note(semitone: number, drum: boolean)
-	if semitone < 99 then
-		play(IDS.bell, 0.2, 0.7 * 2 ^ (semitone / 12), 0.5, scene)
-	end
-	if drum then
-		play(IDS.thud, 0.12, 0.8, 0.25, scene)
-	end
+-- Звук персонажа по имени из списка выше.
+function SoundFx.cue(name: string, volume: number, speed: number)
+	play(IDS[name], volume, speed, 2.4, scene)
 end
 
 function SoundFx.stopScene()
