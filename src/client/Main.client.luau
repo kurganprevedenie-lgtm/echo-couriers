@@ -419,7 +419,7 @@ RunService.RenderStepped:Connect(function(dt)
 	if state ~= "scene" then
 		updateCamera(dt)
 	end
-	Checkpoint.update(Vector3.new(body.x, 0, body.z), state == "ready" or state == "drive" or state == "grid")
+	Checkpoint.update(Vector3.new(body.x, 0, body.z), state == "ready" or state == "drive" or state == "grid", if state == "drive" then 24 else 300)
 	Continue.update(state == "over" and canContinue)
 	player.Color = if clock < hitUntil then Theme.HitColor else Theme.Robot.Color
 

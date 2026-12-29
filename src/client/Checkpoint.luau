@@ -1,11 +1,11 @@
 -- Точка доставки: столб света, волны по полу, крутящееся кольцо и парящая посылка.
--- И дорожка огоньков от машины к ней. Только картинка: на езду не влияет.
+-- И длинная зелёная стрелка от машины к ней. Только картинка: на езду не влияет.
 export type Look = { Color: Color3, Material: Enum.Material }
 
 local Checkpoint = {}
 
 local MINT, SKY = Color3.fromRGB(80, 255, 170), Color3.fromRGB(110, 215, 255)
-local DASHES, DOTS = 12, 5
+local DASHES = 12
 
 local model = Instance.new("Model")
 model.Name = "Checkpoint"
@@ -90,15 +90,29 @@ local source = part(Vector3.new(7, 0.1, 7), MINT, Enum.Material.SmoothPlastic)
 source.Transparency = 1
 sparks.Parent = source
 
-local trail = Instance.new("Folder")
-trail.Name = "Guide"
-local dots: { Part } = {}
-for i = 1, DOTS do
-	local dot = part(Vector3.one, MINT, Enum.Material.Neon)
-	dot.Shape = Enum.PartType.Ball
-	dot.Parent = trail
-	dots[i] = dot
+-- Стрелка: полоса и плоский наконечник из двух клиньев.
+local GREEN = Color3.fromRGB(70, 235, 105)
+local SHAFT, HEAD, WING = 1.5, 4.2, 2.3 -- ширина полосы, длина наконечника и половина его ширины
+local ARROW_Y = 8 -- выше стен (6 studs), чтобы не прятаться за домами
+local arrow = Instance.new("Folder")
+arrow.Name = "Guide"
+local shaft = part(Vector3.one, GREEN, Enum.Material.Neon)
+shaft.Parent = arrow
+local function wing(): WedgePart
+	local w = Instance.new("WedgePart")
+	w.Anchored = true
+	w.CanCollide = false
+	w.CanQuery = false
+	w.CastShadow = false
+	w.Size = Vector3.new(0.2, WING, HEAD)
+	w.Color = GREEN
+	w.Material = Enum.Material.Neon
+	w.Parent = arrow
+	return w
 end
+local leftWing, rightWing = wing(), wing()
+local reach = 0 -- длина стрелки сейчас, меняется плавно
+local lastTime = os.clock()
 
 local spot = Vector3.zero
 
@@ -109,9 +123,11 @@ function Checkpoint.show(parent: Instance, x: number, z: number)
 	model.Parent = parent
 end
 
--- from: где машина. guide: показывать ли дорожку огоньков.
-function Checkpoint.update(from: Vector3, guide: boolean)
+-- from: где машина. guide: показывать ли стрелку. longest: длиннее стрелка не бывает, чтобы наконечник не уходил за экран.
+function Checkpoint.update(from: Vector3, guide: boolean, longest: number)
 	local t = os.clock()
+	local dt = t - lastTime
+	lastTime = t
 	for i, wave in waves do
 		local k = (t * 0.45 + i / #waves) % 1
 		wave.frame.Size = UDim2.fromScale(0.25 + k * 0.7, 0.25 + k * 0.7)
@@ -129,20 +145,31 @@ function Checkpoint.update(from: Vector3, guide: boolean)
 		ribbon.CFrame = place
 	end
 
-	-- Огоньки бегут к цели. Рядом с ней они не нужны.
+	-- Рядом с целью стрелка не нужна: там уже видно столб света.
 	local way = Vector3.new(spot.X - from.X, 0, spot.Z - from.Z)
 	local distance = way.Magnitude
-	trail.Parent = if guide and distance > 12 then model.Parent else nil
-	if trail.Parent then
-		for i, dot in dots do
-			local k = (t * 0.9 + i / DOTS) % 1
-			local size = 1.3 * math.sin(k * math.pi)
-			dot.Size = Vector3.one * math.max(size, 0.05)
-			-- Выше стен (6 studs), чтобы не прятаться внутри домов.
-			dot.Position = Vector3.new(from.X, 7.5, from.Z) + way / distance * math.min(4 + k * 13, distance)
-			dot.Color = MINT:Lerp(SKY, k)
-		end
+	arrow.Parent = if guide and distance > 16 then model.Parent else nil
+	if not arrow.Parent then
+		return
 	end
+	local want = math.min(distance - 7, longest)
+	reach += (want - reach) * (1 - math.exp(-6 * dt))
+	reach = math.clamp(reach, 5, distance - 7)
+	-- Смотрит на цель, начинается перед машиной и чуть мерцает.
+	local start = Vector3.new(from.X, ARROW_Y, from.Z)
+	local aim = CFrame.lookAt(start, start + way) * CFrame.new(0, 0, -3.5)
+	local clear = 0.3 + 0.1 * math.sin(t * 4)
+	local body = reach - HEAD
+	shaft.Size = Vector3.new(SHAFT, 0.2, math.max(body, 0.1))
+	shaft.CFrame = aim * CFrame.new(0, 0, -body / 2)
+	shaft.Transparency = clear
+	local neck = aim * CFrame.new(0, 0, -body)
+	local right, up, back = neck.RightVector, neck.UpVector, -neck.LookVector
+	local middle = neck.Position - back * HEAD / 2
+	rightWing.CFrame = CFrame.fromMatrix(middle + right * WING / 2, -up, right, back)
+	leftWing.CFrame = CFrame.fromMatrix(middle - right * WING / 2, up, -right, back)
+	rightWing.Transparency = clear
+	leftWing.Transparency = clear
 end
 
 return Checkpoint

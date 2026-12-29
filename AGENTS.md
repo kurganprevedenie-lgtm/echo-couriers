@@ -37,7 +37,7 @@
 - Езда считается у игрока на клиенте. Одиночная смена сервер не трогает.
 - Гонка до 4 игроков: правила в `src/shared/RaceRules.luau` (без Roblox API, тест `tests/race.luau`), сервер `src/server/Race.server.luau`, у игрока `src/client/Race.luau`, надписи в `src/client/UiRace.luau`. Старт, порядок доставок и места решает сервер. Соперники не твёрдые.
 - Сцена с персонажем: `src/client/Cutscene.luau`, танец и мелодия каждого персонажа в `src/client/Dances.luau`, салют в `src/client/Fireworks.luau`. Настоящие звуки в `src/client/SoundFx.luau`, номера брать только у Roblox и ProSoundEffects.
-- Точка доставки и огоньки к ней: `src/client/Checkpoint.luau`.
+- Точка доставки и стрелка к ней: `src/client/Checkpoint.luau`.
 - Продолжение проигранного раунда за Robux: `src/server/Continue.server.luau` и `src/client/Continue.luau`. Номер товара в `Config.ContinueProduct`; пока там 0, кнопка есть только в Studio и бесплатна. В гонке продолжения нет.
 - Проверить гонку одному: в Studio режим Server & Clients, 2 игрока.
 - Рекорды и награды, если появятся, обязан проверять сервер.
