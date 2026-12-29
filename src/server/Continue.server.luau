@@ -1,10 +1,9 @@
 -- Покупка «Продолжить раунд». Продажу подтверждает только сервер.
-local MarketplaceService = game:GetService("MarketplaceService")
 local HttpService = game:GetService("HttpService")
-local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
+local Purchases = require(script.Parent:WaitForChild("Purchases"))
 
 local event = Instance.new("RemoteEvent")
 event.Name = "ContinueNet"
@@ -20,11 +19,7 @@ event.OnServerEvent:Connect(function(player, action, id)
 	end
 end)
 
-MarketplaceService.ProcessReceipt = function(receipt)
-	local player = Players:GetPlayerByUserId(receipt.PlayerId)
-	if receipt.ProductId ~= Config.ContinueProduct or not player then
-		return Enum.ProductPurchaseDecision.NotProcessedYet
-	end
+Purchases.on(Config.ContinueProduct, function(player, receipt)
 	local id = receipt.PurchaseId
 	if not received[id] then
 		received[id] = false
@@ -34,7 +29,5 @@ MarketplaceService.ProcessReceipt = function(receipt)
 			task.wait(0.1)
 		end
 	end
-	return if received[id]
-		then Enum.ProductPurchaseDecision.PurchaseGranted
-		else Enum.ProductPurchaseDecision.NotProcessedYet
-end
+	return received[id]
+end)

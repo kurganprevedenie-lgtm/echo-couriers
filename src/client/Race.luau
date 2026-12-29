@@ -38,6 +38,7 @@ end
 
 local function addRival(id: number, name: string, color: Color3, x: number, z: number, yaw: number): Rival
 	local robot = RobotModel.new({ Color = color, Material = Enum.Material.SmoothPlastic }, Theme.Eye, 0)
+	robot:SetAttribute("UserId", id) -- по нему PetFollow.client.luau узнаёт, чьи питомцы едут рядом
 	local tag = Instance.new("BillboardGui")
 	tag.Size = UDim2.fromOffset(140, 20)
 	tag.StudsOffsetWorldSpace = Vector3.new(0, 5, 0)

@@ -24,6 +24,8 @@ if Ui.level == "chase" then
 end
 local ItemsView = require(script.Parent:WaitForChild("ItemsView"))
 local UiNext = require(script.Parent:WaitForChild("UiNext"))
+local UiPets = require(script.Parent:WaitForChild("UiPets"))
+local PetData = require(script.Parent:WaitForChild("PetData"))
 local Travel = require(script.Parent:WaitForChild("Travel"))
 local Continue = require(script.Parent:WaitForChild("Continue"))
 local Race = require(script.Parent:WaitForChild("Race")) -- после Ui: он ждёт, пока закроют меню
@@ -199,7 +201,7 @@ UserInputService.InputBegan:Connect(function(input, processed)
 		return
 	end
 	usesTouch = input.UserInputType == Enum.UserInputType.Touch
-	if state == "cheer" or state == "boom" or state == "grid" or Continue.busy then
+	if state == "cheer" or state == "boom" or state == "grid" or Continue.busy or UiPets.open then
 		return
 	elseif state == "scene" then
 		-- Небольшая пауза, чтобы не пропустить сцену случайно.
@@ -360,6 +362,7 @@ local function drive(dt: number)
 		Recording.add(frames, clock + 0.001, x, z, body.yaw)
 		state = "cheer"
 		Race.delivered(routeIndex)
+		PetData.trip(Level.id, routeIndex) -- монеты за доставку считает сервер
 	end
 end
 
@@ -497,6 +500,11 @@ if Ui.wantsRace then
 end
 
 RunService.RenderStepped:Connect(function(dt)
+	-- Открыто окно питомцев: игра ждёт, камерой управляет оно. В гонке кнопки питомцев нет.
+	UiPets.update(not Race.active and (state == "over" or state == "ready"))
+	if UiPets.open then
+		return
+	end
 	if state == "grid" and Race.wait() <= 0 then
 		state = "ready"
 	end

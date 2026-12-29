@@ -2,6 +2,7 @@ local Input = game:GetService("UserInputService")
 local StarterGui = game:GetService("StarterGui")
 local TweenService = game:GetService("TweenService")
 local Sounds = require(script.Parent:WaitForChild("Sounds"))
+local UiPets = require(script.Parent:WaitForChild("UiPets"))
 
 local Menu = {}
 
@@ -120,6 +121,12 @@ function Menu.show(bag: Frame, panel): (boolean, string)
 	local start = button("Start", "Начать смену", 44, mint, ink)
 	local levels = button("Levels", "Уровни", 70, Color3.fromRGB(110, 205, 255), ink)
 	local race = button("Race", "Гонка", 96, orange, ink)
+	-- «Питомцы»: сундуки, коллекция и магазин, кнопка делит строку с уровнями.
+	local pets = button("Pets", "Питомцы", 70, Color3.fromRGB(255, 206, 78), ink)
+	levels.Parent.Size = UDim2.fromOffset(105, 23)
+	pets.Parent.Size = UDim2.fromOffset(105, 23)
+	pets.Parent.Position = UDim2.fromOffset(124, 70)
+	UiPets.addBadge(pets)
 	-- «Облава»: отдельный режим, кнопка делит строку с гонкой.
 	local chase = button("Chase", "Облава", 96, Color3.fromRGB(255, 105, 125), ink)
 	race.Parent.Size = UDim2.fromOffset(105, 23)
@@ -152,7 +159,7 @@ function Menu.show(bag: Frame, panel): (boolean, string)
 		local main = name == "main"
 		Sounds.menu(not main)
 		rules.Visible = name == "rules"
-		for _, action in { start, levels, race, chase } do
+		for _, action in { start, levels, pets, race, chase } do
 			action.Parent.Visible = main
 		end
 		for _, card in cards do
@@ -165,6 +172,9 @@ function Menu.show(bag: Frame, panel): (boolean, string)
 	end
 	levels.Activated:Connect(function()
 		open("levels")
+	end)
+	pets.Activated:Connect(function()
+		UiPets.show()
 	end)
 	start.Activated:Connect(function()
 		started:Fire()
@@ -179,7 +189,7 @@ function Menu.show(bag: Frame, panel): (boolean, string)
 		open(if screen == "main" then "rules" else "main")
 	end)
 	local keyboard = Input.InputEnded:Connect(function(input, processed)
-		if processed or input.KeyCode ~= Enum.KeyCode.Return then
+		if processed or UiPets.open or input.KeyCode ~= Enum.KeyCode.Return then
 			return
 		end
 		if screen ~= "main" then

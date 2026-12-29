@@ -268,6 +268,11 @@ function SoundFx.cue(name: string, volume: number, speed: number, duration: numb
 	play(id, volume, speed * vary(0.02), duration or 2.4, scene)
 end
 
+-- Любой звук по номеру: сундуки и голоса питомцев (PetSounds.luau). Пропустили сцену: замолкает вместе с ней.
+function SoundFx.scene(id: string, volume: number, speed: number, duration: number)
+	play(id, volume, speed, duration, scene)
+end
+
 function SoundFx.stopScene()
 	shown += 1
 	-- Затихает за треть секунды, а не обрывается.

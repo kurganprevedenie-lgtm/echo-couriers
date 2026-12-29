@@ -1,0 +1,193 @@
+-- Правила питомцев: что лежит в сохранении игрока, как открывается сундук, за что дают монеты и спины.
+-- Без Roblox API: решает только сервер (Pets.server.luau), тест tests/pets.luau проверяет без Studio.
+local Pets = require("./Pets")
+local Shop = require("./Shop")
+
+export type Profile = {
+	version: number, coins: number, free: number, keys: number,
+	pets: { [string]: number }, -- id питомца -> уровень
+	worn: { string }, trails: { [string]: boolean }, trail: string,
+	pity: { [string]: number }, opened: number,
+	day: number, streak: number, today: number, -- today: сколько монет заработано за день
+	codes: { [string]: boolean }, bought: { [string]: boolean }, receipts: { string },
+}
+
+local PetRules = {
+	COINS_TRIP = 20, -- за доставку
+	COINS_SHIFT = 100, -- за всю смену
+	COINS_DAY = 4000, -- больше этого в день не дают: так накрутка не имеет смысла
+	TRIP_TIME = 4, -- доставки чаще не засчитываем, секунды
+	FREE_DAY = 3,
+	FREE_DAY_VIP = 5,
+	FREE_WEEK = 5, -- добавка за семь дней подряд
+	FREE_TIME = 20 * 60, -- ещё один бесплатный спин за столько секунд в игре
+	FREE_MAX = 10,
+}
+
+function PetRules.new(): Profile
+	return { version = 1, coins = 200, free = 0, keys = 0, pets = {}, worn = {}, trails = {}, trail = "", pity = {}, opened = 0,
+		day = 0, streak = 0, today = 0, codes = {}, bought = {}, receipts = {} }
+end
+
+-- Старое сохранение без новых полей не ломается.
+function PetRules.repair(saved: any): Profile
+	local fresh = PetRules.new() :: any
+	if type(saved) == "table" then
+		for key, value in fresh do
+			if type(saved[key]) == type(value) then
+				fresh[key] = saved[key]
+			end
+		end
+	end
+	return fresh
+end
+
+-- Новый день: бесплатные спины. day: номер дня. Возвращает, сколько дали.
+function PetRules.daily(p: Profile, day: number, vip: boolean): number
+	if day <= p.day then
+		return 0
+	end
+	p.streak = if day == p.day + 1 then p.streak + 1 else 1
+	p.day, p.today = day, 0
+	local gift = (if vip then PetRules.FREE_DAY_VIP else PetRules.FREE_DAY) + (if p.streak % 7 == 0 then PetRules.FREE_WEEK else 0)
+	local before = p.free
+	p.free = math.min(p.free + gift, math.max(PetRules.FREE_MAX, before))
+	return p.free - before
+end
+
+function PetRules.addFree(p: Profile, amount: number)
+	p.free = math.min(p.free + amount, math.max(PetRules.FREE_MAX, p.free))
+end
+
+-- Монеты за езду с учётом питомцев и VIP, не больше дневного предела.
+function PetRules.earn(p: Profile, base: number, vip: boolean): number
+	local percent = 100
+	for _, id in p.worn do
+		percent += Pets.bonus(id, p.pets[id] or 1)
+	end
+	local amount = math.floor(base * percent / 100) * (if vip then 2 else 1)
+	amount = math.clamp(amount, 0, math.max(PetRules.COINS_DAY - p.today, 0))
+	p.coins += amount
+	p.today += amount
+	return amount
+end
+
+-- Какой питомец выпал. random: число от 0 до 1. sure: легендарный гарантирован.
+function PetRules.roll(chest: Pets.Chest, random: number, sure: boolean): string
+	local list, total = {}, 0
+	for _, id in chest.pets do
+		local chance = Pets.chance(chest, id, sure)
+		if chance > 0 then
+			total += chance
+			table.insert(list, { id = id, upTo = total })
+		end
+	end
+	for _, entry in list do
+		if random * total < entry.upTo then
+			return entry.id
+		end
+	end
+	return list[#list].id
+end
+
+function PetRules.givePet(p: Profile, id: string): (boolean, number)
+	local isNew = p.pets[id] == nil
+	p.pets[id] = math.min((p.pets[id] or 0) + 1, Pets.MAX_LEVEL)
+	if #p.worn == 0 then
+		p.worn = { id }
+	end
+	return isNew, p.pets[id]
+end
+
+-- Открыть сундук. pay: free, coins или keys. paidAllowed: разрешены ли игроку платные сундуки.
+-- Возвращает итог или nil и причину. Сначала проверка, потом списание: при отказе ничего не пропадает.
+function PetRules.open(p: Profile, chestId: string, pay: string, random: number, paidAllowed: boolean): (any, string?)
+	local chest = Pets.chestById[chestId]
+	if not chest then
+		return nil, "Нет такого сундука"
+	elseif pay == "free" then
+		if not chest.free then
+			return nil, "Этот сундук открывают ключами"
+		elseif p.free < 1 then
+			return nil, "Бесплатные спины кончились"
+		end
+		p.free -= 1
+	elseif pay == "coins" then
+		if not chest.coins then
+			return nil, "Этот сундук открывают ключами"
+		elseif p.coins < chest.coins then
+			return nil, "Не хватает монет"
+		end
+		p.coins -= chest.coins
+	elseif pay == "keys" then
+		if not paidAllowed then
+			return nil, "В твоей стране платные сундуки закрыты"
+		elseif p.keys < chest.keys then
+			return nil, "Не хватает ключей"
+		end
+		p.keys -= chest.keys
+	else
+		return nil, "Непонятная оплата"
+	end
+	local missed = p.pity[chestId] or 0
+	local id = PetRules.roll(chest, random, PetRules.sure(p, chest))
+	p.pity[chestId] = if Pets.byId[id].rarity == "legendary" then 0 else missed + 1
+	p.opened += 1
+	local isNew, level = PetRules.givePet(p, id)
+	return { pet = id, new = isNew, level = level }, nil
+end
+
+-- Следующее открытие точно даст легендарного?
+function PetRules.sure(p: { pity: { [string]: number } }, chest: Pets.Chest): boolean
+	return (p.pity[chest.id] or 0) + 1 >= chest.pity
+end
+
+-- Надеть или снять питомца. slots: сколько питомцев можно взять с собой.
+function PetRules.wear(p: Profile, id: string, slots: number): boolean
+	if not p.pets[id] then
+		return false
+	end
+	local at = table.find(p.worn, id)
+	if at then
+		table.remove(p.worn, at)
+	else
+		while #p.worn >= slots do
+			table.remove(p.worn, 1)
+		end
+		table.insert(p.worn, id)
+	end
+	return true
+end
+
+function PetRules.useTrail(p: Profile, id: string): boolean
+	if id ~= "" and not p.trails[id] then
+		return false
+	end
+	p.trail = if p.trail == id then "" else id
+	return true
+end
+
+-- Выдать купленное. Одна и та же покупка второй раз ничего не даёт.
+function PetRules.grant(p: Profile, item: Shop.Item, receipt: string)
+	if table.find(p.receipts, receipt) then
+		return
+	end
+	table.insert(p.receipts, receipt)
+	while #p.receipts > 60 do
+		table.remove(p.receipts, 1)
+	end
+	p.bought[item.key] = true
+	p.keys += item.keys or 0
+	for _, id in item.trails or {} do
+		p.trails[id] = true
+		p.trail = id
+	end
+	for _, id in item.pets or {} do
+		-- Набор не повышает уровень тем, кого уже купили отдельно.
+		if not p.pets[id] then
+			PetRules.givePet(p, id)
+		end
+	end
+end
+
+return PetRules
