@@ -159,15 +159,20 @@ function Checkpoint.update(from: Vector3, guide: boolean, longest: number)
 	local start = Vector3.new(from.X, ARROW_Y, from.Z)
 	local aim = CFrame.lookAt(start, start + way) * CFrame.new(0, 0, -3.5)
 	local clear = 0.3 + 0.1 * math.sin(t * 4)
-	local body = reach - HEAD
-	shaft.Size = Vector3.new(SHAFT, 0.2, math.max(body, 0.1))
+	-- Издалека, когда видна вся карта, стрелка толще.
+	local zoom = math.clamp((workspace.CurrentCamera.CFrame.Position - from).Magnitude / 75, 1, 3)
+	local head, wide = math.min(HEAD * zoom, reach * 0.6), WING * zoom
+	local body = reach - head
+	shaft.Size = Vector3.new(SHAFT * zoom, 0.2, math.max(body, 0.1))
+	leftWing.Size = Vector3.new(0.2, wide, head)
+	rightWing.Size = leftWing.Size
 	shaft.CFrame = aim * CFrame.new(0, 0, -body / 2)
 	shaft.Transparency = clear
 	local neck = aim * CFrame.new(0, 0, -body)
 	local right, up, back = neck.RightVector, neck.UpVector, -neck.LookVector
-	local middle = neck.Position - back * HEAD / 2
-	rightWing.CFrame = CFrame.fromMatrix(middle + right * WING / 2, -up, right, back)
-	leftWing.CFrame = CFrame.fromMatrix(middle - right * WING / 2, up, -right, back)
+	local middle = neck.Position - back * head / 2
+	rightWing.CFrame = CFrame.fromMatrix(middle + right * wide / 2, -up, right, back)
+	leftWing.CFrame = CFrame.fromMatrix(middle - right * wide / 2, up, -right, back)
 	rightWing.Transparency = clear
 	leftWing.Transparency = clear
 end

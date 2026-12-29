@@ -39,9 +39,36 @@ local function block(size: Vector3, offset: Vector3, look)
 	p.Material = look.Material
 	p.Parent = stage
 end
-block(Vector3.new(80, 1, 50), Vector3.new(0, -0.5, 10), Theme.Floor)
-block(Vector3.new(80, 14, 2), Vector3.new(0, 7, 16), Theme.Wall)
-block(Vector3.new(8, 0.2, 8), Vector3.new(0, 0.1, 0), Theme.Goal)
+block(Vector3.new(260, 1, 90), Vector3.new(0, -0.5, 10), Theme.Floor)
+block(Vector3.new(260, 9, 2), Vector3.new(0, 4.5, 24), Theme.Floor)
+block(Vector3.new(260, 0.4, 2.2), Vector3.new(0, 9, 24), Theme.Goal)
+-- Круглая сцена.
+for i, look in { Theme.Wall, Theme.Goal } do
+	local p = Instance.new("Part")
+	p.Shape = Enum.PartType.Cylinder
+	p.Anchored = true
+	p.CanCollide = false
+	p.Size = if i == 1 then Vector3.new(0.2, 11, 11) else Vector3.new(0.1, 11.8, 11.8)
+	p.CFrame = CFrame.new(STAGE + Vector3.new(0, p.Size.X / 2, 0)) * CFrame.Angles(0, 0, math.pi / 2)
+	p.Color = look.Color
+	p.Material = look.Material
+	p.Parent = stage
+end
+-- Прожектор спереди, чтобы лицо персонажа было видно ночью.
+local lamp = Instance.new("Part")
+lamp.Anchored = true
+lamp.CanCollide = false
+lamp.Transparency = 1
+lamp.Size = Vector3.one
+lamp.CFrame = CFrame.lookAt(STAGE + Vector3.new(0, 11, -14), STAGE + Vector3.new(0, 3, 0))
+lamp.Parent = stage
+local light = Instance.new("SpotLight")
+light.Face = Enum.NormalId.Front
+light.Angle = 70
+light.Range = 34
+light.Brightness = 2.5
+light.Color = Color3.fromRGB(255, 240, 215)
+light.Parent = lamp
 
 local gui = Instance.new("ScreenGui")
 gui.Name = "CutsceneUi"
@@ -176,7 +203,7 @@ function Cutscene.update(t: number)
 	local shake = Vector3.new(math.sin(t * 90), math.cos(t * 77), 0) * jolt
 	local camera = workspace.CurrentCamera
 	camera.CameraType = Enum.CameraType.Scriptable
-	camera.CFrame = CFrame.lookAt(STAGE + Vector3.new(side, 5.5, -19 + t * 0.5) + shake, STAGE + Vector3.new(0, 3.6, 0) + shake)
+	camera.CFrame = CFrame.lookAt(STAGE + Vector3.new(side, 5, -15.5 + t * 0.4) + shake, STAGE + Vector3.new(0, 3.6, 0) + shake)
 end
 
 function Cutscene.hide()

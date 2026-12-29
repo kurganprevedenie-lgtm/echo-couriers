@@ -102,7 +102,7 @@ shows.kvant = {
 		local scare = bump(t, 1.9, 2.5)
 		local back = ramp(t, 1.9, 2.3) * (1 - ramp(t, 3, 3.6))
 		local open = ramp(t, 1.85, 2)
-		local flap = open * (0.45 + 0.45 * hop(b))
+		local flap = open * (0.2 + 0.25 * hop(b))
 		local party = ramp(t, 3.2, 3.6)
 		local hold = turn(tremble * 0.05 + party * 0.35 * hop(b), 0, 0) * move(tremble * 0.08, 0, 0)
 		return {
@@ -112,7 +112,7 @@ shows.kvant = {
 			armL = hold,
 			armR = hold,
 			prop = hold,
-			lid = turn(flap + scare * 0.7, 0, 0),
+			lid = turn(flap + scare * 0.5, 0, 0),
 			peek = move(0, open * (0.35 + 0.15 * hop(b)), 0),
 		}
 	end,

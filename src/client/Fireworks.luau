@@ -17,12 +17,13 @@ local ROCKETS = {
 local function emitter(parent: Instance, color: Color3, size: number, speed: NumberRange, life: NumberRange): ParticleEmitter
 	local e = Instance.new("ParticleEmitter")
 	e.Texture = SPARK
-	e.Color = ColorSequence.new(Color3.new(1, 1, 1):Lerp(color, 0.6), color)
+	e.Color = ColorSequence.new(color, color)
+	e.Brightness = 1.6
 	e.Size = NumberSequence.new(size, 0)
 	e.Speed = speed
 	e.Lifetime = life
 	e.SpreadAngle = Vector2.new(180, 180)
-	e.LightEmission = 1
+	e.LightEmission = 0.7
 	e.Enabled = false
 	e.Parent = parent
 	return e
@@ -48,7 +49,7 @@ local function burst(folder: Folder, position: Vector3, colors: { Color3 }, inde
 	local light = Instance.new("PointLight")
 	light.Color = color
 	light.Range = 45
-	light.Brightness = 6
+	light.Brightness = 2
 	light.Parent = core
 	return light
 end
@@ -122,7 +123,7 @@ function Fireworks.new(parent: Instance, center: Vector3, colors: { Color3 }): (
 			end
 		end
 		for _, l in lights do
-			l.light.Brightness = 6 * math.max(1 - (t - l.start) / 0.5, 0)
+			l.light.Brightness = 2 * math.max(1 - (t - l.start) / 0.5, 0)
 		end
 
 		if t >= 1 then

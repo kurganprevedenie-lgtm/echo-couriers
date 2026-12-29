@@ -59,13 +59,13 @@ end
 
 -- Езда
 function SoundFx.crash()
-	play(IDS.metal, 0.7, 0.9 * vary(0.12), 1)
-	play(IDS.thud, 0.7, 0.55, 0.4)
+	play(IDS.metal, 0.35, 0.9 * vary(0.12), 1)
+	play(IDS.thud, 0.45, 0.55, 0.4)
 end
 
 function SoundFx.explosion()
-	play(IDS.boom, 0.9, 0.9, 2.2)
-	play(IDS.metal, 0.6, 0.6, 1.2)
+	play(IDS.boom, 0.4, 0.9, 2.2)
+	play(IDS.metal, 0.3, 0.6, 1.2)
 end
 
 function SoundFx.pickup()
@@ -78,8 +78,8 @@ function SoundFx.tick(left: number)
 end
 
 function SoundFx.win()
-	play(IDS.crowd, 0.5, 1, 4.5)
-	play(IDS.horn, 0.4, 1, 1)
+	play(IDS.crowd, 0.18, 1, 4.5)
+	play(IDS.horn, 0.15, 1, 1)
 end
 
 local motor = Instance.new("Sound")
@@ -104,36 +104,37 @@ end
 
 -- Сцена
 function SoundFx.rocket()
-	play(IDS.rocket, 0.22, 1.5 * vary(0.15), 0.55, scene)
+	play(IDS.rocket, 0.04, 1.5 * vary(0.15), 0.55, scene)
 end
 
 function SoundFx.firework(crackle: boolean)
-	play(IDS.boom, 0.4, 1.4 * vary(0.2), 1.3, scene)
+	-- Мягкий хлопок вместо взрыва: салют не должен заглушать мелодию.
+	play(IDS.thud, 0.12, 0.7 * vary(0.15), 0.35, scene)
 	if crackle then
-		play(IDS.crackle, 0.35, 1, 1.8, scene)
+		play(IDS.crackle, 0.05, 1.1, 1.2, scene)
 	end
 end
 
 function SoundFx.confetti()
-	play(IDS.horn, 0.35, 1.1, 0.9, scene)
-	play(IDS.thud, 0.5, 1.6, 0.3, scene)
+	play(IDS.horn, 0.12, 1.1, 0.9, scene)
+	play(IDS.thud, 0.15, 1.6, 0.3, scene)
 end
 
 function SoundFx.entrance()
-	play(IDS.whoosh, 0.45, 0.9, 1, scene)
+	play(IDS.whoosh, 0.15, 0.9, 1, scene)
 end
 
 function SoundFx.cheer()
-	play(IDS.crowd, 0.4, 1, 3.5, scene)
+	play(IDS.crowd, 0.12, 1, 3.5, scene)
 end
 
 -- Мелодия: нота в полутонах от начальной, на каждую долю ещё мягкий барабан.
 function SoundFx.note(semitone: number, drum: boolean)
 	if semitone < 99 then
-		play(IDS.bell, 0.42, 0.7 * 2 ^ (semitone / 12), 0.5, scene)
+		play(IDS.bell, 0.2, 0.7 * 2 ^ (semitone / 12), 0.5, scene)
 	end
 	if drum then
-		play(IDS.thud, 0.35, 0.8, 0.25, scene)
+		play(IDS.thud, 0.12, 0.8, 0.25, scene)
 	end
 end
 
