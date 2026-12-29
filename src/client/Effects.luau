@@ -37,6 +37,17 @@ function Effects.joy(robot: Part): ParticleEmitter
 	return e
 end
 
+-- Вспышка и обломки. Только картинка: давление взрыва выключено.
+function Effects.boom(parent: Instance, position: Vector3, look: { Color: Color3, Material: Enum.Material })
+	local e = Instance.new("Explosion")
+	e.BlastPressure = 0
+	e.DestroyJointRadiusPercent = 0
+	e.BlastRadius = 10
+	e.Position = position
+	e.Parent = parent
+	Effects.burst(parent, position, look, 26)
+end
+
 -- Разлетающиеся куски, через пару секунд тают.
 function Effects.burst(parent: Instance, position: Vector3, look: { Color: Color3, Material: Enum.Material }, count: number)
 	for _ = 1, count do

@@ -9,12 +9,13 @@ local Config = require(Shared:WaitForChild("Config"))
 local Sounds = require(script.Parent:WaitForChild("Sounds"))
 
 export type View = {
-	state: string, -- ready | drive | cheer | scene | over
+	state: string, -- ready | drive | cheer | scene | boom | over
 	battery: number,
 	routeIndex: number,
 	routeCount: number,
 	name: string,
 	line: string,
+	crashes: number,
 }
 
 local gui = Instance.new("ScreenGui")
@@ -161,6 +162,24 @@ lastUpdate = os.clock()
 
 local Ui = {}
 
+-- Кнопка возврата на старт: на телефоне нет клавиши R.
+local retry = Instance.new("TextButton")
+retry.Name = "Retry"
+retry.AnchorPoint = Vector2.new(1, 1)
+retry.Position = UDim2.new(1, -14, 1, -14)
+retry.Size = UDim2.fromOffset(118, 44)
+retry.BackgroundColor3 = ink
+retry.BackgroundTransparency = 0.15
+retry.TextColor3 = cream
+retry.TextSize = 15
+retry.Font = Enum.Font.GothamBold
+retry.Text = `R: на старт\n−{Config.RetryCost} с`
+retry.Parent = gui
+local retryCorner = Instance.new("UICorner")
+retryCorner.CornerRadius = UDim.new(0, 10)
+retryCorner.Parent = retry
+Ui.retry = retry.Activated
+
 -- Добавленные или потерянные секунды всплывают над сумкой.
 function Ui.addSeconds(amount: number)
 	local pop = Instance.new("TextLabel")
@@ -186,6 +205,7 @@ end
 function Ui.update(view: View)
 	Sounds.update(view)
 	gui.Enabled = view.state ~= "scene"
+	retry.Visible = view.state == "drive"
 	updateBattery(view.battery)
 	-- Только самое нужное: длинный текст во время езды никто не читает.
 	local touch = UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
@@ -194,8 +214,13 @@ function Ui.update(view: View)
 			.. (if touch then "\nКоснись: ещё раз" else "\nR: ещё раз")
 	elseif view.state == "cheer" then
 		label.Text = "Доставлено!"
+	elseif view.state == "boom" then
+		label.Text = `Взрыв! Заново, −{Config.RetryCost} с`
 	else
 		label.Text = `{view.name} · {view.routeIndex}/{view.routeCount}`
+		if view.crashes > 0 then
+			label.Text ..= `\nУдары: {view.crashes}/{Config.MaxCrashes}`
+		end
 		if view.state == "ready" then
 			label.Text ..= if touch then "\nКоснись: поехали" else "\nW: газ · A/D: поворот · S: тормоз"
 		end

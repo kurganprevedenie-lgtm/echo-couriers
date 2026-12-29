@@ -81,24 +81,19 @@ for _ = 1, 60 do
 end
 assert(bounced, "нет отскока")
 
--- Удар в лоб: робот дымится, едет медленнее, потом приходит в себя.
+-- Удар в лоб: робот повреждён, медленный и сам уже не разгоняется.
 body = { x = 0, z = -86, yaw = 0, speed = Config.Speed }
 local crashed = false
 for _ = 1, 60 do
 	crashed = Driving.step(body, 0, false, dt) or crashed
 end
-assert(crashed and body.smoke > 0, "после удара в стену робот должен дымиться")
-body = { x = 0, z = 90, yaw = math.pi / 2, speed = 0, smoke = Config.SmokeTime }
-for _ = 1, 75 do
-	Driving.step(body, 0, false, dt)
-end
-near(body.speed, Config.Speed * Config.SmokeSpeed)
-body.x = 0
-for _ = 1, 170 do
+assert(crashed and body.damaged, "после удара в стену робот должен быть повреждён")
+body = { x = 0, z = 90, yaw = math.pi / 2, speed = 0, damaged = true }
+for _ = 1, 600 do
 	body.x = 0
 	Driving.step(body, 0, false, dt)
 end
-near(body.speed, Config.Speed)
+near(body.speed, Config.Speed * Config.DamagedSpeed)
 
 -- Кружок с секундами: не в стене, не на старте и не на финише, а у стены и с небольшим крюком.
 for _, r in Level.routes do
@@ -278,12 +273,14 @@ for index, r in Level.routes do
 			end
 			if Driving.hitEcho(car, ex, ez, eyaw) and not parked and clock >= echo.hitUntil then
 				hits += 1
+				car.damaged = true
 				battery -= Config.HitCost
 				echo.hitUntil = clock + Config.HitCooldown
 			end
 		end
 		assert(clock < 30, r.name .. ": робот-водитель не доехал за 30 секунд")
 	until math.sqrt((r.gx - car.x) ^ 2 + (r.gz - car.z) ^ 2) < Config.GoalRadius
+	assert(hits + crashes < Config.MaxCrashes, r.name .. ": водитель взорвался")
 	battery -= clock
 	assert(battery > 0, r.name .. ": не хватило заряда")
 	table.insert(parkedSpots, { x = car.x, z = car.z })

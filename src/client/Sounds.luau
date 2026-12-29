@@ -40,6 +40,11 @@ function Sounds.crash()
 	pulse(impact, 0.6, 0.6, 0.3)
 end
 
+function Sounds.boom()
+	pulse(impact, 0.35, 1, 0.7)
+	task.delay(0.12, pulse, impact, 0.5, 0.8, 0.5)
+end
+
 local function delivery(final: boolean)
 	pulse(signal, 1.25, 0.35, 0.14)
 	task.delay(0.12, pulse, signal, 1.75, 0.35, 0.21)

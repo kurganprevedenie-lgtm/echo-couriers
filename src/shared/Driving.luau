@@ -2,16 +2,14 @@
 local Config = require("./Config")
 local Level = require("./Level")
 
-export type Body = { x: number, z: number, yaw: number, speed: number, smoke: number? }
+export type Body = { x: number, z: number, yaw: number, speed: number, damaged: boolean? }
 
 local Driving = {}
 
--- Возвращает true, если робот врезался в стену в лоб: тогда он дымится и едет медленнее.
+-- Возвращает true, если робот врезался в стену в лоб: тогда он повреждён и до конца поездки едет медленнее.
 -- turn: от -1 (вправо) до 1 (влево). coast: газ отпущен, робот катится до остановки. Меняет body на месте.
 function Driving.step(body: Body, turn: number, brake: boolean, dt: number, coast: boolean?): boolean
-	local smoke = math.max((body.smoke or 0) - dt, 0)
-	body.smoke = smoke
-	local top = if smoke > 0 then Config.Speed * Config.SmokeSpeed else Config.Speed
+	local top = if body.damaged then Config.Speed * Config.DamagedSpeed else Config.Speed
 	body.yaw += math.clamp(turn, -1, 1) * Config.TurnSpeed * dt
 	if brake or coast then
 		-- Тормозим до нуля, назад робот сам не едет.
@@ -43,7 +41,7 @@ function Driving.step(body: Body, turn: number, brake: boolean, dt: number, coas
 		return false
 	elseif impact > Config.BounceAngle and body.speed > Config.MinBounceSpeed then
 		body.speed *= -Config.Bounce
-		body.smoke = Config.SmokeTime
+		body.damaged = true
 		return true
 	elseif impact > Config.BounceAngle then
 		body.speed = math.min(body.speed, Config.SlideSpeed)

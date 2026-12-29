@@ -63,7 +63,8 @@ local player = makeRobot(Theme.Robot, 0)
 local smoke, joy = Effects.smoke(player), Effects.joy(player)
 local arrow = GoalArrow.new(Theme.Goal)
 local routeIndex, battery = 1, Config.Battery
-local state = "ready" -- ready | drive | cheer | scene | over
+local state = "ready" -- ready | drive | cheer | scene | boom | over
+local crashes, nextCrash, boomTime = 0, 0, 0
 local sceneTime = 0
 local crashedAt: number? = nil -- когда робот впервые врезался, с этого момента дымится до конца поездки
 local cheerTime = 0 -- сколько игрок уже радуется
@@ -74,11 +75,13 @@ local frames: { Recording.Frame } = {}
 
 local function startRoute()
 	local route = Level.routes[routeIndex]
-	body = { x = route.sx, z = route.sz, yaw = route.yaw, speed = 0, smoke = 0 }
+	body = { x = route.sx, z = route.sz, yaw = route.yaw, speed = 0 }
 	clock, nextSample, hitUntil = 0, 0, 0
 	frames = {}
 	cheerTime = 0
 	crashedAt = nil
+	crashes, nextCrash, boomTime = 0, 0, 0
+	player.Parent = world
 	for i, model in cellModels do
 		model.Parent = if i == routeIndex and not taken[i] then world else nil
 	end
@@ -92,6 +95,17 @@ local function startRoute()
 		place(echo.robot, Recording.sample(echo.frames, 0))
 	end
 	state = "ready"
+end
+
+-- Назад на старт поездки, стоит несколько секунд.
+local function retryRoute()
+	battery = math.max(battery - Config.RetryCost, 0)
+	Ui.addSeconds(-Config.RetryCost)
+	if battery > 0 then
+		startRoute()
+	else
+		state = "over"
+	end
 end
 
 local function restartShift()
@@ -132,7 +146,7 @@ UserInputService.InputBegan:Connect(function(input, processed)
 	elseif input.UserInputType ~= Enum.UserInputType.Keyboard then
 		return
 	end
-	if state == "cheer" then
+	if state == "cheer" or state == "boom" then
 		return
 	elseif state == "scene" then
 		-- Небольшая пауза, чтобы не пропустить сцену случайно.
@@ -142,8 +156,8 @@ UserInputService.InputBegan:Connect(function(input, processed)
 	elseif input.KeyCode == Enum.KeyCode.R then
 		if state == "over" then
 			restartShift()
-		else
-			startRoute() -- заряд не возвращается
+		elseif state == "drive" then
+			retryRoute()
 		end
 	elseif state == "ready" then
 		-- Время идёт только после нажатия газа.
@@ -158,6 +172,29 @@ end)
 UserInputService.InputEnded:Connect(function(input)
 	touches[input] = nil
 end)
+
+Ui.retry:Connect(function()
+	if state == "drive" then
+		retryRoute()
+	end
+end)
+
+-- Столкновение: машина дымится и до конца поездки едет медленно, после пятого взрывается.
+local function crash()
+	body.damaged = true
+	crashedAt = crashedAt or clock
+	if clock < nextCrash then
+		return
+	end
+	nextCrash = clock + Config.CrashCooldown
+	crashes += 1
+	if crashes >= Config.MaxCrashes then
+		state = "boom"
+		player.Parent = nil
+		Effects.boom(world, Vector3.new(body.x, 2, body.z), Theme.Robot)
+		Sounds.boom()
+	end
+end
 
 local function hop(t: number): number
 	return math.abs(math.sin(t * 6)) * 1.5
@@ -197,7 +234,7 @@ local function drive(dt: number)
 		-- Куски стены летят от носа робота.
 		Effects.burst(world, Vector3.new(body.x - math.sin(body.yaw) * 3, 2, body.z - math.cos(body.yaw) * 3), Theme.Wall, 10)
 		Sounds.crash()
-		crashedAt = crashedAt or clock
+		crash()
 	end
 
 	for _, echo in echoes do
@@ -208,7 +245,7 @@ local function drive(dt: number)
 			Ui.addSeconds(-Config.HitCost)
 			echo.hitUntil = clock + Config.HitCooldown
 			hitUntil = echo.hitUntil
-			crashedAt = crashedAt or clock
+			crash()
 		end
 	end
 	local x, z = body.x, body.z
@@ -228,7 +265,9 @@ local function drive(dt: number)
 	end
 
 	local route = Level.routes[routeIndex]
-	if battery <= 0 then
+	if state == "boom" then
+		return
+	elseif battery <= 0 then
 		battery = 0
 		state = "over"
 	elseif math.sqrt((route.gx - x) ^ 2 + (route.gz - z) ^ 2) < Config.GoalRadius then
@@ -249,6 +288,18 @@ local function cheer(dt: number)
 		state = "scene"
 		sceneTime = 0
 		Cutscene.show(routeIndex)
+	end
+end
+
+-- Взрыв: эхо едут дальше, потом поездка начинается заново.
+local function boom(dt: number)
+	clock += dt
+	boomTime += dt
+	for _, echo in echoes do
+		moveEcho(echo)
+	end
+	if boomTime >= Config.BoomTime then
+		retryRoute()
 	end
 end
 
@@ -277,7 +328,7 @@ local eye, focus = OVERVIEW_EYE, OVERVIEW_FOCUS
 
 local function updateCamera(dt: number)
 	local wantedEye, wantedFocus = OVERVIEW_EYE, OVERVIEW_FOCUS
-	if state == "drive" or state == "cheer" then
+	if state == "drive" or state == "cheer" or state == "boom" then
 		wantedFocus = Vector3.new(body.x, 0, body.z)
 		wantedEye = wantedFocus + FOLLOW_OFFSET
 	end
@@ -316,6 +367,8 @@ RunService.RenderStepped:Connect(function(dt)
 	end
 	if state == "scene" then
 		scene(dt)
+	elseif state == "boom" then
+		boom(dt)
 	end
 	local won = state == "cheer" or (state == "over" and battery > 0)
 	if won then
@@ -323,6 +376,7 @@ RunService.RenderStepped:Connect(function(dt)
 	end
 	joy.Enabled = won and state ~= "ready"
 	smoke.Enabled = crashedAt ~= nil
+	smoke.Rate = 15 + crashes * 12 -- чем больше ударов, тем гуще дым
 	if state ~= "scene" then
 		updateCamera(dt)
 	end
@@ -337,5 +391,6 @@ RunService.RenderStepped:Connect(function(dt)
 		routeCount = #Level.routes,
 		name = route.name,
 		line = route.line,
+		crashes = crashes,
 	})
 end)
