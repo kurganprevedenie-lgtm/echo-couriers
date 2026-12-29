@@ -32,7 +32,7 @@ local rides: { [string]: Ride } = {
 	tonya = usual,
 	metelkin = usual,
 	lusya = heavy,
-	sputnik = heavy,
+	sputnik = ride(1, 1, 1, 1.12), -- космонавт: большой, но в невесомости не тормозит
 	gena = ride(1.09, 1.15, 1.08, 1), -- таксист: роста обычного, а едет как шустрый
 	-- «Садовый квартал»
 	zhuzha = bolt,
