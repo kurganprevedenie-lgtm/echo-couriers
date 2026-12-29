@@ -1,4 +1,5 @@
--- Короткая сцена после доставки: персонаж выходит и говорит одну фразу.
+-- Короткая сцена после доставки: персонаж выходит, танцует под салют и говорит одну фразу.
+-- Танцы: Dances.luau, салют: Fireworks.luau, звуки: SoundFx.luau.
 -- Модели лежат в src/shared/Characters. Нет модели или она сломана: выходит временный робот.
 local Players = game:GetService("Players")
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
@@ -6,6 +7,10 @@ local Characters = Shared:WaitForChild("Characters")
 local Level = require(Shared:WaitForChild("Level"))
 local RobotModel = require(Shared:WaitForChild("RobotModel"))
 local Theme = require(Shared:WaitForChild("Theme"))
+local Config = require(Shared:WaitForChild("Config"))
+local Dances = require(script.Parent:WaitForChild("Dances"))
+local Fireworks = require(script.Parent:WaitForChild("Fireworks"))
+local SoundFx = require(script.Parent:WaitForChild("SoundFx"))
 
 local Cutscene = {}
 
@@ -74,6 +79,10 @@ local hint = text(80, 18, 12, Color3.fromRGB(150, 165, 195))
 hint.Text = "Дальше: любая кнопка"
 
 local actor: Model? = nil
+local show: Dances.Show? = nil
+local animate: ((t: number) -> Dances.Pose)? = nil
+local fireworks: ((t: number) -> ())? = nil
+local noteIndex, cheered = 0, false
 
 local function load(id: string): Model?
 	local file = Characters:FindFirstChild(id)
@@ -132,6 +141,11 @@ function Cutscene.show(index: number)
 	model.WorldPivot = CFrame.new(box.Position - Vector3.new(0, scaled.Y / 2, 0))
 	model.Parent = stage
 	actor = model
+	show = Dances.get(route.id)
+	animate = Dances.rig(model, show, CFrame.new(STAGE + Vector3.new(0, 0.2, 0)))
+	fireworks = Fireworks.new(stage, STAGE, show.colors)
+	noteIndex, cheered = 0, false
+	SoundFx.entrance()
 	stage.Parent = workspace
 	nameLabel.Text = route.name
 	lineLabel.Text = route.after
@@ -140,23 +154,39 @@ function Cutscene.show(index: number)
 end
 
 function Cutscene.update(t: number)
-	if not actor then
+	if not actor or not animate or not fireworks or not show then
 		return
 	end
-	-- Выезжает сбоку, поворачивается лицом к камере и слегка подпрыгивает.
-	local arrive = math.clamp(t / 0.8, 0, 1)
-	local ease = 1 - (1 - arrive) ^ 3
-	local bounce = math.abs(math.sin(t * 5)) * 0.35
-	local yaw = (1 - ease) * math.pi / 2 + math.sin(t * 2) * 0.15 * ease
-	actor:PivotTo(CFrame.new(STAGE + Vector3.new(16 * (1 - ease), 0.2 + bounce, 0)) * CFrame.Angles(0, yaw, 0))
+	local pose = animate(t)
+	fireworks(t)
+
+	-- Мелодия персонажа: по две ноты на долю.
+	while t >= Dances.start + noteIndex * show.beat / 2 and t < Config.SceneTime - 0.6 do
+		SoundFx.note(show.notes[noteIndex % #show.notes + 1], noteIndex % 2 == 0)
+		noteIndex += 1
+	end
+	if t >= 4.6 and not cheered then
+		cheered = true
+		SoundFx.cheer()
+	end
+
+	-- Камера медленно облетает сцену и подъезжает ближе, при ударе о пол вздрагивает.
+	local side = math.sin(t * 0.55 - 1) * 5
+	local jolt = (pose.shake or 0) * 0.35
+	local shake = Vector3.new(math.sin(t * 90), math.cos(t * 77), 0) * jolt
 	local camera = workspace.CurrentCamera
 	camera.CameraType = Enum.CameraType.Scriptable
-	camera.CFrame = CFrame.lookAt(STAGE + Vector3.new(4 - t * 0.4, 6, -17 + t * 0.5), STAGE + Vector3.new(0, 2, 0))
+	camera.CFrame = CFrame.lookAt(STAGE + Vector3.new(side, 5.5, -19 + t * 0.5) + shake, STAGE + Vector3.new(0, 3.6, 0) + shake)
 end
 
 function Cutscene.hide()
 	gui.Enabled = false
 	stage.Parent = nil
+	SoundFx.stopScene()
+	local salute = stage:FindFirstChild("Fireworks")
+	if salute then
+		salute:Destroy()
+	end
 	if actor then
 		actor:Destroy()
 		actor = nil

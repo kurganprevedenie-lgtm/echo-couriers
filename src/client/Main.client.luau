@@ -15,6 +15,7 @@ local Recording = require(Shared:WaitForChild("Recording"))
 local RobotModel = require(Shared:WaitForChild("RobotModel"))
 local Theme = require(Shared:WaitForChild("Theme"))
 local Sounds = require(script.Parent:WaitForChild("Sounds"))
+local SoundFx = require(script.Parent:WaitForChild("SoundFx"))
 local Ui = require(script.Parent:WaitForChild("Ui"))
 local Continue = require(script.Parent:WaitForChild("Continue"))
 local Race = require(script.Parent:WaitForChild("Race")) -- после Ui: он ждёт, пока закроют меню
@@ -434,4 +435,5 @@ RunService.RenderStepped:Connect(function(dt)
 		race = Race.active,
 	})
 	Race.update(dt, body.x, body.z, body.yaw, crashes, state)
+	SoundFx.motor(if state == "drive" then body.speed else nil, dt)
 end)

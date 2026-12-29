@@ -3,6 +3,7 @@ local TweenService = game:GetService("TweenService")
 local Debris = game:GetService("Debris")
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local Config = require(Shared:WaitForChild("Config"))
+local SoundFx = require(script.Parent:WaitForChild("SoundFx"))
 
 local Sounds = {}
 local signal = "rbxasset://sounds/volume_slider.ogg"
@@ -32,17 +33,15 @@ function Sounds.start()
 end
 
 function Sounds.pickup()
-	pulse(signal, 1.6, 0.35, 0.1)
-	task.delay(0.07, pulse, signal, 2.1, 0.35, 0.14)
+	SoundFx.pickup()
 end
 
 function Sounds.crash()
-	pulse(impact, 0.6, 0.6, 0.3)
+	SoundFx.crash()
 end
 
 function Sounds.boom()
-	pulse(impact, 0.35, 1, 0.7)
-	task.delay(0.12, pulse, impact, 0.5, 0.8, 0.5)
+	SoundFx.explosion()
 end
 
 local function delivery(final: boolean)
@@ -65,6 +64,7 @@ function Sounds.update(view)
 	if view.state == "over" and last.state ~= "over" then
 		if view.battery > 0 then
 			delivery(true)
+			SoundFx.win()
 		else
 			pulse(signal, 0.82, 0.36, 0.24)
 			task.delay(0.2, pulse, signal, 0.49, 0.38, 0.46)
@@ -76,10 +76,15 @@ function Sounds.update(view)
 	elseif view.state == "drive" then
 		-- Обычный расход за кадр ограничен 0,1 с. Удар сразу снимает HitCost.
 		if last.battery - view.battery >= Config.HitCost then
-			pulse(impact, 0.75, 0.58, 0.32)
+			SoundFx.crash()
 			pulse(signal, 0.57, 0.28, 0.14)
 		elseif last.state == "ready" then
 			pulse(impact, 1.65, 0.24, 0.15)
+		end
+		-- Последние пять секунд тикают.
+		local left = math.ceil(view.battery)
+		if left <= 5 and left >= 1 and left < math.ceil(last.battery) then
+			SoundFx.tick(left)
 		end
 		local critical = Config.Battery * 0.2
 		if last.battery > critical and view.battery <= critical then

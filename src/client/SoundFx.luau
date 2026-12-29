@@ -1,0 +1,144 @@
+-- Настоящие звуки: салют, музыка сцен, мотор, удары. Короткие сигналы интерфейса лежат в Sounds.luau.
+-- Все номера из официальной библиотеки Roblox (автор ProSoundEffects), их можно использовать в любой игре.
+local ContentProvider = game:GetService("ContentProvider")
+local Debris = game:GetService("Debris")
+local SoundService = game:GetService("SoundService")
+local TweenService = game:GetService("TweenService")
+local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
+local Config = require(Shared:WaitForChild("Config"))
+
+local SoundFx = {}
+
+local IDS = {
+	bell = "rbxassetid://9126073001",
+	crackle = "rbxassetid://9114447275",
+	rocket = "rbxassetid://9125805579",
+	crowd = "rbxassetid://9112766176",
+	horn = "rbxassetid://9117241274",
+	metal = "rbxassetid://9120188871",
+	motor = "rbxassetid://9114260905",
+	whoosh = "rbxassetid://9126229255",
+	boom = "rbxasset://sounds/impact_explosion_03.mp3", -- лежит в самом Roblox
+	thud = "rbxasset://sounds/action_jump_land.mp3",
+}
+
+local folder = Instance.new("Folder")
+folder.Name = "SoundFx"
+folder.Parent = SoundService
+local scene = Instance.new("Folder") -- звуки сцены: если её пропустили, они сразу замолкают
+scene.Name = "Scene"
+scene.Parent = folder
+
+-- Загружаем заранее, чтобы первый звук не опоздал.
+task.spawn(function()
+	local list = {}
+	for name, id in IDS do
+		local s = Instance.new("Sound")
+		s.Name = name
+		s.SoundId = id
+		table.insert(list, s)
+	end
+	ContentProvider:PreloadAsync(list)
+end)
+
+local function play(id: string, volume: number, speed: number, duration: number, parent: Instance?)
+	local s = Instance.new("Sound")
+	s.SoundId = id
+	s.Volume = volume
+	s.PlaybackSpeed = speed
+	s.Parent = parent or folder
+	s:Play()
+	-- Плавно затихает в последней трети.
+	TweenService:Create(s, TweenInfo.new(duration * 0.35, Enum.EasingStyle.Linear, Enum.EasingDirection.Out, 0, false, duration * 0.65), { Volume = 0 }):Play()
+	Debris:AddItem(s, duration + 0.05)
+end
+
+local function vary(amount: number): number
+	return 1 + (math.random() * 2 - 1) * amount
+end
+
+-- Езда
+function SoundFx.crash()
+	play(IDS.metal, 0.7, 0.9 * vary(0.12), 1)
+	play(IDS.thud, 0.7, 0.55, 0.4)
+end
+
+function SoundFx.explosion()
+	play(IDS.boom, 0.9, 0.9, 2.2)
+	play(IDS.metal, 0.6, 0.6, 1.2)
+end
+
+function SoundFx.pickup()
+	play(IDS.bell, 0.4, 1, 0.5)
+	task.delay(0.08, play, IDS.bell, 0.4, 1.5, 0.7)
+end
+
+function SoundFx.tick(left: number)
+	play(IDS.bell, 0.3, 0.6 + (5 - left) * 0.06, 0.25)
+end
+
+function SoundFx.win()
+	play(IDS.crowd, 0.5, 1, 4.5)
+	play(IDS.horn, 0.4, 1, 1)
+end
+
+local motor = Instance.new("Sound")
+motor.Name = "Motor"
+motor.SoundId = IDS.motor
+motor.Looped = true
+motor.Volume = 0
+motor.Parent = folder
+
+-- Мотор гудит выше на скорости. nil: машина не едет.
+function SoundFx.motor(speed: number?, dt: number)
+	local power = if speed then math.clamp(math.abs(speed) / Config.Speed, 0, 1) else 0
+	local want = if speed then 0.08 + power * 0.17 else 0
+	motor.Volume += (want - motor.Volume) * (1 - math.exp(-8 * dt))
+	motor.PlaybackSpeed = 0.7 + power * 0.9
+	if speed and not motor.IsPlaying then
+		motor:Play()
+	elseif not speed and motor.Volume < 0.005 and motor.IsPlaying then
+		motor:Stop()
+	end
+end
+
+-- Сцена
+function SoundFx.rocket()
+	play(IDS.rocket, 0.22, 1.5 * vary(0.15), 0.55, scene)
+end
+
+function SoundFx.firework(crackle: boolean)
+	play(IDS.boom, 0.4, 1.4 * vary(0.2), 1.3, scene)
+	if crackle then
+		play(IDS.crackle, 0.35, 1, 1.8, scene)
+	end
+end
+
+function SoundFx.confetti()
+	play(IDS.horn, 0.35, 1.1, 0.9, scene)
+	play(IDS.thud, 0.5, 1.6, 0.3, scene)
+end
+
+function SoundFx.entrance()
+	play(IDS.whoosh, 0.45, 0.9, 1, scene)
+end
+
+function SoundFx.cheer()
+	play(IDS.crowd, 0.4, 1, 3.5, scene)
+end
+
+-- Мелодия: нота в полутонах от начальной, на каждую долю ещё мягкий барабан.
+function SoundFx.note(semitone: number, drum: boolean)
+	if semitone < 99 then
+		play(IDS.bell, 0.42, 0.7 * 2 ^ (semitone / 12), 0.5, scene)
+	end
+	if drum then
+		play(IDS.thud, 0.35, 0.8, 0.25, scene)
+	end
+end
+
+function SoundFx.stopScene()
+	scene:ClearAllChildren()
+end
+
+return SoundFx
