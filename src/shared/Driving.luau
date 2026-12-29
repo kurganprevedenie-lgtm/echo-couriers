@@ -1,27 +1,77 @@
 -- Движение робота: разгон, тормоз, отскок от стен. Без Roblox API, поэтому тестируется отдельно.
 local Config = require("./Config")
 local Level = require("./Level")
+local Riders = require("./Riders")
 
-export type Body = { x: number, z: number, yaw: number, speed: number, crashes: number?, power: number? }
+export type Body = { x: number, z: number, yaw: number, speed: number, crashes: number?, ride: Riders.Ride?, power: number? }
 
 local Driving = {}
+
+-- Удар о круглую стену. wx, wz смотрит от стены к роботу, gap: сколько до неё осталось.
+local function alongCurve(body: Body, turn: number, dt: number, nx: number, nz: number, dx: number, dz: number, gap: number, wx: number, wz: number): boolean
+	-- Выталкиваем наружу. Дважды: рядом может быть вторая стена.
+	for _ = 1, 2 do
+		nx, nz = nx + wx * (Config.Radius - gap + 0.01), nz + wz * (Config.Radius - gap + 0.01)
+		local ox, oz
+		gap, ox, oz = Level.nearCurve(nx, nz)
+		if gap >= Config.Radius then
+			break
+		end
+		wx, wz = ox, oz
+	end
+	if not Level.blocked(nx, nz, Config.Radius) then
+		body.x, body.z = nx, nz
+	end
+	if body.speed <= 0 then
+		body.speed = 0
+		return false
+	end
+	local impact = -(dx * wx + dz * wz) -- 0 вскользь, 1 в лоб
+	if impact > Config.BounceAngle and body.speed > Config.MinBounceSpeed then
+		body.speed *= -Config.Bounce
+		return true
+	elseif impact > Config.BounceAngle then
+		body.speed = math.min(body.speed, Config.SlideSpeed)
+	else
+		body.speed -= body.speed * math.min(Config.WallFriction * dt, 1)
+	end
+	-- Доворачиваем вдоль стены в ту сторону, куда робот уже едет. Точно в лоб: куда рулит игрок, иначе влево.
+	if impact > 0 then
+		local side = dx * -wz + dz * wx
+		if math.abs(side) < 0.05 then
+			body.yaw += if turn < 0 then -Config.WallTurn * dt else Config.WallTurn * dt
+			return false
+		end
+		local tx, tz = -wz * math.sign(side), wx * math.sign(side)
+		local diff = (math.atan2(-tx, -tz) - body.yaw + math.pi) % (2 * math.pi) - math.pi
+		body.yaw += math.clamp(diff, -Config.WallTurn * dt, Config.WallTurn * dt)
+	end
+	return false
+end
 
 -- Возвращает true, если робот врезался в стену в лоб: удары считает вызывающий код в body.crashes, с каждым робот медленнее.
 -- turn: от -1 (вправо) до 1 (влево). coast: газ отпущен, робот катится до остановки. Меняет body на месте.
 function Driving.step(body: Body, turn: number, brake: boolean, dt: number, coast: boolean?): boolean
-	local top = Config.Speed * (Config.CrashSpeed[math.min(body.crashes or 0, #Config.CrashSpeed)] or 1)
+	local ride = body.ride or Riders.get(nil) -- у каждого персонажа своя езда
+	local top = Config.Speed * ride.speed * (Config.CrashSpeed[math.min(body.crashes or 0, #Config.CrashSpeed)] or 1)
 	top *= body.power or 1 -- турбо и слизь, Items.luau
-	body.yaw += math.clamp(turn, -1, 1) * Config.TurnSpeed * dt
+	body.yaw += math.clamp(turn, -1, 1) * Config.TurnSpeed * ride.turn * dt
 	if brake or coast then
 		-- Тормозим до нуля, назад робот сам не едет.
 		local drop = (if brake then Config.Brake else Config.Coast) * dt
 		body.speed = if body.speed > 0 then math.max(body.speed - drop, 0) else math.min(body.speed + drop, 0)
 	else
-		body.speed = math.min(body.speed + Config.Acceleration * (body.power or 1) * dt, top)
+		body.speed = math.min(body.speed + Config.Acceleration * ride.start * (body.power or 1) * dt, top)
 	end
 
 	local dx, dz = -math.sin(body.yaw), -math.cos(body.yaw)
 	local nx, nz = body.x + dx * body.speed * dt, body.z + dz * body.speed * dt
+	if Level.rim or Level.curves[1] then
+		local gap, wx, wz = Level.nearCurve(nx, nz)
+		if gap < Config.Radius then
+			return alongCurve(body, turn, dt, nx, nz, dx, dz, gap, wx, wz)
+		end
+	end
 	-- Оси проверяем отдельно, чтобы робот скользил вдоль стены.
 	local hitX = Level.blocked(nx, body.z, Config.Radius)
 	if not hitX then

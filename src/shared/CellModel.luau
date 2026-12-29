@@ -18,8 +18,9 @@ function CellModel.new(look: Look, x: number, z: number, seconds: number): Model
 		p.Material = material
 		p.Parent = model
 	end
-	disk(8, 0.05, look.Color, look.Material) -- светящийся ободок
-	disk(6.8, 0.1, Color3.fromRGB(38, 26, 60), Enum.Material.SmoothPlastic)
+	-- Выше любых дорог и плитки, иначе они закрывают кружок.
+	disk(8, 0.3, look.Color, look.Material) -- светящийся ободок
+	disk(6.8, 0.36, Color3.fromRGB(38, 26, 60), Enum.Material.SmoothPlastic)
 
 	local face = Instance.new("Part")
 	face.Anchored = true
@@ -27,7 +28,7 @@ function CellModel.new(look: Look, x: number, z: number, seconds: number): Model
 	face.CastShadow = false
 	face.Transparency = 1
 	face.Size = Vector3.new(6, 0.05, 6)
-	face.Position = Vector3.new(x, 0.2, z)
+	face.Position = Vector3.new(x, 0.46, z)
 	face.Parent = model
 	local gui = Instance.new("SurfaceGui")
 	gui.Face = Enum.NormalId.Top

@@ -216,7 +216,7 @@ end
 
 function Ui.update(view: View)
 	Sounds.update(view)
-	gui.Enabled = view.state ~= "scene"
+	gui.Enabled = view.state ~= "scene" and view.state ~= "travel"
 	retry.Visible = view.state == "drive"
 	updateBattery(view.battery)
 	-- Только самое нужное: длинный текст во время езды никто не читает.

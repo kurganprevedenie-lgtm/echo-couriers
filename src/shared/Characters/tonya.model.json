@@ -38,7 +38,8 @@
      1,
      1
     ],
-    "Material": "SmoothPlastic"
+    "Material": "SmoothPlastic",
+    "DoubleSided": true
    }
   },
   {
@@ -78,7 +79,8 @@
      1,
      1
     ],
-    "Material": "SmoothPlastic"
+    "Material": "SmoothPlastic",
+    "DoubleSided": true
    }
   },
   {
@@ -118,7 +120,8 @@
      1,
      1
     ],
-    "Material": "SmoothPlastic"
+    "Material": "SmoothPlastic",
+    "DoubleSided": true
    }
   },
   {
@@ -158,7 +161,8 @@
      1,
      1
     ],
-    "Material": "SmoothPlastic"
+    "Material": "SmoothPlastic",
+    "DoubleSided": true
    }
   },
   {
@@ -197,7 +201,8 @@
      0.549,
      0.2745
     ],
-    "Material": "Neon"
+    "Material": "Neon",
+    "DoubleSided": true
    }
   },
   {
@@ -236,7 +241,8 @@
      0.7843,
      0.5882
     ],
-    "Material": "Neon"
+    "Material": "Neon",
+    "DoubleSided": true
    }
   },
   {
@@ -276,7 +282,8 @@
      1,
      1
     ],
-    "Material": "SmoothPlastic"
+    "Material": "SmoothPlastic",
+    "DoubleSided": true
    }
   },
   {
@@ -316,7 +323,8 @@
      1,
      1
     ],
-    "Material": "SmoothPlastic"
+    "Material": "SmoothPlastic",
+    "DoubleSided": true
    }
   }
  ]
