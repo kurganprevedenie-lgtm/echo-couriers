@@ -1,0 +1,402 @@
+-- Питомцы: сохранение игрока, сундуки, монеты, спины и покупки. Всё решает сервер, игра игрока только показывает.
+local DataStoreService = game:GetService("DataStoreService")
+local HttpService = game:GetService("HttpService")
+local MarketplaceService = game:GetService("MarketplaceService")
+local Players = game:GetService("Players")
+local PolicyService = game:GetService("PolicyService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Level = require(Shared:WaitForChild("Level"))
+local PetRules = require(Shared:WaitForChild("PetRules"))
+local Pets = require(Shared:WaitForChild("Pets"))
+local Shop = require(Shared:WaitForChild("Shop"))
+local Purchases = require(script.Parent:WaitForChild("Purchases"))
+
+-- Промокоды: сколько бесплатных спинов дают. Каждый игрок вводит код один раз. Добавляй новые для роликов и обновлений.
+local CODES = { ["СТАРТ"] = 2, ["ЭХО"] = 2, ["START"] = 2 }
+
+local STUDIO = RunService:IsStudio()
+local LOCK = 150 -- секунд: дольше этого чужой сервер запись не держит
+local SAVE_EVERY = 60
+
+type Session = {
+	profile: PetRules.Profile, saves: boolean, paid: boolean, passes: { [string]: boolean },
+	freeAt: number, tripAt: number, routes: { [number]: boolean }, map: string, calls: number, callsAt: number, busy: boolean, closed: boolean,
+}
+local sessions: { [Player]: Session } = {}
+
+local net = Instance.new("Folder")
+net.Name = "PetsNet"
+local ask = Instance.new("RemoteFunction")
+ask.Name = "Ask"
+ask.Parent = net
+local push = Instance.new("RemoteEvent")
+push.Name = "Push"
+push.Parent = net
+
+local store: DataStore? = nil
+do
+	local ok, result = pcall(DataStoreService.GetDataStore, DataStoreService, "Pets_v1")
+	store = if ok then result else nil
+end
+local SERVER = if game.JobId ~= "" then game.JobId else HttpService:GenerateGUID(false)
+
+local function keyOf(player: Player): string
+	return "p" .. player.UserId
+end
+
+-- Загружает запись и помечает, что она открыта на этом сервере. nil: пока занята или сбой.
+local function load(player: Player): (PetRules.Profile?, boolean)
+	if not store then
+		return nil, false
+	end
+	local busy, found = false, nil
+	local ok = pcall(function()
+		store:UpdateAsync(keyOf(player), function(saved)
+			busy = false
+			saved = saved or {}
+			local lock = saved.lock
+			if lock and lock.server ~= SERVER and os.time() - lock.at < LOCK then
+				busy = true -- игрок ещё не сохранился на прошлом сервере
+				return nil
+			end
+			found = saved.data
+			saved.lock = { server = SERVER, at = os.time() }
+			return saved
+		end)
+	end)
+	if ok and not busy then
+		return PetRules.repair(found), false
+	end
+	return nil, busy
+end
+
+-- Сохраняет. leave: запись больше не занята. true, только если записалось.
+local function save(player: Player, session: Session, leave: boolean): boolean
+	if not session.saves or not store then
+		return STUDIO -- в Studio без сохранения всё равно можно проверять покупки
+	end
+	local mine = false
+	local ok = pcall(function()
+		store:UpdateAsync(keyOf(player), function(saved)
+			mine = not saved or not saved.lock or saved.lock.server == SERVER
+			if not mine then
+				return nil -- запись уже забрал другой сервер, чужое не затираем
+			end
+			return { data = session.profile, lock = if leave then nil else { server = SERVER, at = os.time() } }
+		end)
+	end)
+	return ok and mine
+end
+
+local function vip(session: Session): boolean
+	return session.passes.vip == true
+end
+
+local function slots(session: Session): number
+	return if session.passes.second then 2 else 1
+end
+
+-- Что видит игрок. Лишнего вроде списка покупок не отправляем.
+local function view(session: Session)
+	local p = session.profile
+	return {
+		coins = p.coins, free = p.free, keys = p.keys, pets = p.pets, worn = p.worn, trails = p.trails, trail = p.trail,
+		pity = p.pity, bought = p.bought, streak = p.streak, today = p.today, paid = session.paid, passes = session.passes,
+		slots = slots(session), saves = session.saves or STUDIO, nextFree = math.max(session.freeAt - os.clock(), 0),
+	}
+end
+
+local function announce(player: Player, session: Session, extra: any?)
+	local count = 0
+	for _ in session.profile.pets do
+		count += 1
+	end
+	local stats = player:FindFirstChild("leaderstats")
+	if stats then
+		(stats :: any)["Питомцы"].Value = count
+	end
+	-- Надетых питомцев и след видят все игроки.
+	player:SetAttribute("Pets", table.concat(session.profile.worn, ","))
+	player:SetAttribute("Trail", session.profile.trail)
+	push:FireClient(player, view(session), extra)
+end
+
+local function today(): number
+	return os.time() // 86400
+end
+
+local function ownsPass(player: Player, item: Shop.Item): boolean
+	if item.id == 0 then
+		return false
+	end
+	local ok, owns = pcall(MarketplaceService.UserOwnsGamePassAsync, MarketplaceService, player.UserId, item.id)
+	return ok and owns
+end
+
+local function join(player: Player)
+	if sessions[player] then
+		return
+	end
+	local stats = Instance.new("Folder")
+	stats.Name = "leaderstats"
+	local pets = Instance.new("IntValue")
+	pets.Name = "Питомцы"
+	pets.Parent = stats
+	stats.Parent = player
+
+	local profile = nil
+	-- Запись ещё держит прошлый сервер: ждём, пока отпустит (не дольше LOCK). При сбое пробуем шесть раз.
+	local fails, started = 0, os.clock()
+	while player.Parent do
+		local busy
+		profile, busy = load(player)
+		fails += if busy then 0 else 1
+		if profile or STUDIO or fails >= 6 or os.clock() - started > LOCK + 30 then
+			break
+		end
+		task.wait(if busy then 6 else fails * 2)
+	end
+	if not player.Parent then
+		return
+	end
+	-- Где нельзя узнать правила страны, считаем, что платные сундуки запрещены.
+	local paid = STUDIO
+	if not STUDIO then
+		local ok, info = pcall(PolicyService.GetPolicyInfoForPlayerAsync, PolicyService, player)
+		paid = ok and not (info :: any).ArePaidRandomItemsRestricted
+	end
+	local passes = {}
+	for _, item in Shop.items do
+		if item.kind == "pass" then
+			passes[item.key] = ownsPass(player, item) or nil
+		end
+	end
+	if not player.Parent then
+		return
+	end
+	local session: Session = {
+		profile = profile or PetRules.new(), saves = profile ~= nil, paid = paid, passes = passes,
+		freeAt = os.clock() + PetRules.FREE_TIME, tripAt = 0, routes = {}, map = "", calls = 0, callsAt = 0, busy = false, closed = false,
+	}
+	sessions[player] = session
+	local gift = PetRules.daily(session.profile, today(), vip(session))
+	announce(player, session, { gift = gift, streak = session.profile.streak })
+end
+
+local function leave(player: Player)
+	local session = sessions[player]
+	if session then
+		sessions[player] = nil
+		session.closed = true
+		for try = 1, 3 do
+			if not session.saves or save(player, session, true) then
+				break
+			end
+			task.wait(try)
+		end
+	end
+end
+
+local random = Random.new()
+local actions: { [string]: (Player, Session, any, any) -> any } = {}
+
+function actions.get(_, session)
+	return view(session)
+end
+
+function actions.open(player, session, chest, pay)
+	if type(chest) ~= "string" or type(pay) ~= "string" then
+		return { error = "Не получилось" }
+	end
+	local result, why = PetRules.open(session.profile, chest, pay, random:NextNumber(), session.paid)
+	if not result then
+		return { error = why }
+	end
+	-- Ключи куплены за Robux: такое открытие сохраняем сразу.
+	if pay == "keys" then
+		task.spawn(save, player, session, false)
+	end
+	announce(player, session)
+	return result
+end
+
+function actions.wear(player, session, id)
+	if type(id) == "string" and PetRules.wear(session.profile, id, slots(session)) then
+		announce(player, session)
+	end
+	return nil
+end
+
+function actions.trail(player, session, id)
+	if type(id) == "string" and PetRules.useTrail(session.profile, id) then
+		announce(player, session)
+	end
+	return nil
+end
+
+-- Доставка. Езду считает игра игрока, поэтому сервер следит за временем между доставками, порядком и дневным пределом.
+function actions.trip(player, session, map, route)
+	local now = os.clock()
+	if type(map) ~= "string" or type(route) ~= "number" or not table.find(Level.ids, map) or route % 1 ~= 0 or route < 1 or route > 8 then
+		return nil
+	elseif now - session.tripAt < PetRules.TRIP_TIME then
+		return nil
+	end
+	session.tripAt = now
+	if route == 1 or map ~= session.map then
+		session.routes, session.map = {}, map
+	end
+	if session.routes[route] then
+		return nil
+	end
+	session.routes[route] = true
+	local base = PetRules.COINS_TRIP
+	if route == 8 then
+		local all = true
+		for i = 1, 8 do
+			all = all and session.routes[i] == true
+		end
+		base += if all then PetRules.COINS_SHIFT else 0
+	end
+	local got = PetRules.earn(session.profile, base, vip(session))
+	announce(player, session, { coins = got })
+	return got
+end
+
+function actions.code(player, session, text)
+	if type(text) ~= "string" or #text > 60 then
+		return { error = "Нет такого кода" }
+	end
+	-- Большие и маленькие буквы не различаем: string.upper не знает русских.
+	local code = ""
+	for _, c in utf8.codes(if utf8.len(text) then text else "") do
+		if c >= 0x430 and c <= 0x44F then
+			c -= 0x20
+		end
+		code ..= if c == 32 then "" else utf8.char(c):upper()
+	end
+	local gift = CODES[code]
+	if not gift then
+		return { error = "Нет такого кода" }
+	elseif session.profile.codes[code] then
+		return { error = "Этот код уже введён" }
+	end
+	session.profile.codes[code] = true
+	PetRules.addFree(session.profile, gift)
+	announce(player, session)
+	return { ok = `+{gift} бесплатных спина` }
+end
+
+local function give(player: Player, session: Session, item: Shop.Item, receipt: string)
+	PetRules.grant(session.profile, item, receipt)
+	announce(player, session, { bought = item.key })
+end
+
+-- Пробная покупка: только в Studio и только пока у товара нет номера.
+function actions.test(player, session, key)
+	local item = type(key) == "string" and Shop.byKey[key]
+	if not STUDIO or not item or item.id ~= 0 or (item.once and session.profile.bought[item.key]) then
+		return nil
+	end
+	if item.kind == "pass" then
+		session.passes[item.key] = true
+	end
+	give(player, session, item, HttpService:GenerateGUID(false))
+	return true
+end
+
+ask.OnServerInvoke = function(player, action, a, b)
+	local session = sessions[player]
+	local run = type(action) == "string" and actions[action]
+	if not session or not run then
+		return nil
+	end
+	-- Не больше 12 просьб в секунду.
+	local now = os.clock()
+	if now - session.callsAt > 1 then
+		session.calls, session.callsAt = 0, now
+	end
+	session.calls += 1
+	if session.calls > 12 then
+		return { error = "Подожди секунду" }
+	end
+	return run(player, session, a, b)
+end
+net.Parent = ReplicatedStorage
+
+for _, item in Shop.items do
+	if item.kind == "product" then
+		Purchases.on(item.id, function(player, receipt)
+			local session = sessions[player]
+			-- Без сохранения не выдаём: иначе купленное пропало бы при выходе.
+			if not session or not session.saves or session.closed then
+				return false
+			end
+			give(player, session, item, receipt.PurchaseId)
+			return save(player, session, false)
+		end)
+	end
+end
+MarketplaceService.PromptGamePassPurchaseFinished:Connect(function(player, id, bought)
+	local session = sessions[player]
+	if not bought or not session then
+		return
+	end
+	for _, item in Shop.items do
+		if item.kind == "pass" and item.id == id and id ~= 0 then
+			session.passes[item.key] = true
+			announce(player, session, { bought = item.key })
+		end
+	end
+end)
+
+Players.PlayerAdded:Connect(join)
+Players.PlayerRemoving:Connect(leave)
+for _, player in Players:GetPlayers() do
+	task.spawn(join, player)
+end
+
+-- Спин за время в игре, новый день и сохранение.
+task.spawn(function()
+	local nextSave = os.clock() + SAVE_EVERY
+	while true do
+		task.wait(1)
+		local now = os.clock()
+		local saving = now >= nextSave
+		if saving then
+			nextSave = now + SAVE_EVERY
+		end
+		for player, session in sessions do
+			if now >= session.freeAt then
+				session.freeAt = now + PetRules.FREE_TIME
+				PetRules.addFree(session.profile, 1)
+				announce(player, session)
+			end
+			local gift = PetRules.daily(session.profile, today(), vip(session))
+			if gift > 0 then
+				announce(player, session, { gift = gift, streak = session.profile.streak })
+			end
+			if saving then
+				task.spawn(save, player, session, false)
+			end
+		end
+	end
+end)
+
+game:BindToClose(function()
+	local left = 0
+	for _, player in Players:GetPlayers() do
+		left += 1
+		task.spawn(function()
+			leave(player)
+			left -= 1
+		end)
+	end
+	local stop = os.clock() + 20
+	while left > 0 and os.clock() < stop do
+		task.wait(0.1)
+	end
+end)

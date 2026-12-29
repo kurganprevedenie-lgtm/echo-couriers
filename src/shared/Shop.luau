@@ -1,0 +1,49 @@
+-- Товары за Robux. Номера берутся в Creator Dashboard. 0: товара ещё нет, в Studio покупка бесплатная для проверки, в игре карточка скрыта.
+-- kind: product можно купить много раз, pass один раз и навсегда. price: цена, которую советуем поставить в Dashboard.
+-- random: даёт спины. Там, где закон запрещает платные сундуки, такие товары скрыты и не выдаются.
+export type Item = { key: string, id: number, kind: string, price: number, name: string, about: string, random: boolean?, keys: number?, pets: { string }?, trails: { string }?, once: boolean? }
+
+local Shop = {}
+
+Shop.items = {
+	{ key = "starter", id = 0, kind = "product", price = 149, name = "Набор новичка", about = "8 ключей и звёздный след. Один раз", random = true, keys = 8, trails = { "stars" }, once = true },
+	{ key = "keys1", id = 0, kind = "product", price = 25, name = "1 ключ", about = "Одно открытие любого сундука", random = true, keys = 1 },
+	{ key = "keys5", id = 0, kind = "product", price = 99, name = "5 ключей", about = "Хватит на золотой сундук", random = true, keys = 5 },
+	{ key = "keys15", id = 0, kind = "product", price = 249, name = "15 ключей", about = "Три золотых сундука", random = true, keys = 15 },
+	{ key = "keys40", id = 0, kind = "product", price = 599, name = "40 ключей", about = "Самый выгодный: восемь золотых сундуков", random = true, keys = 40 },
+	{ key = "vip", id = 0, kind = "pass", price = 399, name = "VIP", about = "Монеты ×2 и 5 бесплатных спинов в день вместо 3", random = true },
+	{ key = "second", id = 0, kind = "pass", price = 199, name = "Второй питомец", about = "Рядом едут сразу два питомца" },
+	{ key = "nloshka", id = 0, kind = "product", price = 149, name = "НЛОшка", about = "Особый питомец", pets = { "nloshka" }, once = true },
+	{ key = "petushok", id = 0, kind = "product", price = 199, name = "Золотой Петушок", about = "Особый питомец", pets = { "petushok" }, once = true },
+	{ key = "koroleva", id = 0, kind = "product", price = 199, name = "Королева Мёда", about = "Особый питомец", pets = { "koroleva" }, once = true },
+	{ key = "oblachko", id = 0, kind = "product", price = 249, name = "Китёнок Облачко", about = "Особый питомец", pets = { "oblachko" }, once = true },
+	{ key = "smetankin", id = 0, kind = "product", price = 149, name = "Кот Сметанкин", about = "Особый питомец", pets = { "smetankin" }, once = true },
+	{ key = "t_neon", id = 0, kind = "product", price = 59, name = "Неоновый след", about = "След за машиной", trails = { "neon" }, once = true },
+	{ key = "t_fire", id = 0, kind = "product", price = 79, name = "Огненный след", about = "След за машиной", trails = { "fire" }, once = true },
+	{ key = "t_ice", id = 0, kind = "product", price = 79, name = "Ледяной след", about = "След за машиной", trails = { "ice" }, once = true },
+	{ key = "t_rainbow", id = 0, kind = "product", price = 129, name = "Радужный след", about = "След за машиной", trails = { "rainbow" }, once = true },
+	{ key = "allpets", id = 0, kind = "product", price = 699, name = "Все особые питомцы", about = "Пять питомцев сразу, дешевле на четверть", pets = { "nloshka", "petushok", "koroleva", "oblachko", "smetankin" }, once = true },
+	{ key = "alltrails", id = 0, kind = "product", price = 249, name = "Все следы", about = "Неон, огонь, лёд и радуга", trails = { "neon", "fire", "ice", "rainbow" }, once = true },
+	{ key = "thanks1", id = 0, kind = "product", price = 50, name = "Спасибо!", about = "Поддержать авторов. След из сердечек", trails = { "love" } },
+	{ key = "thanks2", id = 0, kind = "product", price = 250, name = "Большое спасибо!", about = "Поддержать авторов. След из сердечек", trails = { "love" } },
+	{ key = "thanks3", id = 0, kind = "product", price = 1000, name = "Огромное спасибо!", about = "Поддержать авторов. След из сердечек", trails = { "love" } },
+} :: { Item }
+
+-- Цвета следа от машины к хвосту: красный, зелёный, синий.
+Shop.trails = {
+	stars = { { 255, 244, 190 }, { 255, 206, 84 }, { 180, 120, 255 } },
+	neon = { { 90, 255, 220 }, { 60, 180, 255 }, { 120, 80, 255 } },
+	fire = { { 255, 240, 150 }, { 255, 140, 40 }, { 220, 40, 30 } },
+	ice = { { 255, 255, 255 }, { 160, 230, 255 }, { 70, 140, 255 } },
+	love = { { 255, 200, 220 }, { 255, 90, 140 }, { 220, 40, 100 } },
+	rainbow = { { 255, 80, 80 }, { 255, 220, 70 }, { 90, 230, 120 }, { 80, 160, 255 }, { 200, 100, 255 } },
+}
+
+Shop.trailName = { stars = "Звёздный", neon = "Неоновый", fire = "Огненный", ice = "Ледяной", rainbow = "Радужный", love = "Сердечный" }
+
+Shop.byKey = {} :: { [string]: Item }
+for _, item in Shop.items do
+	Shop.byKey[item.key] = item
+end
+
+return Shop

@@ -44,5 +44,7 @@
 - Фоновая музыка: `src/client/Music.client.luau`, у меню, каждой карты и «Облавы» по две мелодии. Номера только из лицензированной библиотеки Roblox (автор APMOfficial). Новой карте добавь свои.
 - Точка доставки и стрелка к ней: `src/client/Checkpoint.luau`.
 - Продолжение проигранного раунда за Robux: `src/server/Continue.server.luau` и `src/client/Continue.luau`. Номер товара в `Config.ContinueProduct`; пока там 0, кнопка есть только в Studio и бесплатна. В гонке продолжения нет.
+- Питомцы: список, сундуки и шансы в `src/shared/Pets.luau`, правила (монеты, спины, ключи, гарантия) в `PetRules.luau`, модели в `PetModel.luau` и `ChestModel.luau`, движения в `PetMoves.luau`. Тест `tests/pets.luau`. Сохранение и выдача только на сервере: `src/server/Pets.server.luau`. У игрока: `PetData.luau` (связь), `UiPets.luau` (окно: сундуки, коллекция, магазин), `PetRoom.luau` (появление, у легендарных концовки `FINALES`), `PetSounds.luau`, `PetFollow.client.luau` (питомец и след рядом с машиной). Новому питомцу нужны строка в `Pets.luau`, модель и голос.
+- Товары за Robux: `src/shared/Shop.luau`. `id = 0`: в Studio покупка пробная и бесплатная, в игре карточка скрыта. Все покупки идут через `src/server/Purchases.luau`, второй `ProcessReceipt` не заводить. Шансы в сундуках обязаны быть видны до открытия, монеты за Robux не продаём: этого требуют правила Roblox о платных случайных предметах и наша схема бесплатных спинов.
 - Проверить гонку одному: в Studio режим Server & Clients, 2 игрока.
 - Рекорды и награды, если появятся, обязан проверять сервер.
