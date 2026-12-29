@@ -1,4 +1,7 @@
--- Уровень «Док 7»: стены и маршруты. x и z в studs, центр карты 0, 0.
+-- Карты: стены и маршруты. x и z в studs, центр карты 0, 0.
+-- «Док 7» здесь, стены «Садового квартала» в Garden.luau. Карту выбирают в меню до начала смены.
+local Garden = require("./Garden")
+
 export type Wall = { x: number, z: number, w: number, d: number }
 -- id: имя модели в папке Characters, after: фраза в сцене после доставки
 export type Route = { id: string, name: string, line: string, after: string, sx: number, sz: number, yaw: number, gx: number, gz: number, cx: number, cz: number }
@@ -33,10 +36,40 @@ local routes: { Route } = {
 	{ id = "nol", name = "Стажёр Ноль", line = "Первый рабочий день. Груз: собственная инструкция.", after = "Инструкцию доставил! Надо было сначала прочитать.", sx = 88, sz = 86, yaw = math.pi / 2, gx = -45, gz = -66, cx = 95, cz = -40 },
 }
 
-local Level = { size = 204, walls = walls, routes = routes }
+-- Те же курьеры на другой карте: свои старт, точка доставки и кружок.
+local function reroute(spots: { [string]: { number } }): { Route }
+	local list = {}
+	for i, route in routes do
+		local copy = table.clone(route)
+		local p = spots[route.id]
+		copy.sx, copy.sz, copy.yaw, copy.gx, copy.gz, copy.cx, copy.cz = p[1], p[2], p[3], p[4], p[5], p[6], p[7]
+		list[i] = copy
+	end
+	return list
+end
+
+local maps = {
+	dock = { name = "Док 7", badge = "ДОК 7", walls = walls, routes = routes },
+	garden = { name = "Садовый квартал", badge = "САД", walls = Garden.walls, routes = reroute(Garden.spots) },
+}
+
+local Level = { id = "dock", badge = maps.dock.badge, ids = { "dock", "garden" }, size = 204, walls = walls, routes = routes }
+
+-- Меняет карту. Мир после этого перестраивает Main.client.luau.
+function Level.select(id: string)
+	local map = maps[id]
+	assert(map, "нет такой карты: " .. id)
+	Level.id, Level.badge, Level.walls, Level.routes = id, map.badge, map.walls, map.routes
+end
+
+-- Карта после текущей. После последней снова первая.
+function Level.next(): (string, string)
+	local id = Level.ids[(table.find(Level.ids, Level.id) or 0) % #Level.ids + 1]
+	return id, maps[id].name
+end
 
 function Level.blocked(x: number, z: number, radius: number): boolean
-	for _, wall in walls do
+	for _, wall in Level.walls do
 		local dx = math.max(math.abs(x - wall.x) - wall.w / 2, 0)
 		local dz = math.max(math.abs(z - wall.z) - wall.d / 2, 0)
 		if dx * dx + dz * dz < radius * radius then

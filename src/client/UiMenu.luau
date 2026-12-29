@@ -5,6 +5,12 @@ local Sounds = require(script.Parent:WaitForChild("Sounds"))
 
 local Menu = {}
 
+-- Карты в меню «Уровни», id из Level.luau. ready = false: кнопка серая.
+local LEVELS = {
+	{ id = "dock", name = "Док 7", ready = true },
+	{ id = "garden", name = "Садовый квартал", ready = true },
+}
+
 local function gradient(frame, top, bottom)
 	local tint = Instance.new("UIGradient")
 	tint.Color = ColorSequence.new(top, bottom)
@@ -40,8 +46,8 @@ local function sky(gui, panel)
 	rim.Parent = planet
 end
 
--- Возвращает true, если игрок выбрал гонку.
-function Menu.show(bag: Frame, panel): boolean
+-- Возвращает, выбрал ли игрок гонку, и id карты. Гонка всегда на «Доке 7».
+function Menu.show(bag: Frame, panel): (boolean, string)
 	local gui = Instance.new("ScreenGui")
 	gui.Name = "CourierMenu"
 	gui.DisplayOrder = 100
@@ -74,7 +80,7 @@ function Menu.show(bag: Frame, panel): boolean
 	local title = Instance.new("TextLabel")
 	title.Name = "Title"
 	title.BackgroundTransparency = 1
-	title.Size = UDim2.new(1, 0, 0, 49)
+	title.Size = UDim2.new(1, 0, 0, 46)
 	title.Font = Enum.Font.GothamBlack
 	title.TextColor3 = cream
 	title.TextSize = 26
@@ -85,56 +91,86 @@ function Menu.show(bag: Frame, panel): boolean
 	rules.Name = "Rules"
 	rules.BackgroundTransparency = 1
 	rules.Position = UDim2.fromOffset(9, 34)
-	rules.Size = UDim2.fromOffset(226, 73)
+	rules.Size = UDim2.fromOffset(226, 84)
 	rules.Font = Enum.Font.GothamMedium
 	rules.TextSize = 10
 	rules.TextColor3 = cream
 	rules.TextWrapped = true
-	rules.Text = "Довези посылку до светящейся точки.\nТвои прошлые поездки станут эхом.\nКружок по пути даёт секунды, удар об эхо отнимает.\nС каждым ударом едешь медленнее, после пятого взрыв.\nГонка: побеждает тот, кто первым развезёт всё.\nW — газ, A/D — поворот, S — тормоз, R — на старт (−2 с).\nНа телефоне зажми край экрана для поворота, оба края для торможения."
+	rules.Text = "Вези посылку по зелёной стрелке.\nТвои прошлые поездки едут рядом и мешают.\nКружок на полу даёт секунды, удар об эхо отнимает.\nПять ударов, и машина взорвётся.\nW: газ, S: тормоз, A и D: поворот, R: на старт\nТелефон: зажми край экрана"
 	rules.Visible = false
 	rules.Parent = pocket
 
 	local function button(name, caption, y, color, textColor)
-		local base = panel(pocket, name, 15, y, 214, 30, color:Lerp(ink, 0.45), 8)
+		local base = panel(pocket, name, 15, y, 214, 23, color:Lerp(ink, 0.45), 8)
 		local action = Instance.new("TextButton")
 		action.Size = UDim2.new(1, 0, 1, -3)
 		action.BackgroundColor3 = color
 		action.TextColor3 = textColor
 		action.Font = Enum.Font.GothamBold
-		action.TextSize = 15
+		action.TextSize = 13
 		action.Text = caption
 		action.Parent = base
 		base.UICorner:Clone().Parent = action
 		return action
 	end
-	local start = button("Start", "Начать смену", 46, Color3.fromRGB(79, 238, 187), ink)
-	local race = button("Race", "Гонка", 80, Color3.fromRGB(255, 154, 53), ink)
-	local help = button("Help", "Как играть", 114, Color3.fromRGB(56, 74, 105), cream)
+	local mint, orange, slate = Color3.fromRGB(79, 238, 187), Color3.fromRGB(255, 154, 53), Color3.fromRGB(56, 74, 105)
+	local start = button("Start", "Начать смену", 44, mint, ink)
+	local levels = button("Levels", "Уровни", 70, Color3.fromRGB(110, 205, 255), ink)
+	local race = button("Race", "Гонка", 96, orange, ink)
+	local help = button("Help", "Как играть", 122, slate, cream)
 	local started = Instance.new("BindableEvent")
-	local function toggleRules()
-		rules.Visible = not rules.Visible
-		Sounds.menu(rules.Visible)
-		start.Parent.Visible = not rules.Visible
-		race.Parent.Visible = not rules.Visible
-		title.Text = if rules.Visible then "Как играть" else "ЭХО-КУРЬЕРЫ"
-		title.TextSize = if rules.Visible then 17 else 26
-		title.Size = UDim2.new(1, 0, 0, if rules.Visible then 34 else 49)
-		help.Text = if rules.Visible then "Назад" else "Как играть"
-		help.Parent.Position = UDim2.fromOffset(15, 114)
+
+	local cards = {}
+	for i, level in LEVELS do
+		local card = button("Level" .. i, if level.ready then level.name else level.name .. " · скоро", 44 + (i - 1) * 26, if level.ready then mint else slate, if level.ready then ink else cream)
+		card.Active = level.ready
+		card.AutoButtonColor = level.ready
+		card.TextTransparency = if level.ready then 0 else 0.45
+		card.Parent.Visible = false
+		if level.ready then
+			card.Activated:Connect(function()
+				started:Fire(false, level.id)
+			end)
+		end
+		cards[i] = card
 	end
+
+	-- Экраны меню: main, rules и levels. Нижняя кнопка на двух последних возвращает назад.
+	local screen = "main"
+	local function open(name: string)
+		screen = name
+		local main = name == "main"
+		Sounds.menu(not main)
+		rules.Visible = name == "rules"
+		for _, action in { start, levels, race } do
+			action.Parent.Visible = main
+		end
+		for _, card in cards do
+			card.Parent.Visible = name == "levels"
+		end
+		title.Text = if name == "rules" then "Как играть" elseif name == "levels" then "УРОВНИ" else "ЭХО-КУРЬЕРЫ"
+		title.TextSize = if name == "rules" then 17 else 26
+		title.Size = UDim2.new(1, 0, 0, if name == "rules" then 34 else 46)
+		help.Text = if main then "Как играть" else "Назад"
+	end
+	levels.Activated:Connect(function()
+		open("levels")
+	end)
 	start.Activated:Connect(function()
 		started:Fire()
 	end)
 	race.Activated:Connect(function()
 		started:Fire(true)
 	end)
-	help.Activated:Connect(toggleRules)
+	help.Activated:Connect(function()
+		open(if screen == "main" then "rules" else "main")
+	end)
 	local keyboard = Input.InputEnded:Connect(function(input, processed)
 		if processed or input.KeyCode ~= Enum.KeyCode.Return then
 			return
 		end
-		if rules.Visible then
-			toggleRules()
+		if screen ~= "main" then
+			open("main")
 		else
 			started:Fire()
 		end
@@ -147,13 +183,13 @@ function Menu.show(bag: Frame, panel): boolean
 	TweenService:Create(menu, TweenInfo.new(0.35, Enum.EasingStyle.Back), {
 		Position = UDim2.fromScale(0.5, 0.5),
 	}):Play()
-	local wantsRace = started.Event:Wait() == true
+	local wantsRace, level = started.Event:Wait()
 	Sounds.start()
 	keyboard:Disconnect()
 	started:Destroy()
 	gui:Destroy()
 	StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.PlayerList, showPlayers)
-	return wantsRace
+	return wantsRace == true, level or "dock"
 end
 
 return Menu
