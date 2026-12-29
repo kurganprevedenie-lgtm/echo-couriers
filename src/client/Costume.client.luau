@@ -1,0 +1,233 @@
+-- Кто едет: после доставки игрок пересаживается за персонажа, которого только что открыл.
+-- Первая поездка за курьера, вторая за Бип-3, третья за Тётю Гайку и так далее.
+-- Файл графики (klarik9107). Только внешний вид: езда и столкновения остаются прежними.
+-- Нет модели персонажа в Characters: поездку ведёт обычный курьер.
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Characters = Shared:WaitForChild("Characters")
+local Level = require(Shared:WaitForChild("Level"))
+local Theme = require(Shared:WaitForChild("Theme"))
+-- Мир появляется только после меню, ждать можно сколько угодно.
+local world = workspace:WaitForChild("EchoCouriersWorld", math.huge)
+local goal = world:WaitForChild("Goal")
+
+local HEIGHT, WIDTH = 6.5, 6.5 -- под этот размер подгоняем персонажа на карте
+local FEET = CFrame.new(0, -1.5, 0) -- пол на 1.5 studs ниже центра робота
+local DARK = Color3.fromRGB(38, 44, 60)
+local STEP, SWAY, BOB = 0.45, 0.12, 0.35 -- частота шага, наклон в стороны, подскок
+
+type Costume = { model: Model, walk: Weld, glow: Highlight? }
+type Rider = { root: BasePart, id: string?, costume: Costume?, hidden: { [BasePart]: number }, last: Vector3, phase: number }
+
+local player: Rider? = nil
+local echoes: { Rider } = {} -- по порядку поездок: первое эхо проехало первый маршрут
+
+local function load(id: string): Model?
+	local file = Characters:FindFirstChild(id)
+	if not file then
+		return nil
+	end
+	local ok, result = pcall(function()
+		local made = if file:IsA("ModuleScript") then (require(file) :: any)() else file:Clone()
+		local model = made
+		if not made:IsA("Model") then
+			model = Instance.new("Model")
+			made.Parent = model
+		end
+		assert(model:FindFirstChildWhichIsA("BasePart", true), "в модели нет деталей")
+		return model
+	end)
+	if not ok then
+		warn(`Персонаж {id} не загрузился: {result}`)
+		return nil
+	end
+	return result
+end
+
+-- Эхо одноцветное и полупрозрачное, как голограмма.
+local function makeGhost(p: BasePart)
+	for _, child in p:GetChildren() do
+		if child:IsA("SurfaceAppearance") then
+			child:Destroy()
+		end
+	end
+	p.Transparency = Theme.EchoTransparency
+	if p.Name == "Eye_Neon" then
+		p.Color, p.Material = Theme.Eye.Color, Theme.Eye.Material
+	elseif p.Name == "Body" or p.Name == "Head" then
+		p.Color, p.Material = Theme.Echo.Color, Theme.Echo.Material
+	else
+		p.Color, p.Material = Theme.Echo.Color:Lerp(DARK, 0.45), Enum.Material.SmoothPlastic
+	end
+end
+
+local function makeCostume(id: string, root: BasePart, isEcho: boolean): Costume?
+	local model = load(id)
+	if not model then
+		return nil
+	end
+	model.Name = "Costume"
+	model.PrimaryPart = nil
+	model.WorldPivot = CFrame.new()
+	local _, size = model:GetBoundingBox()
+	model:ScaleTo(model:GetScale() * math.min(HEIGHT / size.Y, WIDTH / math.max(size.X, size.Z)))
+	local box, scaled = model:GetBoundingBox()
+	local ground = CFrame.new(box.Position - Vector3.new(0, scaled.Y / 2, 0))
+
+	-- Невидимая деталь между роботом и персонажем: качаем её, и качается весь персонаж.
+	local hub = Instance.new("Part")
+	hub.Name = "Hub"
+	hub.Size = Vector3.one
+	hub.Transparency = 1
+	hub.CanCollide = false
+	hub.CastShadow = false
+	hub.Massless = true
+	local walk = Instance.new("Weld")
+	walk.Part0 = root
+	walk.Part1 = hub
+	walk.C0 = FEET
+	walk.Parent = hub
+
+	for _, d in model:GetDescendants() do
+		if d:IsA("LuaSourceContainer") or d:IsA("JointInstance") or d:IsA("WeldConstraint") then
+			d:Destroy()
+		elseif d:IsA("BasePart") then
+			d.Anchored = false
+			d.CanCollide = false
+			d.Massless = true
+			if isEcho then
+				makeGhost(d)
+			end
+			local weld = Instance.new("Weld")
+			weld.Part0 = hub
+			weld.Part1 = d
+			weld.C0 = ground:ToObjectSpace(d.CFrame)
+			weld.Parent = d
+		end
+	end
+	hub.Parent = model
+
+	-- Текстуры закрывают цвет корпуса, поэтому удар показываем красной подсветкой.
+	local glow: Highlight? = nil
+	if not isEcho then
+		local h = Instance.new("Highlight")
+		h.FillColor = Theme.HitColor
+		h.FillTransparency = 0.35
+		h.OutlineTransparency = 1
+		h.DepthMode = Enum.HighlightDepthMode.Occluded
+		h.Enabled = false
+		h.Adornee = model
+		h.Parent = model
+		glow = h
+	end
+	model.Parent = root
+	return { model = model, walk = walk, glow = glow }
+end
+
+-- id = nil возвращает обычного курьера.
+local function wear(rider: Rider, id: string?, isEcho: boolean)
+	if rider.id == id then
+		return
+	end
+	rider.id = id
+	if rider.costume then
+		rider.costume.model:Destroy()
+		rider.costume = nil
+	end
+	local costume = if id then makeCostume(id, rider.root, isEcho) else nil
+	rider.costume = costume
+	for p, transparency in rider.hidden do
+		p.Transparency = if costume then 1 else transparency
+	end
+end
+
+-- Кого игрок открыл перед этой поездкой.
+local function riderFor(route: number): string?
+	local previous = Level.routes[route - 1]
+	return if previous then previous.id else nil
+end
+
+-- Номер поездки узнаём по месту доставки: у каждой поездки оно своё.
+local function currentRoute(): number
+	for i, route in Level.routes do
+		if math.abs(goal.Position.X - route.gx) < 0.1 and math.abs(goal.Position.Z - route.gz) < 0.1 then
+			return i
+		end
+	end
+	return 1
+end
+
+local function dressPlayer()
+	if player then
+		wear(player, riderFor(currentRoute()), false)
+	end
+end
+
+local function newRider(root: BasePart): Rider
+	local hidden = {}
+	for _, p in root:GetChildren() do
+		if p:IsA("BasePart") then
+			hidden[p] = p.Transparency
+		end
+	end
+	return { root = root, id = nil, costume = nil, hidden = hidden, last = root.Position, phase = 0 }
+end
+
+local function added(child: Instance)
+	if child.Name ~= "Robot" or not child:IsA("BasePart") then
+		return
+	end
+	if child:GetAttribute("Echo") then
+		local rider = newRider(child)
+		table.insert(echoes, rider)
+		wear(rider, riderFor(#echoes), true)
+	elseif not player then
+		player = newRider(child)
+		dressPlayer()
+	end
+end
+
+world.ChildAdded:Connect(added)
+world.ChildRemoved:Connect(function(child)
+	-- Новая смена: старые эхо удалены, счёт начинается заново.
+	for i, rider in echoes do
+		if rider.root == child then
+			table.remove(echoes, i)
+			break
+		end
+	end
+end)
+for _, child in world:GetChildren() do
+	added(child)
+end
+goal:GetPropertyChangedSignal("Position"):Connect(dressPlayer)
+
+-- Персонаж переваливается с ноги на ногу, пока едет.
+local function animate(rider: Rider, dt: number)
+	local now = rider.root.Position
+	local moved = (now - rider.last) * Vector3.new(1, 0, 1)
+	rider.last = now
+	local costume = rider.costume
+	if not costume then
+		return
+	end
+	local speed = math.min(moved.Magnitude / math.max(dt, 1e-3), 40)
+	rider.phase += speed * STEP * dt
+	local power = math.min(speed / 12, 1)
+	local swing = math.sin(rider.phase)
+	costume.walk.C0 = FEET * CFrame.new(0, math.abs(swing) * BOB * power, 0) * CFrame.Angles(0, 0, swing * SWAY * power)
+	if costume.glow then
+		costume.glow.Enabled = rider.root.Color == Theme.HitColor
+	end
+end
+
+RunService.RenderStepped:Connect(function(dt)
+	if player then
+		animate(player, dt)
+	end
+	for _, rider in echoes do
+		animate(rider, dt)
+	end
+end)
