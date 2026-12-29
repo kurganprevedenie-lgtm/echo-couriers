@@ -111,6 +111,14 @@ local function wing(): WedgePart
 	return w
 end
 local leftWing, rightWing = wing(), wing()
+-- Тёмный контур под стрелкой: видно и на зелёной траве, и тем, кто не различает зелёный и красный.
+local EDGE = 0.55
+local shaftEdge = shaft:Clone()
+shaftEdge.Parent = arrow
+local leftEdge, rightEdge = wing(), wing()
+for _, p in { shaftEdge, leftEdge, rightEdge } do
+	p.Color, p.Material, p.Transparency = Color3.fromRGB(12, 36, 40), Enum.Material.SmoothPlastic, 0.25
+end
 local reach = 0 -- длина стрелки сейчас, меняется плавно
 local lastTime = os.clock()
 
@@ -197,6 +205,16 @@ function Checkpoint.update(from: Vector3, guide: boolean, longest: number)
 	leftWing.CFrame = CFrame.fromMatrix(middle - right * wide / 2, up, -right, back)
 	rightWing.Transparency = clear
 	leftWing.Transparency = clear
+	-- Контур чуть больше и чуть ниже.
+	local rim = EDGE * zoom
+	local under = -up * 0.14
+	shaftEdge.Size = Vector3.new(shaft.Size.X + rim * 2, 0.1, shaft.Size.Z + rim)
+	shaftEdge.CFrame = shaft.CFrame * CFrame.new(0, -0.14, rim / 2)
+	leftEdge.Size = Vector3.new(0.1, wide + rim * 1.9, head + rim * 2.6)
+	rightEdge.Size = leftEdge.Size
+	local shifted = middle + under - back * rim * 0.45
+	rightEdge.CFrame = CFrame.fromMatrix(shifted + right * leftEdge.Size.Y / 2, -up, right, back)
+	leftEdge.CFrame = CFrame.fromMatrix(shifted - right * leftEdge.Size.Y / 2, up, -right, back)
 end
 
 return Checkpoint
