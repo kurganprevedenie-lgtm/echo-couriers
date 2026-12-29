@@ -105,7 +105,7 @@ local function view(session: Session)
 	return {
 		coins = p.coins, free = p.free, keys = p.keys, pets = p.pets, worn = p.worn, trails = p.trails, trail = p.trail,
 		pity = p.pity, bought = p.bought, streak = p.streak, today = p.today, paid = session.paid, passes = session.passes,
-		slots = slots(session), saves = session.saves or STUDIO, nextFree = math.max(session.freeAt - os.clock(), 0),
+		trips = p.trips, opened = p.opened, slots = slots(session), saves = session.saves or STUDIO, nextFree = math.max(session.freeAt - os.clock(), 0),
 	}
 end
 
@@ -253,6 +253,7 @@ function actions.trip(player, session, map, route)
 		return nil
 	end
 	session.routes[route] = true
+	session.profile.trips += 1
 	local base = PetRules.COINS_TRIP
 	if route == 8 then
 		local all = true

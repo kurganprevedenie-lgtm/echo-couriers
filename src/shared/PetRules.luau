@@ -10,6 +10,7 @@ export type Profile = {
 	pity: { [string]: number }, opened: number,
 	day: number, streak: number, today: number, -- today: сколько монет заработано за день
 	codes: { [string]: boolean }, bought: { [string]: boolean }, receipts: { string },
+	trips: number, -- сколько посылок доставлено за всё время
 }
 
 local PetRules = {
@@ -26,7 +27,7 @@ local PetRules = {
 
 function PetRules.new(): Profile
 	return { version = 1, coins = 200, free = 0, keys = 0, pets = {}, worn = {}, trails = {}, trail = "", pity = {}, opened = 0,
-		day = 0, streak = 0, today = 0, codes = {}, bought = {}, receipts = {} }
+		day = 0, streak = 0, today = 0, codes = {}, bought = {}, receipts = {}, trips = 0 }
 end
 
 -- Старое сохранение без новых полей не ломается.

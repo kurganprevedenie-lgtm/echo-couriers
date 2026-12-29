@@ -31,6 +31,10 @@ local Continue = require(script.Parent:WaitForChild("Continue"))
 local Race = require(script.Parent:WaitForChild("Race")) -- после Ui: он ждёт, пока закроют меню
 
 local Items = require(Shared:WaitForChild("Items"))
+local Lesson = require(Shared:WaitForChild("Lesson"))
+local Pets = require(Shared:WaitForChild("Pets"))
+local UiHint = require(script.Parent:WaitForChild("UiHint"))
+local UiInvite = require(script.Parent:WaitForChild("UiInvite"))
 
 type Look = { Color: Color3, Material: Enum.Material }
 
@@ -110,6 +114,8 @@ local clock, nextSample, hitUntil = 0, 0, 0
 local frames: { Recording.Frame } = {}
 local items: { Items.Item } = {} -- бусты и помехи этой поездки
 local effects: Items.Effects = {}
+local lesson = Lesson.new(not Ui.wantsRace and Ui.level == "dock" and Lesson.newcomer(PetData.view))
+UiInvite.onOpen = UiPets.show
 
 local function startRoute()
 	local route = Level.routes[routeIndex]
@@ -201,7 +207,7 @@ UserInputService.InputBegan:Connect(function(input, processed)
 		return
 	end
 	usesTouch = input.UserInputType == Enum.UserInputType.Touch
-	if state == "cheer" or state == "boom" or state == "grid" or Continue.busy or UiPets.open then
+	if state == "cheer" or state == "boom" or state == "grid" or Continue.busy or UiPets.open or UiInvite.open then
 		return
 	elseif state == "scene" then
 		-- Небольшая пауза, чтобы не пропустить сцену случайно.
@@ -297,7 +303,9 @@ end
 
 local function drive(dt: number)
 	clock += dt
-	battery -= dt
+	if not Lesson.freeTime(lesson, routeIndex, Race.active) then
+		battery -= dt
+	end
 
 	local turn = steering()
 	local left, right = false, false
@@ -362,6 +370,7 @@ local function drive(dt: number)
 		Recording.add(frames, clock + 0.001, x, z, body.yaw)
 		state = "cheer"
 		Race.delivered(routeIndex)
+		Lesson.delivered(lesson)
 		PetData.trip(Level.id, routeIndex) -- монеты за доставку считает сервер
 	end
 end
@@ -459,6 +468,7 @@ startRoute()
 
 -- Гонка: у всех новая смена и общий старт. После неё можно ехать дальше одному.
 Race.onStart = function()
+	UiInvite.hide()
 	Cutscene.hide()
 	Travel.hide()
 	travelTo = nil
@@ -505,6 +515,11 @@ RunService.RenderStepped:Connect(function(dt)
 	if UiPets.open then
 		return
 	end
+	-- Две посылки доставлены: зовём открыть бесплатный сундук.
+	if Lesson.invites(lesson, PetData.view, routeIndex, state, Race.active) then
+		lesson.done.invite = true
+		UiInvite.show(Pets.chests[1].id)
+	end
 	if state == "grid" and Race.wait() <= 0 then
 		state = "ready"
 	end
@@ -545,6 +560,11 @@ RunService.RenderStepped:Connect(function(dt)
 	player.Color = if clock < hitUntil then Theme.HitColor else Theme.Robot.Color
 
 	local route = Level.routes[routeIndex]
+	local hint = if UiInvite.open then nil else Lesson.update(lesson, {
+		state = state, route = routeIndex, race = Race.active, touch = usesTouch,
+		turning = steering() ~= 0 or next(touches) ~= nil, dashing = (body.dashRemaining or 0) > 0, hit = clock < hitUntil,
+	}, dt)
+	UiHint.update(hint, usesTouch, os.clock())
 	local surface = Level.terrainAt(body.x, body.z)
 	Ui.update({
 		surface = surface,
@@ -557,6 +577,7 @@ RunService.RenderStepped:Connect(function(dt)
 		crashes = crashes,
 		size = if body.ride then body.ride.size else 1,
 		race = Race.active,
+		hint = hint ~= nil,
 	})
 	Race.update(dt, body.x, body.z, body.yaw, crashes, state)
 end)

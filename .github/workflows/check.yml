@@ -29,5 +29,7 @@ jobs:
           luau tests/logic.luau
           luau tests/village.luau
           luau tests/pets.luau
+          luau tests/race.luau
+          luau tests/lesson.luau
       - name: Build
         run: rojo build -o game.rbxl

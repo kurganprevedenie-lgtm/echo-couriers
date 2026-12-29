@@ -17,6 +17,7 @@ export type View = {
 	line: string,
 	crashes: number,
 	race: boolean, -- идёт гонка
+	hint: boolean?, -- на экране подсказка новичка, управление объясняет она
 	surface: string?,
 }
 
@@ -239,7 +240,7 @@ function Ui.update(view: View)
 		if view.crashes > 0 then
 			label.Text ..= `\nУдары: {view.crashes}/{Config.MaxCrashes}`
 		end
-		if view.state == "ready" then
+		if view.state == "ready" and not view.hint then
 			label.Text ..= if touch then "\nКоснись: поехали" else "\nW: газ · A/D: поворот · S: тормоз"
 		end
 	end

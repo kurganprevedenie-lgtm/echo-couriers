@@ -3,6 +3,8 @@ local StarterGui = game:GetService("StarterGui")
 local TweenService = game:GetService("TweenService")
 local Sounds = require(script.Parent:WaitForChild("Sounds"))
 local UiPets = require(script.Parent:WaitForChild("UiPets"))
+local PetData = require(script.Parent:WaitForChild("PetData"))
+local Lesson = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("Lesson"))
 
 local Menu = {}
 
@@ -203,10 +205,21 @@ function Menu.show(bag: Frame, panel): (boolean, string)
 	StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.PlayerList, false)
 	gui.Parent = bag.Parent.Parent
 	fit()
+	-- Новичок сразу садится за руль, без меню. Ждём ответа сервера недолго: не ответил, показываем меню.
+	menu.Visible = false
+	local waitUntil = os.clock() + 2.5
+	while not PetData.view and os.clock() < waitUntil do
+		task.wait()
+	end
+	local newcomer = Lesson.newcomer(PetData.view)
+	menu.Visible = not newcomer
 	TweenService:Create(menu, TweenInfo.new(0.35, Enum.EasingStyle.Back), {
 		Position = UDim2.fromScale(0.5, 0.5),
 	}):Play()
-	local wantsRace, level = started.Event:Wait()
+	local wantsRace, level = nil, nil
+	if not newcomer then
+		wantsRace, level = started.Event:Wait()
+	end
 	Sounds.start()
 	keyboard:Disconnect()
 	started:Destroy()
