@@ -31,6 +31,11 @@ function Sounds.start()
 	task.delay(0.1, pulse, signal, 1.45, 0.3, 0.2)
 end
 
+function Sounds.pickup()
+	pulse(signal, 1.6, 0.35, 0.1)
+	task.delay(0.07, pulse, signal, 2.1, 0.35, 0.14)
+end
+
 function Sounds.crash(strong: boolean)
 	pulse(impact, if strong then 0.6 else 1.1, if strong then 0.6 else 0.4, 0.3)
 end

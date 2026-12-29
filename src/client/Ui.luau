@@ -122,25 +122,14 @@ for _, direction in { -1, 1 } do
 end
 
 local pocket = panel(bag, "BatteryPocket", 12, 53, 240, 30, ink, 8)
-local track = panel(pocket, "Track", 9, 8, 166, 14, webbing, 4)
+local track = panel(pocket, "Track", 9, 8, 222, 14, webbing, 4)
 local full = Color3.fromRGB(72, 237, 171)
 local low = Color3.fromRGB(255, 206, 78)
 local critical = Color3.fromRGB(255, 100, 105)
-local fill = panel(track, "Fill", 0, 0, 166, 14, full, 4)
+local fill = panel(track, "Fill", 0, 0, 222, 14, full, 4)
 for i = 1, 9 do
-	panel(track, "Divider", math.round(166 * i / 10) - 1, 0, 2, 14, ink, 0)
+	panel(track, "Divider", math.round(222 * i / 10) - 1, 0, 2, 14, ink, 0)
 end
-
-local seconds = Instance.new("TextLabel")
-seconds.Name = "Seconds"
-seconds.BackgroundTransparency = 1
-seconds.Position = UDim2.fromOffset(179, 0)
-seconds.Size = UDim2.new(0, 56, 1, 0)
-seconds.Font = Enum.Font.GothamBold
-seconds.TextSize = 19
-seconds.TextColor3 = full
-seconds.Text = `+{Config.DeliveryBonus} с` -- столько даст доставка
-seconds.Parent = pocket
 
 local shown = Config.Battery
 local lastUpdate = os.clock()

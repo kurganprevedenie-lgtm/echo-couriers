@@ -5,6 +5,7 @@ local UserInputService = game:GetService("UserInputService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared:WaitForChild("Config"))
+local CellModel = require(Shared:WaitForChild("CellModel"))
 local Driving = require(Shared:WaitForChild("Driving"))
 local Effects = require(script.Parent:WaitForChild("Effects"))
 local GoalArrow = require(Shared:WaitForChild("GoalArrow"))
@@ -43,6 +44,11 @@ local crateParts: { Part } = {}
 for i, crate in Level.crates do
 	crateParts[i] = part("Crate", Vector3.new(Config.CrateSize, 4, Config.CrateSize), Vector3.new(crate.x, 2, crate.z), Theme.Crate)
 end
+local cellModels: { Model } = {}
+for i, cell in Level.cells do
+	cellModels[i] = CellModel.new(Theme.Cell, cell.x, cell.z, Config.CellBonus)
+	cellModels[i].Parent = world
+end
 local goal = part("Goal", Vector3.new(8, 0.4, 8), Vector3.zero, Theme.Goal)
 
 local function makeRobot(look: Look, transparency: number): Part
@@ -64,6 +70,7 @@ local routeIndex, battery = 1, Config.Battery
 local state = "ready" -- ready | drive | cheer | over
 local cheerTime = 0 -- сколько игрок уже радуется
 local broken: { [number]: boolean } = {} -- сломанные ящики
+local taken: { [number]: boolean } = {} -- собранные батарейки, до конца смены
 local body: Driving.Body = { x = 0, z = 0, yaw = 0, speed = 0 }
 local clock, nextSample, hitUntil = 0, 0, 0
 local frames: { Recording.Frame } = {}
@@ -94,6 +101,10 @@ local function restartShift()
 		echo.robot:Destroy()
 	end
 	echoes = {}
+	taken = {}
+	for _, model in cellModels do
+		model.Parent = world
+	end
 	routeIndex, battery = 1, Config.Battery
 	startRoute()
 end
@@ -215,6 +226,14 @@ local function drive(dt: number)
 		end
 	end
 	local x, z = body.x, body.z
+	local cell = Level.touchedCell(x, z, Config.CellRadius, taken)
+	if cell then
+		taken[cell] = true
+		cellModels[cell].Parent = nil
+		battery += Config.CellBonus
+		Ui.addSeconds(Config.CellBonus)
+		Sounds.pickup()
+	end
 	place(player, x, z, body.yaw)
 
 	if clock >= nextSample then
@@ -228,8 +247,6 @@ local function drive(dt: number)
 		state = "over"
 	elseif math.sqrt((route.gx - x) ^ 2 + (route.gz - z) ^ 2) < Config.GoalRadius then
 		Recording.add(frames, clock + 0.001, x, z, body.yaw)
-		battery += Config.DeliveryBonus
-		Ui.addSeconds(Config.DeliveryBonus)
 		if routeIndex == #Level.routes then
 			state = "over"
 		else

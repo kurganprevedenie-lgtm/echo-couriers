@@ -32,6 +32,17 @@ for _, sx in { -1, 1 } do
 	end
 end
 
+-- Батарейки с секундами. Каждую можно взять один раз за смену.
+local cells: { { x: number, z: number } } = {}
+for _, sx in { -1, 1 } do
+	for _, sz in { -1, 1 } do
+		table.insert(cells, { x = 14 * sx, z = 28 * sz })
+		table.insert(cells, { x = 28 * sx, z = 16 * sz })
+		table.insert(cells, { x = 84 * sx, z = 66 * sz })
+		table.insert(cells, { x = 66 * sx, z = 82 * sz })
+	end
+end
+
 -- yaw = 0 смотрит в сторону -Z
 local routes: { Route } = {
 	{ name = "Бип-3", line = "Лампочки для оранжереи. Не трясти!", sx = 0, sz = 88, yaw = 0, gx = 0, gz = -86 },
@@ -45,7 +56,7 @@ local routes: { Route } = {
 	{ name = "Стажёр Ноль", line = "Первый рабочий день. Груз: собственная инструкция.", sx = 88, sz = 86, yaw = math.pi / 2, gx = -86, gz = -86 },
 }
 
-local Level = { size = 204, walls = walls, crates = crates, routes = routes }
+local Level = { size = 204, walls = walls, crates = crates, cells = cells, routes = routes }
 
 function Level.blocked(x: number, z: number, radius: number): boolean
 	for _, wall in walls do
@@ -64,6 +75,16 @@ function Level.touchedCrate(x: number, z: number, radius: number, size: number, 
 		local dx = math.max(math.abs(x - crate.x) - size / 2, 0)
 		local dz = math.max(math.abs(z - crate.z) - size / 2, 0)
 		if not broken[i] and dx * dx + dz * dz < radius * radius then
+			return i
+		end
+	end
+	return nil
+end
+
+-- Номер несобранной батарейки рядом с роботом, или nil.
+function Level.touchedCell(x: number, z: number, radius: number, taken: { [number]: boolean }): number?
+	for i, cell in cells do
+		if not taken[i] and (x - cell.x) ^ 2 + (z - cell.z) ^ 2 < radius * radius then
 			return i
 		end
 	end
