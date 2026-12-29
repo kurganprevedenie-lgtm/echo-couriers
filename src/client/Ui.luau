@@ -30,9 +30,11 @@ label.TextWrapped = true
 label.Font = Enum.Font.GothamBold
 label.Parent = gui
 
-local function panel(name, parent, color, radius)
+local function panel(parent, name, x, y, width, height, color, radius)
 	local frame = Instance.new("Frame")
 	frame.Name = name
+	frame.Position = UDim2.fromOffset(x, y)
+	frame.Size = UDim2.fromOffset(width, height)
 	frame.BackgroundColor3 = color
 	frame.BorderSizePixel = 0
 	local corner = Instance.new("UICorner")
@@ -42,33 +44,84 @@ local function panel(name, parent, color, radius)
 	return frame
 end
 
-local meter = panel("Battery", gui, Color3.fromRGB(12, 23, 40), 14)
-meter.AnchorPoint = Vector2.new(0.5, 1)
-meter.Position = UDim2.new(0.5, 0, 1, -16)
-meter.Size = UDim2.new(0.72, 0, 0, 46)
-local limit = Instance.new("UISizeConstraint")
-limit.MaxSize = Vector2.new(340, 46)
-limit.Parent = meter
+local ink = Color3.fromRGB(23, 30, 50)
+local webbing = Color3.fromRGB(52, 67, 91)
+local cream = Color3.fromRGB(255, 241, 202)
 
-local track = panel("Track", meter, Color3.fromRGB(51, 67, 86), 5)
-track.Position = UDim2.fromOffset(16, 16)
-track.Size = UDim2.new(1, -94, 0, 14)
+local bag = Instance.new("Frame")
+bag.Name = "CourierBag"
+bag.BackgroundTransparency = 1
+bag.AnchorPoint = Vector2.new(0.5, 1)
+bag.Position = UDim2.new(0.5, 0, 1, -10)
+bag.Size = UDim2.fromOffset(264, 90)
+bag.Parent = gui
+
+local scale = Instance.new("UIScale")
+scale.Parent = bag
+local function fitBag()
+	local size = gui.AbsoluteSize
+	scale.Scale = math.min(1, size.X / 310, math.max(0.72, size.Y / 560))
+end
+gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(fitBag)
+fitBag()
+
+-- Ручка с просветом над клапаном.
+local handle = panel(bag, "Handle", 101, 4, 62, 26, ink, 8)
+handle.BackgroundTransparency = 1
+local outline = Instance.new("UIStroke")
+outline.Color = ink
+outline.Thickness = 7
+outline.Parent = handle
+panel(bag, "Grip", 111, 0, 42, 8, webbing, 4)
+panel(bag, "Shell", 0, 14, 264, 76, ink, 15)
+panel(bag, "Canvas", 4, 18, 256, 68, Color3.fromRGB(225, 92, 30), 11)
+panel(bag, "Seam", 4, 20, 256, 30, Color3.fromRGB(150, 58, 29), 10)
+local flap = panel(bag, "Flap", 4, 18, 256, 29, Color3.fromRGB(255, 154, 53), 10)
+panel(flap, "Piping", 10, 2, 236, 2, Color3.fromRGB(255, 200, 100), 1)
+
+for _, x in { 27, 219 } do
+	local strap = panel(bag, "Strap", x, 16, 18, 36, ink, 4)
+	panel(strap, "Ribbon", 3, 1, 12, 31, webbing, 2)
+	panel(strap, "Buckle", -2, 15, 22, 14, ink, 4)
+	panel(strap, "Clasp", 1, 18, 16, 8, cream, 2)
+	panel(strap, "Slot", 5, 20, 8, 4, ink, 1)
+end
+
+local badge = Instance.new("TextLabel")
+badge.Name = "Dock"
+badge.BackgroundTransparency = 1
+badge.Size = UDim2.fromScale(1, 1)
+badge.Font = Enum.Font.GothamBlack
+badge.TextSize = 17
+badge.TextColor3 = ink
+badge.Text = "ДОК 7"
+badge.Parent = flap
+for _, direction in { -1, 1 } do
+	for row = 0, 2 do
+		local width = 23 - row * 5
+		local x = if direction == 1 then 163 else 93 - width
+		panel(flap, "Wing", x, 9 + row * 5, width, 3, cream, 2)
+	end
+end
+
+local pocket = panel(bag, "BatteryPocket", 12, 53, 240, 30, ink, 8)
+local track = panel(pocket, "Track", 9, 8, 166, 14, webbing, 4)
 local full = Color3.fromRGB(72, 237, 171)
 local low = Color3.fromRGB(255, 206, 78)
 local critical = Color3.fromRGB(255, 100, 105)
-local fill = panel("Fill", track, full, 5)
-local terminal = panel("Terminal", meter, full, 2)
-terminal.Position = UDim2.new(1, -75, 0, 19)
-terminal.Size = UDim2.fromOffset(4, 8)
+local fill = panel(track, "Fill", 0, 0, 166, 14, full, 4)
+for i = 1, 9 do
+	panel(track, "Divider", math.round(166 * i / 10) - 1, 0, 2, 14, ink, 0)
+end
 
 local seconds = Instance.new("TextLabel")
 seconds.Name = "Seconds"
 seconds.BackgroundTransparency = 1
-seconds.Position = UDim2.new(1, -67, 0, 0)
+seconds.Position = UDim2.fromOffset(179, 0)
 seconds.Size = UDim2.new(0, 56, 1, 0)
 seconds.Font = Enum.Font.GothamBold
 seconds.TextSize = 19
-seconds.Parent = meter
+seconds.Parent = pocket
 
 local shown = Config.Battery
 local lastUpdate = os.clock()
@@ -87,7 +140,6 @@ local function updateBattery(charge: number)
 	local color = if ratio <= 0.2 then critical elseif ratio <= 0.5 then low else full
 	fill.Size = UDim2.fromScale(math.clamp(shown / Config.Battery, 0, 1), 1)
 	fill.BackgroundColor3 = color
-	terminal.BackgroundColor3 = color
 	seconds.TextColor3 = color
 	seconds.Text = `{math.ceil(charge)} с`
 end
