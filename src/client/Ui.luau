@@ -4,6 +4,7 @@ local Players = game:GetService("Players")
 local UserInputService = game:GetService("UserInputService")
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local Config = require(Shared:WaitForChild("Config"))
+local Sounds = require(script.Parent:WaitForChild("Sounds"))
 
 export type View = {
 	state: string, -- ready | drive | over
@@ -155,6 +156,7 @@ lastUpdate = os.clock()
 local Ui = {}
 
 function Ui.update(view: View)
+	Sounds.update(view)
 	updateBattery(view.battery)
 	-- Только самое нужное: длинный текст во время езды никто не читает.
 	local touch = UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
@@ -164,7 +166,7 @@ function Ui.update(view: View)
 	else
 		label.Text = `{view.name} · {view.routeIndex}/{view.routeCount}`
 		if view.state == "ready" then
-			label.Text ..= if touch then "\nКоснись: поехали" else "\nA/D: поворот · S: тормоз"
+			label.Text ..= if touch then "\nКоснись: поехали" else "\nW: газ · A/D: поворот · S: тормоз"
 		end
 	end
 end

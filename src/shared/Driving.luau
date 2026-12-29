@@ -6,12 +6,12 @@ export type Body = { x: number, z: number, yaw: number, speed: number }
 
 local Driving = {}
 
--- turn: от -1 (вправо) до 1 (влево). Меняет body на месте.
-function Driving.step(body: Body, turn: number, brake: boolean, dt: number)
+-- turn: от -1 (вправо) до 1 (влево). coast: газ отпущен, робот катится до остановки. Меняет body на месте.
+function Driving.step(body: Body, turn: number, brake: boolean, dt: number, coast: boolean?)
 	body.yaw += math.clamp(turn, -1, 1) * Config.TurnSpeed * dt
-	if brake then
+	if brake or coast then
 		-- Тормозим до нуля, назад робот сам не едет.
-		local drop = Config.Brake * dt
+		local drop = (if brake then Config.Brake else Config.Coast) * dt
 		body.speed = if body.speed > 0 then math.max(body.speed - drop, 0) else math.min(body.speed + drop, 0)
 	else
 		body.speed = math.min(body.speed + Config.Acceleration * dt, Config.Speed)
