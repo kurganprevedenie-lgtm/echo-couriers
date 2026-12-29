@@ -8,7 +8,7 @@ local Shop = {}
 
 Shop.items = {
 	{ key = "starter", id = 0, kind = "product", price = 149, name = "Набор новичка", about = "8 ключей и звёздный след. Один раз", random = true, keys = 8, trails = { "stars" }, once = true },
-	{ key = "keys1", id = 0, kind = "product", price = 25, name = "1 ключ", about = "Одно открытие любого сундука", random = true, keys = 1 },
+	{ key = "keys1", id = 0, kind = "product", price = 25, name = "1 ключ", about = "Открывает сундук любой карты", random = true, keys = 1 },
 	{ key = "keys5", id = 0, kind = "product", price = 99, name = "5 ключей", about = "Хватит на золотой сундук", random = true, keys = 5 },
 	{ key = "keys15", id = 0, kind = "product", price = 249, name = "15 ключей", about = "Три золотых сундука", random = true, keys = 15 },
 	{ key = "keys40", id = 0, kind = "product", price = 599, name = "40 ключей", about = "Самый выгодный: восемь золотых сундуков", random = true, keys = 40 },

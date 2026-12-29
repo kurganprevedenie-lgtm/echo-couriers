@@ -121,9 +121,9 @@ local function announce(player: Player, session: Session, extra: any?)
 	end
 	local stats = player:FindFirstChild("leaderstats")
 	if stats then
-		(stats :: any)["Питомцы"].Value = count;
-		(stats :: any)["Звёзды"].Value = Stars.total(session.profile.maps);
-		(stats :: any)["Знак"].Value = Collections.badges(session.profile.trails, session.profile.signs)
+		(stats :: any)["🐾"].Value = count;
+		(stats :: any)["⭐"].Value = Stars.total(session.profile.maps);
+		(stats :: any)["🏅"].Value = Collections.badges(session.profile.trails, session.profile.signs)
 	end
 	-- Надетых питомцев и след видят все игроки.
 	player:SetAttribute("Pets", table.concat(session.profile.worn, ","))
@@ -152,13 +152,13 @@ local function join(player: Player)
 	local stats = Instance.new("Folder")
 	stats.Name = "leaderstats"
 	local pets = Instance.new("IntValue")
-	pets.Name = "Питомцы"
+	pets.Name = "🐾" -- значки вместо слов: их понимают на любом языке
 	pets.Parent = stats
 	local stars = Instance.new("IntValue")
-	stars.Name = "Звёзды"
+	stars.Name = "⭐"
 	stars.Parent = stats
 	local sign = Instance.new("StringValue") -- знаки за коллекции видят все в списке игроков
-	sign.Name = "Знак"
+	sign.Name = "🏅"
 	sign.Parent = stats
 	stats.Parent = player
 
