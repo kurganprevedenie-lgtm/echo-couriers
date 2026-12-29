@@ -3,6 +3,7 @@
 local Players = game:GetService("Players")
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local Config = require(Shared:WaitForChild("Config"))
+local Sounds = require(script.Parent:WaitForChild("Sounds"))
 
 export type View = {
 	state: string, -- ready | drive | over
@@ -153,6 +154,7 @@ lastUpdate = os.clock()
 local Ui = {}
 
 function Ui.update(view: View)
+	Sounds.update(view)
 	updateBattery(view.battery)
 	if view.state == "over" then
 		label.Text = (if view.battery > 0 then "Смена закончена!" else "Батарея села.")
