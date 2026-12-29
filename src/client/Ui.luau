@@ -144,6 +144,12 @@ local function updateBattery(charge: number)
 	seconds.Text = `{math.ceil(charge)} с`
 end
 
+-- Пока меню открыто, Main ждёт загрузки Ui и ещё не принимает команды езды.
+gui.Enabled = false
+require(script.Parent:WaitForChild("UiMenu")).show(bag, panel)
+gui.Enabled = true
+lastUpdate = os.clock()
+
 local Ui = {}
 
 function Ui.update(view: View)
