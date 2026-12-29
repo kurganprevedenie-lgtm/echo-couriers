@@ -6,7 +6,7 @@ from mathutils import Vector
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 QUICK = "--quick" in sys.argv
-ONLY = next((a[2:] for a in sys.argv if a in ("--top", "--close")), None)  # одна картинка вместо двух
+ONLY = next((a[2:] for a in sys.argv if a in ("--top", "--close", "--side")), None)  # одна картинка вместо двух
 random.seed(7)
 bpy.ops.wm.read_factory_settings(use_empty=True)
 scene = bpy.context.scene
@@ -279,8 +279,8 @@ def ribbon(points, width, y, mat):
         q, r = p[max(i-1, 0)], p[min(i+1, len(p)-1)]; dx, dz = r[0]-q[0], r[1]-q[1]; m = math.hypot(dx, dz) or 1
         L.append((x - dz/m*width/2, y, z + dx/m*width/2)); Rr.append((x + dz/m*width/2, y, z - dx/m*width/2))
     n = len(p); mesh(L + Rr, [(i, i+1, n+i+1, n+i) for i in range(n-1)], mat)
-ribbon([(-23, -26), (-8, -24), (4, -12), (14, -10), (28, -20), (41, -22)], 5, G + 0.05, "Path")
-ribbon([(14, -10), (10, 2), (16, 10), (14, 18)], 4.5, G + 0.06, "Path")
+ribbon([(-22.6, -26), (-8, -24), (4, -12), (14, -10), (28, -20), (40.6, -22)], 5, G + 0.05, "Path")
+ribbon([(14, -10), (10, 2), (16, 10), (15, 17.6)], 4.5, G + 0.06, "Path")
 disc(14, -10, 8, G, G + 0.12, "Path", 40)
 solid(14, -10, 7, 7); disc(14, -10, 4.2, G, G + 0.7, "White", 8, bevel=0.1); disc(14, -10, 5, G + 5, G + 7.6, "RoofB", 8, 0.4)
 for i in range(8):
@@ -289,7 +289,7 @@ light(14, -10, 4.4, 900, WARM); lamp(-10, -18, 900); lamp(33, -14, 900); lamp(19
 for x, z, r in ((-16, -14, 3.6), (-10, -6, 4.4), (-2, -31, 3.4), (8, -31, 2.8), (20, -30, 4), (34, -31, 3.4), (36, -4, 4.2), (29, 3, 3.2),
                 (35, 11, 3.6), (25, 13, 2.6), (3, 9, 3.4), (-2, 1, 2.6), (24, -3, 2.4), (-17, -32, 2.6), (4, -2, 2)): tree(x, z, r)
 for k in range(16):
-    a = math.radians(-78 + k * 5.2); ball(ROUND[0] + math.cos(a) * 31, ROUND[1] + math.sin(a) * 31, G + 0.6, 1.05, "LeafB", 0.8, 0.06) if ROUND[1] + math.sin(a) * 31 < 15 else None
+    a = math.radians(-78 + k * 5.2); ball(ROUND[0] + math.cos(a) * 31, ROUND[1] + math.sin(a) * 31, G + 0.6, 1.05, "LeafB", 0.8, 0.06) if ROUND[1] + math.sin(a) * 31 < 14 and ROUND[0] + math.cos(a) * 31 > -20 else None
 
 # восток: мастерская с окнами в крыше
 solid(73, -10, 24, 40); box(73, -10, 24, 40, G, G + 7, "Wall", 0.2); box(73, -10, 25, 41, G + 7, G + 7.8, "Metal", 0.25)
@@ -328,7 +328,7 @@ for x in (41, 55):
     solid(x, 62, 1.2, 28); box(x, 62, 1.2, 28, 0, 2.2, "White", 0.2); box(x, 62, 0.5, 27, 2.2, 2.35, "Green_Neon")
     for z in (48.5, 75.5): box(x, z, 2, 2, 0, 3.6, "Orange", 0.2); ball(x, z, 4.3, 0.7, "Lamp_Neon"); light(x, z, 5.4, 600, WARM)
 solid(23, 62, 34, 20); solid(68, 62, 24, 24)  # вода: заехать нельзя
-house(2, 43, 14, 9, "RoofC"); house(-13, 80, 9, 13, "RoofB"); lamp(14, 42, 900); lamp(-4, 66, 900); lamp(22, 83, 900); lamp(70, 40, 800); lamp(72, 84, 800)
+house(5, 41.5, 14, 9, "RoofC"); house(-14, 78, 9, 13, "RoofB"); lamp(17, 42, 900); lamp(-4, 66, 900); lamp(22, 83, 900); lamp(70, 40, 800); lamp(72, 84, 800)
 for x, z, r in ((-16, 62, 3.6), (-6, 58, 2.6), (6, 83, 3.6), (14, 82, 2.6), (32, 84, 3.2), (24, 40, 3.2), (34, 38, 2.6), (62, 38, 2.6), (84, 38, 2.8), (84, 80, 3.2), (62, 84, 2.8), (-17, 48, 0)):
     if r: tree(x, z, r)
 
@@ -349,7 +349,7 @@ for name, objects in groups.items():
     scene.collection.objects.link(bpy.data.objects.new(name, d)); total += len(d.polygons)
     print(f"  {name}: {len(d.polygons)} треугольников")
 print("всего", total)
-if not QUICK and ONLY != "close":
+if not QUICK and ONLY in (None, "top"):
     bpy.ops.export_scene.gltf(filepath=os.path.join(HERE, "garden.glb"), export_lights=False, export_cameras=False)
     json.dump(walls, open(os.path.join(HERE, "walls.json"), "w"), indent=1)
 
@@ -370,3 +370,8 @@ scene.view_settings.view_transform = "AgX"; scene.view_settings.exposure = 0.75
 k = 0.5 if QUICK else 1
 shoot("top.jpg", (0, 290, 40), (0, 0, 2), 48, (int(1500 * k), int(1500 * k)))
 shoot("close.jpg", (-8, 62, 66), (-14, 0, 20), 30, (int(1600 * k), int(1000 * k)))
+wide = (int(1400 * k), int(875 * k))
+shoot("side_south.jpg", (0, 105, 175), (0, 0, 18), 34, wide)
+shoot("side_west.jpg", (-175, 95, 20), (-15, 0, 5), 34, wide)
+shoot("side_north.jpg", (0, 95, -180), (0, 0, -20), 34, wide)
+shoot("side_east.jpg", (175, 95, 45), (20, 0, 25), 34, wide)
