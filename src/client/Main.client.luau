@@ -17,6 +17,10 @@ local Theme = require(Shared:WaitForChild("Theme"))
 local Sounds = require(script.Parent:WaitForChild("Sounds"))
 local SoundFx = require(script.Parent:WaitForChild("SoundFx"))
 local Ui = require(script.Parent:WaitForChild("Ui"))
+if Ui.level == "chase" then
+	require(script.Parent:WaitForChild("ChaseMode")).run() -- отдельный режим «Облава»
+	return
+end
 local ItemsView = require(script.Parent:WaitForChild("ItemsView"))
 local UiNext = require(script.Parent:WaitForChild("UiNext"))
 local Continue = require(script.Parent:WaitForChild("Continue"))

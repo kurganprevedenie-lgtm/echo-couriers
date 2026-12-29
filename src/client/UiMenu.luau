@@ -119,6 +119,11 @@ function Menu.show(bag: Frame, panel): (boolean, string)
 	local start = button("Start", "Начать смену", 44, mint, ink)
 	local levels = button("Levels", "Уровни", 70, Color3.fromRGB(110, 205, 255), ink)
 	local race = button("Race", "Гонка", 96, orange, ink)
+	-- «Облава»: отдельный режим, кнопка делит строку с гонкой.
+	local chase = button("Chase", "Облава", 96, Color3.fromRGB(255, 105, 125), ink)
+	race.Parent.Size = UDim2.fromOffset(105, 23)
+	chase.Parent.Size = UDim2.fromOffset(105, 23)
+	chase.Parent.Position = UDim2.fromOffset(124, 96)
 	local help = button("Help", "Как играть", 122, slate, cream)
 	local started = Instance.new("BindableEvent")
 
@@ -144,7 +149,7 @@ function Menu.show(bag: Frame, panel): (boolean, string)
 		local main = name == "main"
 		Sounds.menu(not main)
 		rules.Visible = name == "rules"
-		for _, action in { start, levels, race } do
+		for _, action in { start, levels, race, chase } do
 			action.Parent.Visible = main
 		end
 		for _, card in cards do
@@ -163,6 +168,9 @@ function Menu.show(bag: Frame, panel): (boolean, string)
 	end)
 	race.Activated:Connect(function()
 		started:Fire(true)
+	end)
+	chase.Activated:Connect(function()
+		started:Fire(false, "chase")
 	end)
 	help.Activated:Connect(function()
 		open(if screen == "main" then "rules" else "main")
