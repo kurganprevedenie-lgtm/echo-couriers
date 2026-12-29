@@ -436,7 +436,7 @@ end
 local function placeModel(meshes: Instance)
 	for _, mesh in meshes:GetChildren() do
 		local p = mesh:Clone() :: MeshPart
-		local look = LOOKS[p.Name]
+		local look = LOOKS[(string.gsub(p.Name, "_Neon$", ""))]
 		if look then
 			p.Color, p.Material = look[1], look[2]
 		end

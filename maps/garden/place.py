@@ -23,11 +23,12 @@ with tempfile.TemporaryDirectory() as tmp:
             ids.setdefault(name, (mesh, [float(size.find(k).text) for k in "XYZ"] if size is not None else None))
 missing = sorted(set(want) - set(ids))
 if missing: sys.exit("в файле нет деталей: " + ", ".join(missing))
+# Studio при импорте glTF разворачивает каждую деталь на 180 градусов вокруг Y, поворачиваем обратно.
 children = []
 for name, (mesh, initial) in sorted(ids.items()):
     x, y, z = want[name]["center"]
     children.append({"name": name, "className": "MeshPart", "properties": {
         "MeshId": mesh, "Size": want[name]["size"], "InitialSize": initial or want[name]["size"],
-        "CFrame": [x, y, z, 1, 0, 0, 0, 1, 0, 0, 0, 1], "Anchored": True, "CanCollide": False, "CanQuery": False, "CanTouch": False}})
+        "CFrame": [x, y, z, -1, 0, 0, 0, 1, 0, 0, 0, -1], "Anchored": True, "CanCollide": False, "CanQuery": False, "CanTouch": False}})
 json.dump({"className": "Folder", "children": children}, open(OUT, "w"), indent=1)
 print("деталей:", len(children))
