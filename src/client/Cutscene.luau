@@ -1,6 +1,6 @@
 -- Короткая сцена после доставки: персонаж выходит, танцует под салют и говорит одну фразу.
 -- Танцы: Dances.luau, салют: Fireworks.luau, звуки: SoundFx.luau.
--- На «Садовом квартале» своё место и фонарики: GardenStage.luau, свои танцы: GardenDances.luau.
+-- У «Садового квартала» и «Москвы» свои места и эффекты (GardenStage, MoscowStage) и танцы (GardenDances, MoscowDances).
 -- Модели лежат в src/shared/Characters. Нет модели или она сломана: выходит временный робот.
 local Players = game:GetService("Players")
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
@@ -12,9 +12,12 @@ local Config = require(Shared:WaitForChild("Config"))
 local Dances = require(script.Parent:WaitForChild("Dances"))
 local Fireworks = require(script.Parent:WaitForChild("Fireworks"))
 local GardenStage = require(script.Parent:WaitForChild("GardenStage"))
+local MoscowStage = require(script.Parent:WaitForChild("MoscowStage"))
 local SoundFx = require(script.Parent:WaitForChild("SoundFx"))
 
 local Cutscene = {}
+
+local PLACES = { garden = GardenStage, moscow = MoscowStage } -- остальные карты: сцена «Дока 7» и салют
 
 local STAGE = Vector3.new(0, 0, 600) -- далеко от карты
 local HEIGHT, WIDTH = 6, 7 -- под этот размер подгоняем любую модель
@@ -146,12 +149,12 @@ local function placeholder(index: number): Model
 end
 
 function Cutscene.show(index: number)
-	local garden = Level.id == "garden"
+	local place = PLACES[Level.id]
 	if built ~= Level.id then -- карта могла смениться
 		built = Level.id
 		set:ClearAllChildren()
-		if garden then
-			GardenStage.build(set, STAGE)
+		if place then
+			place.build(set, STAGE)
 		else
 			buildDock()
 		end
@@ -185,7 +188,7 @@ function Cutscene.show(index: number)
 	actor = model
 	show = Dances.get(route.id)
 	animate = Dances.rig(model, show, CFrame.new(STAGE + Vector3.new(0, 0.2, 0)))
-	fireworks = (if garden then GardenStage.effect else Fireworks.new)(stage, STAGE, show.colors)
+	fireworks = (if place then place.effect else Fireworks.new)(stage, STAGE, show.colors)
 	nextSound = 1
 	SoundFx.entrance()
 	stage.Parent = workspace
