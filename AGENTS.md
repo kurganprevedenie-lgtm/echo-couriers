@@ -10,14 +10,17 @@
 ## Команда: три роли
 1. **Геймплей и уровни** (`kurganprevedenie-lgtm`): `src/client/Main.client.luau`, `src/shared/Recording.luau`, `src/shared/Config.luau`, `src/shared/Level.luau`, `tests/`
 2. **Текстуры и графика** (`klarik9107`): `src/shared/Theme.luau`, текстуры, модели, свет и эффекты
-3. **Интерфейс, звук, история** (`WhoisGregory`): новые файлы `src/client/Ui*.luau`, `src/client/Sound*.luau`, тексты роботов (сейчас лежат в `Level.luau`, менять по договорённости с геймплеем)
+3. **Интерфейс, звук, история** (`WhoisGregory`): `src/client/Ui.luau`, новые файлы `src/client/Ui*.luau`, `src/client/Sound*.luau`, тексты роботов (сейчас лежат в `Level.luau`, менять по договорённости с геймплеем)
+
+Общие файлы: `src/client/Main.client.luau`, `src/shared/Config.luau`, `default.project.json`. Их меняет один человек за раз, предупредив остальных в чате.
 
 Чужие файлы меняй только после договорённости с их владельцем. Кто какую роль взял, записано в `TASKS.md`.
 
 ## Правила работы
 - Источник правды для кода: GitHub. Скрипты правим в папке `src`, а не в Studio.
 - Перед задачей: `git switch main`, `git pull`, затем новая ветка `git switch -c имя/задача`.
-- Одна ветка, одна небольшая задача. Готово: commit, push, Pull Request. Прямо в `main` не пушим, `push --force` не делаем.
+- Одна ветка, одна небольшая задача. Готово: commit, push, Pull Request. Прямо в `main` не пушим, `push --force` не делаем: GitHub это запрещает.
+- Перед Pull Request объедини свежую `main` со своей веткой. Объединить Pull Request можно, только когда проверка `check` зелёная.
 - При конфликте не выбрасывай чужие изменения. Объясни конфликт и спроси.
 - Commit, push и установку программ делай только с согласия своего пользователя.
 - Не добавляй в проект пароли, токены и cookie `.ROBLOSECURITY`.
