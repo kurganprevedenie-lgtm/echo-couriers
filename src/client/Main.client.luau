@@ -17,16 +17,14 @@ local Theme = require(Shared:WaitForChild("Theme"))
 local Sounds = require(script.Parent:WaitForChild("Sounds"))
 local SoundFx = require(script.Parent:WaitForChild("SoundFx"))
 local Ui = require(script.Parent:WaitForChild("Ui"))
+local UiNext = require(script.Parent:WaitForChild("UiNext"))
 local Continue = require(script.Parent:WaitForChild("Continue"))
 local Race = require(script.Parent:WaitForChild("Race")) -- после Ui: он ждёт, пока закроют меню
-
-Level.select(Ui.level) -- до создания мира: по нему остальные скрипты узнают карту
 
 type Look = { Color: Color3, Material: Enum.Material }
 
 local world = Instance.new("Folder")
 world.Name = "EchoCouriersWorld"
-world.Parent = workspace
 
 local function part(name: string, size: Vector3, position: Vector3, look: Look): Part
 	local p = Instance.new("Part")
@@ -41,15 +39,32 @@ local function part(name: string, size: Vector3, position: Vector3, look: Look):
 	return p
 end
 
-local floor = part("Floor", Vector3.new(Level.size, 1, Level.size), Vector3.new(0, -0.5, 0), Theme.Floor)
-floor.CanCollide = true -- по полу прыгают обломки
-for _, wall in Level.walls do
-	part("Wall", Vector3.new(wall.w, 6, wall.d), Vector3.new(wall.x, 3, wall.z), Theme.Wall)
-end
+local ground: { Part } = {} -- пол и стены текущей карты
 local cellModels: { Model } = {}
-for i, route in Level.routes do
-	cellModels[i] = CellModel.new(Theme.Cell, route.cx, route.cz, Config.CellBonus)
+
+-- Строит карту. По атрибуту Level остальные скрипты узнают, что карта сменилась, стены появляются после него.
+local function buildLevel(id: string)
+	Level.select(id)
+	for _, p in ground do
+		p:Destroy()
+	end
+	for _, model in cellModels do
+		model:Destroy()
+	end
+	table.clear(cellModels)
+	world:SetAttribute("Level", id)
+	ground = { part("Floor", Vector3.new(Level.size, 1, Level.size), Vector3.new(0, -0.5, 0), Theme.Floor) }
+	ground[1].CanCollide = true -- по полу прыгают обломки
+	for _, wall in Level.walls do
+		table.insert(ground, part("Wall", Vector3.new(wall.w, 6, wall.d), Vector3.new(wall.x, 3, wall.z), Theme.Wall))
+	end
+	for i, route in Level.routes do
+		cellModels[i] = CellModel.new(Theme.Cell, route.cx, route.cz, Config.CellBonus)
+	end
+	Ui.setLevel(Level.name)
 end
+buildLevel(Ui.level)
+world.Parent = workspace
 local goal = part("Goal", Vector3.new(8, 0.4, 8), Vector3.zero, Theme.Goal)
 
 local function makeRobot(look: Look, transparency: number): Part
@@ -70,6 +85,7 @@ local routeIndex, battery = 1, Config.Battery
 local state = "ready" -- ready | drive | cheer | scene | boom | grid | over. grid: ждём общего старта гонки
 local canContinue = false -- проиграл в одиночной смене, раунд можно продолжить за Robux
 local finished = false -- все посылки доставлены
+local raced = false -- эта смена была гонкой
 local crashes, nextCrash, boomTime = 0, 0, 0
 local sceneTime = 0
 local crashedAt: number? = nil -- когда робот впервые врезался, с этого момента дымится до конца поездки
@@ -130,7 +146,7 @@ local function restartShift()
 	echoes = {}
 	taken = {}
 	routeIndex, battery = 1, Config.Battery
-	finished = false
+	finished, raced = false, false
 	canContinue = false
 	startRoute()
 end
@@ -372,7 +388,11 @@ startRoute()
 -- Гонка: у всех новая смена и общий старт. После неё можно ехать дальше одному.
 Race.onStart = function()
 	Cutscene.hide()
+	if Level.id ~= "dock" then
+		buildLevel("dock") -- гонка у всех на одной карте
+	end
 	restartShift()
+	raced = true
 	state = "grid"
 end
 Race.onEnd = function()
@@ -380,6 +400,16 @@ Race.onEnd = function()
 		state = "over" -- время гонки вышло
 	end
 end
+-- Смена пройдена: новая карта и новая смена.
+local function canGoNext(): boolean
+	return state == "over" and finished and not raced and not Race.active
+end
+UiNext.pressed:Connect(function()
+	if canGoNext() then
+		buildLevel((Level.next()))
+		restartShift()
+	end
+end)
 -- Раунд продолжается с той же поездки, эхо остаются.
 Continue.onUse = function()
 	canContinue = false
@@ -423,6 +453,8 @@ RunService.RenderStepped:Connect(function(dt)
 	end
 	Checkpoint.update(Vector3.new(body.x, 0, body.z), state == "ready" or state == "drive" or state == "grid", if state == "drive" then 24 else 300)
 	Continue.update(state == "over" and canContinue)
+	local _, nextName = Level.next()
+	UiNext.update(canGoNext(), nextName)
 	player.Color = if clock < hitUntil then Theme.HitColor else Theme.Robot.Color
 
 	local route = Level.routes[routeIndex]

@@ -31,6 +31,9 @@ end
 
 local stage = Instance.new("Folder")
 stage.Name = "CutsceneStage"
+local set = Instance.new("Folder") -- декорации, у каждой карты свои
+set.Name = "Set"
+set.Parent = stage
 local function block(size: Vector3, offset: Vector3, look)
 	local p = Instance.new("Part")
 	p.Anchored = true
@@ -39,7 +42,7 @@ local function block(size: Vector3, offset: Vector3, look)
 	p.Position = STAGE + offset
 	p.Color = look.Color
 	p.Material = look.Material
-	p.Parent = stage
+	p.Parent = set
 end
 -- Сцена «Дока 7».
 local function buildDock()
@@ -56,7 +59,7 @@ local function buildDock()
 		p.CFrame = CFrame.new(STAGE + Vector3.new(0, p.Size.X / 2, 0)) * CFrame.Angles(0, 0, math.pi / 2)
 		p.Color = look.Color
 		p.Material = look.Material
-		p.Parent = stage
+		p.Parent = set
 	end
 end
 -- Прожектор спереди, чтобы лицо персонажа было видно ночью.
@@ -115,7 +118,7 @@ local show: Dances.Show? = nil
 local animate: ((t: number) -> Dances.Pose)? = nil
 local fireworks: ((t: number) -> ())? = nil
 local nextSound = 1
-local built = false
+local built = "" -- для какой карты стоят декорации
 
 local function load(id: string): Model?
 	local file = Characters:FindFirstChild(id)
@@ -148,10 +151,11 @@ end
 
 function Cutscene.show(index: number)
 	local garden = Level.id == "garden"
-	if not built then -- карту выбирают в меню, поэтому место строим перед первой сценой
-		built = true
+	if built ~= Level.id then -- карта могла смениться
+		built = Level.id
+		set:ClearAllChildren()
 		if garden then
-			GardenStage.build(stage, STAGE)
+			GardenStage.build(set, STAGE)
 		else
 			buildDock()
 		end

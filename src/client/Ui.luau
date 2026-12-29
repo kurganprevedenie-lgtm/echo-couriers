@@ -163,6 +163,12 @@ lastUpdate = os.clock()
 
 local Ui = { wantsRace = wantsRace, level = level }
 
+-- Название карты на сумке.
+function Ui.setLevel(name: string)
+	badge.Text = if name == "Док 7" then "ДОК 7" else name
+	badge.TextSize = if name == "Док 7" then 17 else 9
+end
+
 -- Кнопка возврата на старт: на телефоне нет клавиши R.
 local retry = Instance.new("TextButton")
 retry.Name = "Retry"

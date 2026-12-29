@@ -318,6 +318,13 @@ for _, id in Level.ids do
 	randomDriveOk()
 	shiftOk()
 end
+-- «Следующий уровень» обходит все карты по кругу.
 Level.select("dock")
+for i = 1, #Level.ids do
+	local id = Level.next()
+	assert(id == Level.ids[i % #Level.ids + 1], "не та следующая карта")
+	Level.select(id)
+end
+assert(Level.id == "dock", "после последней карты снова первая")
 print("OK: запись, маршруты, езда и вся смена")
 print(require("./race"))

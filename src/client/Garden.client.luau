@@ -9,9 +9,6 @@ local Garden = require(Shared:WaitForChild("Garden"))
 local Level = require(Shared:WaitForChild("Level"))
 -- Мир появляется только после меню, тогда карта уже выбрана.
 local world = workspace:WaitForChild("EchoCouriersWorld", math.huge)
-if Level.id ~= "garden" then
-	return
-end
 
 local M = Enum.Material
 local LOOKS: { [string]: { any } } = {
@@ -449,33 +446,57 @@ local function placeModel(meshes: Instance)
 	end
 end
 
-local meshes = Shared:FindFirstChild("GardenMesh")
-if meshes then
-	placeModel(meshes)
-else
-	buildFromParts()
-end
-
 local WARM, COOL = Color3.fromRGB(255, 200, 125), Color3.fromRGB(125, 215, 255)
-for _, spot in Garden.lights do
-	local holder = Instance.new("Attachment")
-	local light = Instance.new("PointLight")
-	light.Color = if spot.cool then COOL else WARM
-	light.Range = 20
-	light.Brightness = 1.2
-	light.Parent = holder
-	holder.Parent = workspace.Terrain
-	holder.WorldPosition = Vector3.new(spot.x, spot.y, spot.z)
+local function lights()
+	local holder = Instance.new("Part") -- невидимая деталь в центре карты, на ней все фонари
+	holder.Name = "Lights"
+	holder.Anchored = true
+	holder.CanCollide = false
+	holder.CanQuery = false
+	holder.Transparency = 1
+	holder.Position = Vector3.zero
+	holder.Parent = garden
+	for _, spot in Garden.lights do
+		local at = Instance.new("Attachment")
+		at.Position = Vector3.new(spot.x, spot.y, spot.z)
+		at.Parent = holder
+		local light = Instance.new("PointLight")
+		light.Color = if spot.cool then COOL else WARM
+		light.Range = 20
+		light.Brightness = 1.2
+		light.Parent = at
+	end
 end
-garden.Parent = workspace
 
--- Простые коробки стен и старый пол больше не видны.
+-- Собираем один раз, при первом заходе на карту, потом только прячем и показываем.
+local built = false
+local function refresh()
+	if Level.id ~= "garden" then
+		garden.Parent = nil
+		return
+	end
+	if not built then
+		built = true
+		local meshes = Shared:FindFirstChild("GardenMesh")
+		if meshes then
+			placeModel(meshes)
+		else
+			buildFromParts()
+		end
+		lights()
+	end
+	garden.Parent = workspace
+end
+
+-- Простые коробки стен и старый пол на этой карте не видны.
 local function hide(child: Instance)
-	if child:IsA("BasePart") and (child.Name == "Wall" or child.Name == "Floor") then
+	if Level.id == "garden" and child:IsA("BasePart") and (child.Name == "Wall" or child.Name == "Floor") then
 		child.Transparency = 1
 		child.CastShadow = false
 	end
 end
+refresh()
+world:GetAttributeChangedSignal("Level"):Connect(refresh)
 world.ChildAdded:Connect(hide)
 for _, child in world:GetChildren() do
 	hide(child)

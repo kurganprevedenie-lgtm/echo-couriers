@@ -29,9 +29,13 @@ local LOOKS = {
 local city = Instance.new("Folder")
 city.Name = "City"
 city.Parent = workspace
+-- Площадка доставки есть на любой карте, поэтому лежит отдельно от города.
+local padFolder = Instance.new("Folder")
+padFolder.Name = "GoalPad"
+padFolder.Parent = workspace
 
 -- place: точка на полу и поворот. Возвращает детали и их места относительно place.
-local function put(name: string, place: CFrame): { [BasePart]: CFrame }
+local function put(name: string, place: CFrame, folder: Instance?): { [BasePart]: CFrame }
 	local parts = {}
 	for _, mesh in meshes:WaitForChild(name):GetChildren() do
 		local p = mesh:Clone()
@@ -43,7 +47,7 @@ local function put(name: string, place: CFrame): { [BasePart]: CFrame }
 		end
 		parts[p] = TURN * p.CFrame
 		p.CFrame = place * parts[p]
-		p.Parent = city
+		p.Parent = folder or city
 	end
 	return parts
 end
@@ -63,7 +67,7 @@ local function buildingFor(wall: BasePart): string?
 end
 
 local function dress(wall: Instance)
-	if wall.Name ~= "Wall" or not wall:IsA("BasePart") or wall.Transparency == 1 then
+	if Level.id ~= "dock" or wall.Parent ~= world or wall.Name ~= "Wall" or not wall:IsA("BasePart") or wall.Transparency == 1 then
 		return
 	end
 	local name = buildingFor(wall)
@@ -147,7 +151,7 @@ local function dressGoal(goal: BasePart)
 	local function ground(): CFrame
 		return CFrame.new(goal.Position.X, 0, goal.Position.Z)
 	end
-	local parts = put("Pad", ground())
+	local parts = put("Pad", ground(), padFolder)
 	for p in parts do
 		if p.Name == "Icon_Neon" then
 			p.Transparency = 1 -- вместо стрелки свет и посылка из Checkpoint.luau
@@ -162,13 +166,18 @@ local function dressGoal(goal: BasePart)
 end
 
 -- «Садовый квартал» рисует Garden.client.luau, от «Дока 7» там только площадка доставки.
-if Level.id == "dock" then
-	layRoads()
-	layStarts()
-	-- Main.client.luau создаёт стены при запуске, поэтому смотрим и готовые, и новые.
-	world.ChildAdded:Connect(dress)
-	for _, child in world:GetChildren() do
-		dress(child)
+local function rebuild()
+	city:ClearAllChildren()
+	if Level.id == "dock" then
+		layRoads()
+		layStarts()
 	end
+end
+rebuild()
+-- Карту могут сменить после смены: Main.client.luau меняет атрибут и ставит новые стены.
+world:GetAttributeChangedSignal("Level"):Connect(rebuild)
+world.ChildAdded:Connect(dress)
+for _, child in world:GetChildren() do
+	dress(child)
 end
 dressGoal(world:WaitForChild("Goal"))
