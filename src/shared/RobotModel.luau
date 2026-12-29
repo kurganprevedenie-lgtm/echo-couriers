@@ -25,6 +25,7 @@ function RobotModel.new(look: Look, eyeLook: Look, transparency: number): Part
 	root.Color = look.Color
 	root.Transparency = 1
 	root.CastShadow = false
+	root:SetAttribute("Echo", isEcho) -- по этой метке Costume.client.luau отличает эхо от игрока
 
 	for _, mesh in meshes:GetChildren() do
 		local p = mesh:Clone()
