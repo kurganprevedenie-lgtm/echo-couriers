@@ -1,0 +1,1497 @@
+{
+ "className": "Folder",
+ "children": [
+  {
+   "name": "base",
+   "className": "Folder",
+   "children": [
+    {
+     "name": "Ground_01",
+     "className": "MeshPart",
+     "properties": {
+      "MeshId": "rbxassetid://83213403936879",
+      "Size": [
+       78.0232,
+       15.3,
+       108.9204
+      ],
+      "InitialSize": [
+       78.0232,
+       15.3,
+       108.9204
+      ],
+      "CFrame": [
+       -144.7914,
+       -6.35,
+       50.2742,
+       -1,
+       0,
+       0,
+       0,
+       1,
+       0,
+       0,
+       0,
+       -1
+      ],
+      "Anchored": true,
+      "CanCollide": false,
+      "TextureID": "rbxassetid://104295066019564",
+      "Color": [
+       1,
+       1,
+       1
+      ],
+      "Material": "SmoothPlastic"
+     }
+    },
+    {
+     "name": "Ground_02",
+     "className": "MeshPart",
+     "properties": {
+      "MeshId": "rbxassetid://140563027340728",
+      "Size": [
+       76.5314,
+       15.3,
+       113.5538
+      ],
+      "InitialSize": [
+       76.5314,
+       15.3,
+       113.5538
+      ],
+      "CFrame": [
+       -146.4466,
+       -6.35,
+       -54.209,
+       -1,
+       0,
+       0,
+       0,
+       1,
+       0,
+       0,
+       0,
+       -1
+      ],
+      "Anchored": true,
+      "CanCollide": false,
+      "TextureID": "rbxassetid://104295066019564",
+      "Color": [
+       1,
+       1,
+       1
+      ],
+      "Material": "SmoothPlastic"
+     }
+    },
+    {
+     "name": "Ground_03",
+     "className": "MeshPart",
+     "properties": {
+      "MeshId": "rbxassetid://135094537349224",
+      "Size": [
+       42.7332,
+       14.0,
+       23.8617
+      ],
+      "InitialSize": [
+       42.7332,
+       14.0,
+       23.8617
+      ],
+      "CFrame": [
+       -130.2685,
+       -7.0,
+       -122.9167,
+       -1,
+       0,
+       0,
+       0,
+       1,
+       0,
+       0,
+       0,
+       -1
+      ],
+      "Anchored": true,
+      "CanCollide": false,
+      "TextureID": "rbxassetid://104295066019564",
+      "Color": [
+       1,
+       1,
+       1
+      ],
+      "Material": "SmoothPlastic"
+     }
+    },
+    {
+     "name": "Ground_10",
+     "className": "MeshPart",
+     "properties": {
+      "MeshId": "rbxassetid://103787062039383",
+      "Size": [
+       81.8131,
+       15.3,
+       53.3063
+      ],
+      "InitialSize": [
+       81.8131,
+       15.3,
+       53.3063
+      ],
+      "CFrame": [
+       -40.3151,
+       -6.35,
+       135.8345,
+       -1,
+       0,
+       0,
+       0,
+       1,
+       0,
+       0,
+       0,
+       -1
+      ],
+      "Anchored": true,
+      "CanCollide": false,
+      "TextureID": "rbxassetid://104295066019564",
+      "Color": [
+       1,
+       1,
+       1
+      ],
+      "Material": "SmoothPlastic"
+     }
+    },
+    {
+     "name": "Ground_11",
+     "className": "MeshPart",
+     "properties": {
+      "MeshId": "rbxassetid://104164398877456",
+      "Size": [
+       114.2673,
+       15.3,
+       114.3165
+      ],
+      "InitialSize": [
+       114.2673,
+       15.3,
+       114.3165
+      ],
+      "CFrame": [
+       -55.9985,
+       -6.35,
+       55.2282,
+       -1,
+       0,
+       0,
+       0,
+       1,
+       0,
+       0,
+       0,
+       -1
+      ],
+      "Anchored": true,
+      "CanCollide": false,
+      "TextureID": "rbxassetid://104295066019564",
+      "Color": [
+       1,
+       1,
+       1
+      ],
+      "Material": "SmoothPlastic"
+     }
+    },
+    {
+     "name": "Ground_12",
+     "className": "MeshPart",
+     "properties": {
+      "MeshId": "rbxassetid://118520114551825",
+      "Size": [
+       117.7353,
+       2.9,
+       112.1539
+      ],
+      "InitialSize": [
+       117.7353,
+       2.9,
+       112.1539
+      ],
+      "CFrame": [
+       -52.861,
+       -0.15,
+       -52.0755,
+       -1,
+       0,
+       0,
+       0,
+       1,
+       0,
+       0,
+       0,
+       -1
+      ],
+      "Anchored": true,
+      "CanCollide": false,
+      "TextureID": "rbxassetid://104295066019564",
+      "Color": [
+       1,
+       1,
+       1
+      ],
+      "Material": "SmoothPlastic"
+     }
+    },
+    {
+     "name": "Ground_13",
+     "className": "MeshPart",
+     "properties": {
+      "MeshId": "rbxassetid://87444943023604",
+      "Size": [
+       107.1877,
+       14.0,
+       5.4444
+      ],
+      "InitialSize": [
+       107.1877,
+       14.0,
+       5.4444
+      ],
+      "CFrame": [
+       -55.3081,
+       -7.0,
+       -135.2468,
+       -1,
+       0,
+       0,
+       0,
+       1,
+       0,
+       0,
+       0,
+       -1
+      ],
+      "Anchored": true,
+      "CanCollide": false,
+      "TextureID": "rbxassetid://104295066019564",
+      "Color": [
+       1,
+       1,
+       1
+      ],
+      "Material": "SmoothPlastic"
+     }
+    },
+    {
+     "name": "Ground_20",
+     "className": "MeshPart",
+     "properties": {
+      "MeshId": "rbxassetid://104050662866834",
+      "Size": [
+       110.4292,
+       15.3,
+       54.2941
+      ],
+      "InitialSize": [
+       110.4292,
+       15.3,
+       54.2941
+      ],
+      "CFrame": [
+       54.6773,
+       -6.35,
+       136.7321,
+       -1,
+       0,
+       0,
+       0,
+       1,
+       0,
+       0,
+       0,
+       -1
+      ],
+      "Anchored": true,
+      "CanCollide": false,
+      "TextureID": "rbxassetid://104295066019564",
+      "Color": [
+       1,
+       1,
+       1
+      ],
+      "Material": "SmoothPlastic"
+     }
+    },
+    {
+     "name": "Ground_21",
+     "className": "MeshPart",
+     "properties": {
+      "MeshId": "rbxassetid://105649153928370",
+      "Size": [
+       118.0885,
+       2.9,
+       117.7701
+      ],
+      "InitialSize": [
+       118.0885,
+       2.9,
+       117.7701
+      ],
+      "CFrame": [
+       56.598,
+       -0.15,
+       55.4036,
+       -1,
+       0,
+       0,
+       0,
+       1,
+       0,
+       0,
+       0,
+       -1
+      ],
+      "Anchored": true,
+      "CanCollide": false,
+      "TextureID": "rbxassetid://104295066019564",
+      "Color": [
+       1,
+       1,
+       1
+      ],
+      "Material": "SmoothPlastic"
+     }
+    },
+    {
+     "name": "Ground_22",
+     "className": "MeshPart",
+     "properties": {
+      "MeshId": "rbxassetid://104481583844400",
+      "Size": [
+       121.3197,
+       2.9,
+       108.1609
+      ],
+      "InitialSize": [
+       121.3197,
+       2.9,
+       108.1609
+      ],
+      "CFrame": [
+       54.5282,
+       -0.15,
+       -49.2611,
+       -1,
+       0,
+       0,
+       0,
+       1,
+       0,
+       0,
+       0,
+       -1
+      ],
+      "Anchored": true,
+      "CanCollide": false,
+      "TextureID": "rbxassetid://104295066019564",
+      "Color": [
+       1,
+       1,
+       1
+      ],
+      "Material": "SmoothPlastic"
+     }
+    },
+    {
+     "name": "Ground_23",
+     "className": "MeshPart",
+     "properties": {
+      "MeshId": "rbxassetid://86601078923848",
+      "Size": [
+       111.8247,
+       14.0,
+       24.5437
+      ],
+      "InitialSize": [
+       111.8247,
+       14.0,
+       24.5437
+      ],
+      "CFrame": [
+       54.1981,
+       -7.0,
+       -126.0747,
+       -1,
+       0,
+       0,
+       0,
+       1,
+       0,
+       0,
+       0,
+       -1
+      ],
+      "Anchored": true,
+      "CanCollide": false,
+      "TextureID": "rbxassetid://104295066019564",
+      "Color": [
+       1,
+       1,
+       1
+      ],
+      "Material": "SmoothPlastic"
+     }
+    },
+    {
+     "name": "Ground_30",
+     "className": "MeshPart",
+     "properties": {
+      "MeshId": "rbxassetid://104832982415812",
+      "Size": [
+       41.3553,
+       14.0,
+       32.4417
+      ],
+      "InitialSize": [
+       41.3553,
+       14.0,
+       32.4417
+      ],
+      "CFrame": [
+       130.5695,
+       -7.0,
+       125.9289,
+       -1,
+       0,
+       0,
+       0,
+       1,
+       0,
+       0,
+       0,
+       -1
+      ],
+      "Anchored": true,
+      "CanCollide": false,
+      "TextureID": "rbxassetid://104295066019564",
+      "Color": [
+       1,
+       1,
+       1
+      ],
+      "Material": "SmoothPlastic"
+     }
+    },
+    {
+     "name": "Ground_31",
+     "className": "MeshPart",
+     "properties": {
+      "MeshId": "rbxassetid://109282045934535",
+      "Size": [
+       64.4269,
+       15.3,
+       111.455
+      ],
+      "InitialSize": [
+       64.4269,
+       15.3,
+       111.455
+      ],
+      "CFrame": [
+       136.9972,
+       -6.35,
+       53.9805,
+       -1,
+       0,
+       0,
+       0,
+       1,
+       0,
+       0,
+       0,
+       -1
+      ],
+      "Anchored": true,
+      "CanCollide": false,
+      "TextureID": "rbxassetid://104295066019564",
+      "Color": [
+       1,
+       1,
+       1
+      ],
+      "Material": "SmoothPlastic"
+     }
+    },
+    {
+     "name": "Ground_32",
+     "className": "MeshPart",
+     "properties": {
+      "MeshId": "rbxassetid://121158961653742",
+      "Size": [
+       73.4672,
+       15.3,
+       110.0392
+      ],
+      "InitialSize": [
+       73.4672,
+       15.3,
+       110.0392
+      ],
+      "CFrame": [
+       141.3219,
+       -6.35,
+       -54.5005,
+       -1,
+       0,
+       0,
+       0,
+       1,
+       0,
+       0,
+       0,
+       -1
+      ],
+      "Anchored": true,
+      "CanCollide": false,
+      "TextureID": "rbxassetid://104295066019564",
+      "Color": [
+       1,
+       1,
+       1
+      ],
+      "Material": "SmoothPlastic"
+     }
+    },
+    {
+     "name": "Ground_33",
+     "className": "MeshPart",
+     "properties": {
+      "MeshId": "rbxassetid://99988148887588",
+      "Size": [
+       44.7848,
+       14.0,
+       12.5354
+      ],
+      "InitialSize": [
+       44.7848,
+       14.0,
+       12.5354
+      ],
+      "CFrame": [
+       132.5028,
+       -7.0,
+       -115.7878,
+       -1,
+       0,
+       0,
+       0,
+       1,
+       0,
+       0,
+       0,
+       -1
+      ],
+      "Anchored": true,
+      "CanCollide": false,
+      "TextureID": "rbxassetid://104295066019564",
+      "Color": [
+       1,
+       1,
+       1
+      ],
+      "Material": "SmoothPlastic"
+     }
+    },
+    {
+     "name": "Land",
+     "className": "MeshPart",
+     "properties": {
+      "MeshId": "rbxassetid://105759646863528",
+      "Size": [
+       362.7678,
+       1.5,
+       302.2257
+      ],
+      "InitialSize": [
+       362.7678,
+       1.5,
+       302.2257
+      ],
+      "CFrame": [
+       -3.3284,
+       -0.75,
+       12.7663,
+       -1,
+       0,
+       0,
+       0,
+       1,
+       0,
+       0,
+       0,
+       -1
+      ],
+      "Anchored": true,
+      "CanCollide": false,
+      "TextureID": "rbxassetid://104295066019564",
+      "Color": [
+       1,
+       1,
+       1
+      ],
+      "Material": "SmoothPlastic"
+     }
+    }
+   ]
+  },
+  {
+   "name": "basil",
+   "className": "Folder",
+   "children": [
+    {
+     "name": "Structure",
+     "className": "MeshPart",
+     "properties": {
+      "MeshId": "rbxassetid://78547076762253",
+      "Size": [
+       16.0,
+       17.165,
+       16.0
+      ],
+      "InitialSize": [
+       16.0,
+       17.165,
+       16.0
+      ],
+      "CFrame": [
+       0.0,
+       8.5825,
+       0.0,
+       -1,
+       0,
+       0,
+       0,
+       1,
+       0,
+       0,
+       0,
+       -1
+      ],
+      "Anchored": true,
+      "CanCollide": false,
+      "TextureID": "rbxassetid://104295066019564",
+      "Color": [
+       1,
+       1,
+       1
+      ],
+      "Material": "SmoothPlastic"
+     }
+    }
+   ]
+  },
+  {
+   "name": "boat",
+   "className": "Folder",
+   "children": [
+    {
+     "name": "Structure",
+     "className": "MeshPart",
+     "properties": {
+      "MeshId": "rbxassetid://81247594786076",
+      "Size": [
+       13.0,
+       4.01,
+       3.2
+      ],
+      "InitialSize": [
+       13.0,
+       4.01,
+       3.2
+      ],
+      "CFrame": [
+       0.5,
+       1.695,
+       0.0,
+       -1,
+       0,
+       0,
+       0,
+       1,
+       0,
+       0,
+       0,
+       -1
+      ],
+      "Anchored": true,
+      "CanCollide": false,
+      "TextureID": "rbxassetid://104295066019564",
+      "Color": [
+       1,
+       1,
+       1
+      ],
+      "Material": "SmoothPlastic"
+     }
+    }
+   ]
+  },
+  {
+   "name": "bolshoi",
+   "className": "Folder",
+   "children": [
+    {
+     "name": "Structure",
+     "className": "MeshPart",
+     "properties": {
+      "MeshId": "rbxassetid://96593357457410",
+      "Size": [
+       30.0,
+       14.5,
+       34.0
+      ],
+      "InitialSize": [
+       30.0,
+       14.5,
+       34.0
+      ],
+      "CFrame": [
+       0.0,
+       7.25,
+       0.0,
+       -1,
+       0,
+       0,
+       0,
+       1,
+       0,
+       0,
+       0,
+       -1
+      ],
+      "Anchored": true,
+      "CanCollide": false,
+      "TextureID": "rbxassetid://104295066019564",
+      "Color": [
+       1,
+       1,
+       1
+      ],
+      "Material": "SmoothPlastic"
+     }
+    },
+    {
+     "name": "Windows_Neon",
+     "className": "MeshPart",
+     "properties": {
+      "MeshId": "rbxassetid://128487738005878",
+      "Size": [
+       21.15,
+       6.4133,
+       28.77
+      ],
+      "InitialSize": [
+       21.15,
+       6.4133,
+       28.77
+      ],
+      "CFrame": [
+       0.025,
+       5.0,
+       -1.665,
+       -1,
+       0,
+       0,
+       0,
+       1,
+       0,
+       0,
+       0,
+       -1
+      ],
+      "Anchored": true,
+      "CanCollide": false,
+      "Color": [
+       0.8824,
+       0.5882,
+       0.3137
+      ],
+      "Material": "Neon"
+     }
+    }
+   ]
+  },
+  {
+   "name": "cosmos",
+   "className": "Folder",
+   "children": [
+    {
+     "name": "Structure",
+     "className": "MeshPart",
+     "properties": {
+      "MeshId": "rbxassetid://116681705563789",
+      "Size": [
+       16.0,
+       35.1,
+       20.0
+      ],
+      "InitialSize": [
+       16.0,
+       35.1,
+       20.0
+      ],
+      "CFrame": [
+       0.0,
+       17.55,
+       0.0,
+       -1,
+       0,
+       0,
+       0,
+       1,
+       0,
+       0,
+       0,
+       -1
+      ],
+      "Anchored": true,
+      "CanCollide": false,
+      "TextureID": "rbxassetid://104295066019564",
+      "Color": [
+       1,
+       1,
+       1
+      ],
+      "Material": "SmoothPlastic"
+     }
+    }
+   ]
+  },
+  {
+   "name": "fountain",
+   "className": "Folder",
+   "children": [
+    {
+     "name": "Structure",
+     "className": "MeshPart",
+     "properties": {
+      "MeshId": "rbxassetid://103557797504862",
+      "Size": [
+       15.0,
+       5.2,
+       15.0
+      ],
+      "InitialSize": [
+       15.0,
+       5.2,
+       15.0
+      ],
+      "CFrame": [
+       0.0,
+       2.6,
+       0.0,
+       -1,
+       0,
+       0,
+       0,
+       1,
+       0,
+       0,
+       0,
+       -1
+      ],
+      "Anchored": true,
+      "CanCollide": false,
+      "TextureID": "rbxassetid://104295066019564",
+      "Color": [
+       1,
+       1,
+       1
+      ],
+      "Material": "SmoothPlastic"
+     }
+    }
+   ]
+  },
+  {
+   "name": "grove",
+   "className": "Folder",
+   "children": [
+    {
+     "name": "Structure",
+     "className": "MeshPart",
+     "properties": {
+      "MeshId": "rbxassetid://124165518091779",
+      "Size": [
+       16.7121,
+       7.1631,
+       6.5416
+      ],
+      "InitialSize": [
+       16.7121,
+       7.1631,
+       6.5416
+      ],
+      "CFrame": [
+       -0.5867,
+       3.3892,
+       -0.5252,
+       -1,
+       0,
+       0,
+       0,
+       1,
+       0,
+       0,
+       0,
+       -1
+      ],
+      "Anchored": true,
+      "CanCollide": false,
+      "TextureID": "rbxassetid://104295066019564",
+      "Color": [
+       1,
+       1,
+       1
+      ],
+      "Material": "SmoothPlastic"
+     }
+    }
+   ]
+  },
+  {
+   "name": "kremlin_tri",
+   "className": "Folder",
+   "children": [
+    {
+     "name": "Structure",
+     "className": "MeshPart",
+     "properties": {
+      "MeshId": "rbxassetid://117676245898458",
+      "Size": [
+       50.8,
+       23.25,
+       40.8
+      ],
+      "InitialSize": [
+       50.8,
+       23.25,
+       40.8
+      ],
+      "CFrame": [
+       0.0,
+       11.625,
+       -5.4,
+       -1,
+       0,
+       0,
+       0,
+       1,
+       0,
+       0,
+       0,
+       -1
+      ],
+      "Anchored": true,
+      "CanCollide": false,
+      "TextureID": "rbxassetid://104295066019564",
+      "Color": [
+       1,
+       1,
+       1
+      ],
+      "Material": "SmoothPlastic"
+     }
+    },
+    {
+     "name": "Windows_Neon",
+     "className": "MeshPart",
+     "properties": {
+      "MeshId": "rbxassetid://87999822257554",
+      "Size": [
+       8.1765,
+       0.9908,
+       2.1902
+      ],
+      "InitialSize": [
+       8.1765,
+       0.9908,
+       2.1902
+      ],
+      "CFrame": [
+       5.3533,
+       1.619,
+       -2.1559,
+       -1,
+       0,
+       0,
+       0,
+       1,
+       0,
+       0,
+       0,
+       -1
+      ],
+      "Anchored": true,
+      "CanCollide": false,
+      "Color": [
+       0.8824,
+       0.5882,
+       0.3137
+      ],
+      "Material": "Neon"
+     }
+    }
+   ]
+  },
+  {
+   "name": "metro",
+   "className": "Folder",
+   "children": [
+    {
+     "name": "Structure",
+     "className": "MeshPart",
+     "properties": {
+      "MeshId": "rbxassetid://91142104735301",
+      "Size": [
+       12.0,
+       6.1733,
+       10.0
+      ],
+      "InitialSize": [
+       12.0,
+       6.1733,
+       10.0
+      ],
+      "CFrame": [
+       0.0,
+       3.0867,
+       0.0,
+       -1,
+       0,
+       0,
+       0,
+       1,
+       0,
+       0,
+       0,
+       -1
+      ],
+      "Anchored": true,
+      "CanCollide": false,
+      "TextureID": "rbxassetid://104295066019564",
+      "Color": [
+       1,
+       1,
+       1
+      ],
+      "Material": "SmoothPlastic"
+     }
+    }
+   ]
+  },
+  {
+   "name": "mgu",
+   "className": "Folder",
+   "children": [
+    {
+     "name": "Structure",
+     "className": "MeshPart",
+     "properties": {
+      "MeshId": "rbxassetid://114796875933241",
+      "Size": [
+       42.0,
+       34.9913,
+       30.0
+      ],
+      "InitialSize": [
+       42.0,
+       34.9913,
+       30.0
+      ],
+      "CFrame": [
+       0.0,
+       17.3543,
+       0.0,
+       -1,
+       0,
+       0,
+       0,
+       1,
+       0,
+       0,
+       0,
+       -1
+      ],
+      "Anchored": true,
+      "CanCollide": false,
+      "TextureID": "rbxassetid://104295066019564",
+      "Color": [
+       1,
+       1,
+       1
+      ],
+      "Material": "SmoothPlastic"
+     }
+    },
+    {
+     "name": "Windows_Neon",
+     "className": "MeshPart",
+     "properties": {
+      "MeshId": "rbxassetid://126587152042280",
+      "Size": [
+       35.8504,
+       23.2081,
+       23.17
+      ],
+      "InitialSize": [
+       35.8504,
+       23.2081,
+       23.17
+      ],
+      "CFrame": [
+       0.8248,
+       13.6322,
+       2.535,
+       -1,
+       0,
+       0,
+       0,
+       1,
+       0,
+       0,
+       0,
+       -1
+      ],
+      "Anchored": true,
+      "CanCollide": false,
+      "Color": [
+       0.8824,
+       0.5882,
+       0.3137
+      ],
+      "Material": "Neon"
+     }
+    }
+   ]
+  },
+  {
+   "name": "msk_oval",
+   "className": "Folder",
+   "children": [
+    {
+     "name": "Structure",
+     "className": "MeshPart",
+     "properties": {
+      "MeshId": "rbxassetid://130198413370211",
+      "Size": [
+       47.0,
+       34.0,
+       36.19
+      ],
+      "InitialSize": [
+       47.0,
+       34.0,
+       36.19
+      ],
+      "CFrame": [
+       0.0,
+       17.0,
+       0.0,
+       -1,
+       0,
+       0,
+       0,
+       1,
+       0,
+       0,
+       0,
+       -1
+      ],
+      "Anchored": true,
+      "CanCollide": false,
+      "TextureID": "rbxassetid://104295066019564",
+      "Color": [
+       1,
+       1,
+       1
+      ],
+      "Material": "SmoothPlastic"
+     }
+    }
+   ]
+  },
+  {
+   "name": "ostankino",
+   "className": "Folder",
+   "children": [
+    {
+     "name": "Structure",
+     "className": "MeshPart",
+     "properties": {
+      "MeshId": "rbxassetid://115634661954741",
+      "Size": [
+       16.246,
+       60.0,
+       15.8465
+      ],
+      "InitialSize": [
+       16.246,
+       60.0,
+       15.8465
+      ],
+      "CFrame": [
+       0.123,
+       30.0,
+       0.0608,
+       -1,
+       0,
+       0,
+       0,
+       1,
+       0,
+       0,
+       0,
+       -1
+      ],
+      "Anchored": true,
+      "CanCollide": false,
+      "TextureID": "rbxassetid://104295066019564",
+      "Color": [
+       1,
+       1,
+       1
+      ],
+      "Material": "SmoothPlastic"
+     }
+    }
+   ]
+  },
+  {
+   "name": "panelka",
+   "className": "Folder",
+   "children": [
+    {
+     "name": "Structure",
+     "className": "MeshPart",
+     "properties": {
+      "MeshId": "rbxassetid://117031346928884",
+      "Size": [
+       36.0,
+       11.6,
+       14.0
+      ],
+      "InitialSize": [
+       36.0,
+       11.6,
+       14.0
+      ],
+      "CFrame": [
+       0.0,
+       5.8,
+       0.0,
+       -1,
+       0,
+       0,
+       0,
+       1,
+       0,
+       0,
+       0,
+       -1
+      ],
+      "Anchored": true,
+      "CanCollide": false,
+      "TextureID": "rbxassetid://104295066019564",
+      "Color": [
+       1,
+       1,
+       1
+      ],
+      "Material": "SmoothPlastic"
+     }
+    },
+    {
+     "name": "Windows_Neon",
+     "className": "MeshPart",
+     "properties": {
+      "MeshId": "rbxassetid://110847306168959",
+      "Size": [
+       30.6591,
+       8.0125,
+       7.41
+      ],
+      "InitialSize": [
+       30.6591,
+       8.0125,
+       7.41
+      ],
+      "CFrame": [
+       0.1584,
+       5.5763,
+       -1.575,
+       -1,
+       0,
+       0,
+       0,
+       1,
+       0,
+       0,
+       0,
+       -1
+      ],
+      "Anchored": true,
+      "CanCollide": false,
+      "Color": [
+       0.8824,
+       0.5882,
+       0.3137
+      ],
+      "Material": "Neon"
+     }
+    }
+   ]
+  },
+  {
+   "name": "pond",
+   "className": "Folder",
+   "children": [
+    {
+     "name": "Structure",
+     "className": "MeshPart",
+     "properties": {
+      "MeshId": "rbxassetid://100300654390717",
+      "Size": [
+       20.0,
+       2.14,
+       11.0
+      ],
+      "InitialSize": [
+       20.0,
+       2.14,
+       11.0
+      ],
+      "CFrame": [
+       0.0,
+       1.07,
+       0.0,
+       -1,
+       0,
+       0,
+       0,
+       1,
+       0,
+       0,
+       0,
+       -1
+      ],
+      "Anchored": true,
+      "CanCollide": false,
+      "TextureID": "rbxassetid://104295066019564",
+      "Color": [
+       1,
+       1,
+       1
+      ],
+      "Material": "SmoothPlastic"
+     }
+    }
+   ]
+  },
+  {
+   "name": "saviour",
+   "className": "Folder",
+   "children": [
+    {
+     "name": "Structure",
+     "className": "MeshPart",
+     "properties": {
+      "MeshId": "rbxassetid://119431754540704",
+      "Size": [
+       28.0,
+       29.88,
+       28.0
+      ],
+      "InitialSize": [
+       28.0,
+       29.88,
+       28.0
+      ],
+      "CFrame": [
+       0.0,
+       14.94,
+       0.0,
+       -1,
+       0,
+       0,
+       0,
+       1,
+       0,
+       0,
+       0,
+       -1
+      ],
+      "Anchored": true,
+      "CanCollide": false,
+      "TextureID": "rbxassetid://104295066019564",
+      "Color": [
+       1,
+       1,
+       1
+      ],
+      "Material": "SmoothPlastic"
+     }
+    }
+   ]
+  },
+  {
+   "name": "sq",
+   "className": "Folder",
+   "children": [
+    {
+     "name": "Structure",
+     "className": "MeshPart",
+     "properties": {
+      "MeshId": "rbxassetid://100629440696273",
+      "Size": [
+       12.0,
+       5.2347,
+       12.0
+      ],
+      "InitialSize": [
+       12.0,
+       5.2347,
+       12.0
+      ],
+      "CFrame": [
+       0.0,
+       2.6173,
+       0.0,
+       -1,
+       0,
+       0,
+       0,
+       1,
+       0,
+       0,
+       0,
+       -1
+      ],
+      "Anchored": true,
+      "CanCollide": false,
+      "TextureID": "rbxassetid://104295066019564",
+      "Color": [
+       1,
+       1,
+       1
+      ],
+      "Material": "SmoothPlastic"
+     }
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,284 @@
+{
+ "className": "Model",
+ "children": [
+  {
+   "name": "Arm_L",
+   "className": "MeshPart",
+   "properties": {
+    "MeshId": "rbxassetid://107499021063938",
+    "Size": [
+     1.2303,
+     1.2054,
+     1.8528
+    ],
+    "InitialSize": [
+     1.2303,
+     1.2054,
+     1.8528
+    ],
+    "CFrame": [
+     -1.2248,
+     2.4433,
+     -0.6282,
+     -1,
+     0,
+     0,
+     0,
+     1,
+     0,
+     0,
+     0,
+     -1
+    ],
+    "Anchored": true,
+    "CanCollide": false,
+    "TextureID": "rbxassetid://104295066019564",
+    "Color": [
+     1,
+     1,
+     1
+    ],
+    "Material": "SmoothPlastic"
+   }
+  },
+  {
+   "name": "Arm_R",
+   "className": "MeshPart",
+   "properties": {
+    "MeshId": "rbxassetid://101870918340371",
+    "Size": [
+     1.3355,
+     1.8986,
+     1.4364
+    ],
+    "InitialSize": [
+     1.3355,
+     1.8986,
+     1.4364
+    ],
+    "CFrame": [
+     1.3984,
+     2.0967,
+     -0.42,
+     -1,
+     0,
+     0,
+     0,
+     1,
+     0,
+     0,
+     0,
+     -1
+    ],
+    "Anchored": true,
+    "CanCollide": false,
+    "TextureID": "rbxassetid://104295066019564",
+    "Color": [
+     1,
+     1,
+     1
+    ],
+    "Material": "SmoothPlastic"
+   }
+  },
+  {
+   "name": "Bag",
+   "className": "MeshPart",
+   "properties": {
+    "MeshId": "rbxassetid://79446094867651",
+    "Size": [
+     1.0685,
+     1.7935,
+     0.95
+    ],
+    "InitialSize": [
+     1.0685,
+     1.7935,
+     0.95
+    ],
+    "CFrame": [
+     1.7592,
+     1.0768,
+     -0.95,
+     -1,
+     0,
+     0,
+     0,
+     1,
+     0,
+     0,
+     0,
+     -1
+    ],
+    "Anchored": true,
+    "CanCollide": false,
+    "TextureID": "rbxassetid://104295066019564",
+    "Color": [
+     1,
+     1,
+     1
+    ],
+    "Material": "SmoothPlastic"
+   }
+  },
+  {
+   "name": "Body",
+   "className": "MeshPart",
+   "properties": {
+    "MeshId": "rbxassetid://117706307571996",
+    "Size": [
+     2.7,
+     3.3,
+     2.125
+    ],
+    "InitialSize": [
+     2.7,
+     3.3,
+     2.125
+    ],
+    "CFrame": [
+     0.0,
+     1.65,
+     -0.0375,
+     -1,
+     0,
+     0,
+     0,
+     1,
+     0,
+     0,
+     0,
+     -1
+    ],
+    "Anchored": true,
+    "CanCollide": false,
+    "TextureID": "rbxassetid://104295066019564",
+    "Color": [
+     1,
+     1,
+     1
+    ],
+    "Material": "SmoothPlastic"
+   }
+  },
+  {
+   "name": "Eye_Neon",
+   "className": "MeshPart",
+   "properties": {
+    "MeshId": "rbxassetid://72348468061259",
+    "Size": [
+     1.2934,
+     0.5444,
+     0.05
+    ],
+    "InitialSize": [
+     1.2934,
+     0.5444,
+     0.05
+    ],
+    "CFrame": [
+     0.0,
+     3.9284,
+     -0.98,
+     -1,
+     0,
+     0,
+     0,
+     1,
+     0,
+     0,
+     0,
+     -1
+    ],
+    "Anchored": true,
+    "CanCollide": false,
+    "Color": [
+     0.9216,
+     0.7843,
+     0.5882
+    ],
+    "Material": "Neon"
+   }
+  },
+  {
+   "name": "Head",
+   "className": "MeshPart",
+   "properties": {
+    "MeshId": "rbxassetid://133591848167533",
+    "Size": [
+     2.9496,
+     2.6527,
+     2.3397
+    ],
+    "InitialSize": [
+     2.9496,
+     2.6527,
+     2.3397
+    ],
+    "CFrame": [
+     0.0033,
+     3.9737,
+     -0.0699,
+     -1,
+     0,
+     0,
+     0,
+     1,
+     0,
+     0,
+     0,
+     -1
+    ],
+    "Anchored": true,
+    "CanCollide": false,
+    "TextureID": "rbxassetid://104295066019564",
+    "Color": [
+     1,
+     1,
+     1
+    ],
+    "Material": "SmoothPlastic"
+   }
+  },
+  {
+   "name": "Pigeon",
+   "className": "MeshPart",
+   "properties": {
+    "MeshId": "rbxassetid://83407168260999",
+    "Size": [
+     0.42,
+     0.9679,
+     1.5439
+    ],
+    "InitialSize": [
+     0.42,
+     0.9679,
+     1.5439
+    ],
+    "CFrame": [
+     -1.5,
+     3.5339,
+     0.0905,
+     -1,
+     0,
+     0,
+     0,
+     1,
+     0,
+     0,
+     0,
+     -1
+    ],
+    "Anchored": true,
+    "CanCollide": false,
+    "TextureID": "rbxassetid://104295066019564",
+    "Color": [
+     1,
+     1,
+     1
+    ],
+    "Material": "SmoothPlastic"
+   }
+  }
+ ]
+}
