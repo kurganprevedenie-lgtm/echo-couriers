@@ -146,6 +146,13 @@ for i, info in { { "chests", "Сундуки" }, { "pets", "Питомцы" }, {
 		selectTab(info[1])
 	end)
 end
+-- На телефоне окно уменьшается, поэтому вкладки делаем выше: по ним легче попасть пальцем.
+local phone = UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
+if phone then
+	for _, b in tabs do
+		b.Position, b.Size = UDim2.fromOffset(b.Position.X.Offset, 2), UDim2.fromOffset(b.Size.X.Offset, 60)
+	end
+end
 local function chip(x: number, w: number): TextLabel
 	local f = frame(header, x, 12, w, 38, INK, 19)
 	f.BackgroundTransparency = 0.1
@@ -159,7 +166,7 @@ local freeLabel = chip(666, 82)
 text(freeLabel.Parent, 6, 0, 30, 38, "🎁", 20)
 local keyLabel = chip(756, 82)
 text(keyLabel.Parent, 6, 0, 30, 38, "🔑", 20)
-local closeButton = button(header, 896, 10, 46, 42, "X", 22, rgb(255, 105, 125), function()
+local closeButton = button(header, if phone then 878 else 896, if phone then 2 else 10, if phone then 64 else 46, if phone then 60 else 42, "X", 22, rgb(255, 105, 125), function()
 	UiPets.hide()
 end)
 
@@ -556,7 +563,7 @@ local list = new("ScrollingFrame", petsPanel, { Position = UDim2.fromOffset(12, 
 -- Наборы карт: сколько собрано. Нажал: узнал награду.
 local setChips: { [string]: { button: TextButton, stroke: UIStroke } } = {}
 for i, set in Collections.sets do
-	local b = new("TextButton", petsPanel, { Position = UDim2.fromOffset(240 + (i - 1) * 74, 6), Size = UDim2.fromOffset(68, 30), BackgroundColor3 = NIGHT, TextColor3 = CREAM, TextSize = 14, Font = Enum.Font.GothamBlack, Text = "", BorderSizePixel = 0 })
+	local b = new("TextButton", petsPanel, { Position = UDim2.fromOffset(240 + (i - 1) * 74, 3), Size = UDim2.fromOffset(68, 35), BackgroundColor3 = NIGHT, TextColor3 = CREAM, TextSize = 14, Font = Enum.Font.GothamBlack, Text = "", BorderSizePixel = 0 })
 	round(b, 10)
 	setChips[set.id] = { button = b, stroke = edge(b, SLATE, 2) }
 	b.Activated:Connect(function()
@@ -1107,7 +1114,7 @@ local function makeGood(item: Shop.Item): Good
 	local about = text(f, 100, 30, 182, 40, item.about, 13, rgb(196, 206, 230), Enum.Font.GothamMedium)
 	name.TextXAlignment, about.TextXAlignment = Enum.TextXAlignment.Left, Enum.TextXAlignment.Left
 	about.TextYAlignment = Enum.TextYAlignment.Top
-	local price = button(f, 100, 76, 178, 38, "", 17, MINT, function()
+	local price = button(f, 100, 72, 178, 44, "", 17, MINT, function()
 		if not busy then
 			PetData.buy(item)
 		end

@@ -66,7 +66,7 @@ end
 local pill = Instance.new("Frame")
 pill.Name = "Pill"
 pill.AnchorPoint = Vector2.new(0.5, 0.5)
-pill.Position = UDim2.fromScale(0.5, 0.68)
+pill.Position = UDim2.fromScale(0.5, 0.63)
 pill.BackgroundColor3, pill.BorderSizePixel = INK, 0
 pill.Parent = gui
 corner(pill, 18)

@@ -74,6 +74,8 @@ padding.PaddingLeft, padding.PaddingRight = UDim.new(0, 12), UDim.new(0, 12)
 padding.PaddingTop, padding.PaddingBottom = UDim.new(0, 8), UDim.new(0, 8)
 padding.Parent = places
 
+local Input = game:GetService("UserInputService")
+local phone = Input.TouchEnabled and not Input.KeyboardEnabled
 local UiRace = { button = button.Activated }
 
 local function clock(seconds: number): string
@@ -96,7 +98,8 @@ local hidPlayers = false
 function UiRace.update(view: any)
 	gui.Enabled = view.state ~= "scene" and view.state ~= "travel" and view.state ~= "parade"
 
-	button.Visible = not view.active
+	-- На телефоне в пути кнопка попадала бы под палец.
+	button.Visible = not view.active and not (phone and view.state == "drive")
 	button.Text = if not view.queued
 		then "Гонка"
 		elseif view.phase == "gather" then `Старт через {math.max(math.ceil(view.wait), 0)}\nОтмена`

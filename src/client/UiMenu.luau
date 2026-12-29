@@ -76,7 +76,7 @@ function Menu.show(bag: Frame, panel): (boolean, string)
 	scale.Parent = menu
 	local function fit()
 		local size = gui.AbsoluteSize
-		scale.Scale = math.min(2.25, size.X / 304, size.Y / 282)
+		scale.Scale = math.min(2.25, size.X / 304, size.Y / 232) -- на низком телефоне сумка почти во весь экран, иначе кнопки мелкие
 	end
 	gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(fit)
 
@@ -139,9 +139,11 @@ function Menu.show(bag: Frame, panel): (boolean, string)
 
 	local cards = {}
 	for i, level in LEVELS do
-		local card = button("Level" .. i, if level.ready then level.name else level.name .. " · скоро", 28 + (i - 1) * 19, if level.ready then mint else slate, if level.ready then ink else cream)
-		card.Parent.Size = UDim2.fromOffset(214, 18)
-		card.TextSize = 12
+		local card = button("Level" .. i, if level.ready then level.name else level.name .. " · скоро", 30 + (i - 1) // 2 * 30, if level.ready then mint else slate, if level.ready then ink else cream)
+		-- Два столбца: на телефоне в узкие полоски не попасть пальцем.
+		card.Parent.Size = UDim2.fromOffset(104, 28)
+		card.Parent.Position = UDim2.fromOffset(15 + (i - 1) % 2 * 110, 30 + (i - 1) // 2 * 30)
+		card.TextSize = 10
 		card.Active = level.ready
 		card.AutoButtonColor = level.ready
 		card.TextTransparency = if level.ready then 0 else 0.45
@@ -160,7 +162,7 @@ function Menu.show(bag: Frame, panel): (boolean, string)
 		for i, level in LEVELS do
 			local best = maps and maps[level.id]
 			if best then
-				cards[i].Text = `{level.name}  {string.rep("★", best.stars)}{string.rep("☆", 3 - best.stars)}`
+				cards[i].Text = `{level.name}\n{string.rep("★", best.stars)}{string.rep("☆", 3 - best.stars)}`
 			end
 		end
 	end

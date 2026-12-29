@@ -5,7 +5,7 @@ return {
 	["Вези посылку по зелёной стрелке.\nТвои прошлые поездки едут рядом и мешают.\nКружок на полу даёт секунды, удар об эхо отнимает.\nПять ударов, и машина взорвётся.\nW: газ, W × 2: рывок, S: тормоз, A/D: поворот, R: на старт\nТелефон: зажми край экрана"] = "Follow the green arrow with your parcel.\nYour past trips drive along and get in the way.\nFloor circles add seconds, hitting an echo takes them.\nFive hits and the car blows up.\nW: gas, W × 2: dash, S: brake, A/D: turn, R: restart trip\nPhone: hold a side of the screen",
 	["Начать смену"] = "Start shift", ["Уровни"] = "Levels", ["УРОВНИ"] = "LEVELS", ["Гонка"] = "Race", ["Облава"] = "Chase",
 	["Как играть"] = "How to play", ["скоро"] = "soon", ["Назад"] = "Back", ["Питомцы"] = "Pets",
-	["R: на старт\n−{} с"] = "R: restart\n−{} s", ["+{} с"] = "+{} s", ["−{} с"] = "−{} s", ["{} с"] = "{} s",
+	["Заново\n−{} с"] = "Retry\n−{} s", ["R: на старт\n−{} с"] = "R: restart\n−{} s", ["+{} с"] = "+{} s", ["−{} с"] = "−{} s", ["{} с"] = "{} s",
 	["Финиш!"] = "Finish!", ["Батарея села"] = "Out of battery", ["Ждём остальных"] = "Waiting for others",
 	["Смена закончена"] = "Shift complete", ["Коснись: ещё раз"] = "Tap: play again", ["R: ещё раз"] = "R: play again",
 	["Доставлено!"] = "Delivered!", ["Взрыв! Заново, −{} с"] = "Boom! Again, −{} s", ["Удары: {}/{}"] = "Hits: {}/{}",

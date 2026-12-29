@@ -189,7 +189,18 @@ retry.BackgroundTransparency = 0.15
 retry.TextColor3 = cream
 retry.TextSize = 15
 retry.Font = Enum.Font.GothamBold
-retry.Text = `R: на старт\n−{Config.RetryCost} с`
+local phone = UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
+retry.Text = if phone then `Заново\n−{Config.RetryCost} с` else `R: на старт\n−{Config.RetryCost} с`
+if phone then
+	-- Внизу лежат пальцы: случайное касание стоило бы двух секунд.
+	retry.AnchorPoint, retry.Size = Vector2.zero, UDim2.fromOffset(92, 44)
+	-- Телефон стоймя узкий: там кнопка под названием поездки, а не рядом.
+	local function fitRetry()
+		retry.Position = UDim2.fromOffset(14, if gui.AbsoluteSize.X < 560 then 122 else 8)
+	end
+	gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(fitRetry)
+	fitRetry()
+end
 retry.Parent = gui
 local retryCorner = Instance.new("UICorner")
 retryCorner.CornerRadius = UDim.new(0, 10)
@@ -201,17 +212,17 @@ function Ui.addSeconds(amount: number)
 	local pop = Instance.new("TextLabel")
 	pop.Name = "Seconds"
 	pop.AnchorPoint = Vector2.new(0.5, 1)
-	pop.Position = UDim2.new(0.5, 0, 1, -100)
+	pop.Position = UDim2.new(0.5, 0, 1, -100 * scale.Scale)
 	pop.Size = UDim2.fromOffset(200, 44)
 	pop.BackgroundTransparency = 1
 	pop.TextStrokeTransparency = 0.3
-	pop.TextSize = 38
+	pop.TextSize = 38 * scale.Scale
 	pop.Font = Enum.Font.GothamBlack
 	pop.TextColor3 = if amount > 0 then full else critical
 	pop.Text = if amount > 0 then `+{amount} с` else `−{-amount} с`
 	pop.Parent = gui
 	TweenService:Create(pop, TweenInfo.new(1.2, Enum.EasingStyle.Quad, Enum.EasingDirection.In), {
-		Position = UDim2.new(0.5, 0, 1, -160),
+		Position = UDim2.new(0.5, 0, 1, -160 * scale.Scale),
 		TextTransparency = 1,
 		TextStrokeTransparency = 1,
 	}):Play()
