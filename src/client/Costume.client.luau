@@ -8,6 +8,7 @@ local RunService = game:GetService("RunService")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Characters = Shared:WaitForChild("Characters")
 local Level = require(Shared:WaitForChild("Level"))
+local Moscow = require(Shared:WaitForChild("Moscow"))
 local Theme = require(Shared:WaitForChild("Theme"))
 -- Мир появляется только после меню, ждать можно сколько угодно.
 local world = workspace:WaitForChild("EchoCouriersWorld", math.huge)
@@ -52,6 +53,9 @@ local function makeGhost(p: BasePart)
 		if child:IsA("SurfaceAppearance") then
 			child:Destroy()
 		end
+	end
+	if p:IsA("MeshPart") then
+		p.TextureID = ""
 	end
 	p.Transparency = Theme.EchoTransparency
 	if p.Name == "Eye_Neon" then
@@ -143,8 +147,11 @@ local function wear(rider: Rider, id: string?, isEcho: boolean)
 	end
 end
 
--- Кого игрок открыл перед этой поездкой.
+-- Кого игрок открыл перед этой поездкой. «Москва» начинается с того, на ком закончился «Док 7».
 local function riderFor(route: number): string?
+	if route == 1 and (Level :: any).id == "moscow" then
+		return Moscow.firstRider
+	end
 	local previous = Level.routes[route - 1]
 	return if previous then previous.id else nil
 end
