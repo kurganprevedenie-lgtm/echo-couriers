@@ -11,8 +11,8 @@ return {
 	TurnSpeed = 2.6, -- радиан в секунду
 	Radius = 2, -- размер робота для столкновений
 	GoalRadius = 5,
-	Battery = 60, -- секунд на всю смену
-	DeliveryBonus = 8, -- заряд за доставку
+	Battery = 30, -- секунд на всю смену
+	DeliveryBonus = 4, -- заряд за доставку
 	HitCost = 3, -- потеря заряда при ударе об эхо
 	HitCooldown = 1,
 	SampleRate = 1 / 20, -- как часто записывать поездку
