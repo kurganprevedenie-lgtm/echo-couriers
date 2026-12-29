@@ -2,16 +2,49 @@
 local Config = require("./Config")
 local Level = require("./Level")
 
-export type Body = { x: number, z: number, yaw: number, speed: number, crashes: number? }
+export type Body = { x: number, z: number, yaw: number, speed: number, crashes: number?,
+    dashTap: number?, dashReadyAt: number?, dashRemaining: number?,
+}
 
 local Driving = {}
+
+local function speedLimit(body: Body): number
+    local damage = Config.CrashSpeed[math.min(body.crashes or 0, #Config.CrashSpeed)] or 1
+    return Config.Speed * damage
+end
+
+function Driving.pressDash(body: Body, now: number): boolean
+    if now < (body.dashReadyAt or 0) then
+        return false
+    end
+
+    local previous = body.dashTap
+    if not previous or now - previous > Config.DashTapWindow then
+        body.dashTap = now
+        return false
+    end
+
+    body.dashTap = nil
+    body.dashReadyAt = now + Config.DashCooldown
+    body.dashRemaining = Config.DashDuration
+    body.speed = speedLimit(body) * Config.DashMultiplier
+    return true
+end
 
 -- Возвращает true, если робот врезался в стену в лоб: удары считает вызывающий код в body.crashes, с каждым робот медленнее.
 -- turn: от -1 (вправо) до 1 (влево). coast: газ отпущен, робот катится до остановки. Меняет body на месте.
 function Driving.step(body: Body, turn: number, brake: boolean, dt: number, coast: boolean?): boolean
-	local top = Config.Speed * (Config.CrashSpeed[math.min(body.crashes or 0, #Config.CrashSpeed)] or 1)
+	local top = speedLimit(body)
+	local remaining = body.dashRemaining or 0
+	local dashing = remaining > 0 and not brake
+	body.dashRemaining = if dashing then math.max(0, remaining - dt) else 0
+	if dashing then
+		top *= Config.DashMultiplier
+	elseif body.speed > top then
+		body.speed = top
+	end
 	body.yaw += math.clamp(turn, -1, 1) * Config.TurnSpeed * dt
-	if brake or coast then
+	if brake or (coast and not dashing) then
 		-- Тормозим до нуля, назад робот сам не едет.
 		local drop = (if brake then Config.Brake else Config.Coast) * dt
 		body.speed = if body.speed > 0 then math.max(body.speed - drop, 0) else math.min(body.speed + drop, 0)
@@ -33,6 +66,8 @@ function Driving.step(body: Body, turn: number, brake: boolean, dt: number, coas
 	if not hitX and not hitZ then
 		return false
 	end
+
+	body.dashRemaining = 0
 
 	-- Насколько прямо врезались: 0 вскользь, 1 в лоб.
 	local impact = math.max(if hitX then math.abs(dx) else 0, if hitZ then math.abs(dz) else 0)

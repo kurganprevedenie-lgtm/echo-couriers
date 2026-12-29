@@ -1209,6 +1209,10 @@ end
           <string name="Name">Config</string>
           <string name="Source"><![CDATA[-- Все числа баланса лежат здесь.
 return {
+	DashTapWindow = 0.27, -- секунды между нажатиями W
+	DashDuration = 0.32,
+	DashCooldown = 2.4,
+	DashMultiplier = 1.60,
 	Speed = 32, -- наибольшая скорость, studs в секунду
 	Acceleration = 30, -- разгон, studs в секунду за секунду
 	Brake = 70, -- торможение
@@ -1261,16 +1265,49 @@ return {
 local Config = require("./Config")
 local Level = require("./Level")
 
-export type Body = { x: number, z: number, yaw: number, speed: number, crashes: number? }
+export type Body = { x: number, z: number, yaw: number, speed: number, crashes: number?,
+    dashTap: number?, dashReadyAt: number?, dashRemaining: number?,
+}
 
 local Driving = {}
+
+local function speedLimit(body: Body): number
+    local damage = Config.CrashSpeed[math.min(body.crashes or 0, #Config.CrashSpeed)] or 1
+    return Config.Speed * damage
+end
+
+function Driving.pressDash(body: Body, now: number): boolean
+    if now < (body.dashReadyAt or 0) then
+        return false
+    end
+
+    local previous = body.dashTap
+    if not previous or now - previous > Config.DashTapWindow then
+        body.dashTap = now
+        return false
+    end
+
+    body.dashTap = nil
+    body.dashReadyAt = now + Config.DashCooldown
+    body.dashRemaining = Config.DashDuration
+    body.speed = speedLimit(body) * Config.DashMultiplier
+    return true
+end
 
 -- Возвращает true, если робот врезался в стену в лоб: удары считает вызывающий код в body.crashes, с каждым робот медленнее.
 -- turn: от -1 (вправо) до 1 (влево). coast: газ отпущен, робот катится до остановки. Меняет body на месте.
 function Driving.step(body: Body, turn: number, brake: boolean, dt: number, coast: boolean?): boolean
-	local top = Config.Speed * (Config.CrashSpeed[math.min(body.crashes or 0, #Config.CrashSpeed)] or 1)
+	local top = speedLimit(body)
+	local remaining = body.dashRemaining or 0
+	local dashing = remaining > 0 and not brake
+	body.dashRemaining = if dashing then math.max(0, remaining - dt) else 0
+	if dashing then
+		top *= Config.DashMultiplier
+	elseif body.speed > top then
+		body.speed = top
+	end
 	body.yaw += math.clamp(turn, -1, 1) * Config.TurnSpeed * dt
-	if brake or coast then
+	if brake or (coast and not dashing) then
 		-- Тормозим до нуля, назад робот сам не едет.
 		local drop = (if brake then Config.Brake else Config.Coast) * dt
 		body.speed = if body.speed > 0 then math.max(body.speed - drop, 0) else math.min(body.speed + drop, 0)
@@ -1292,6 +1329,8 @@ function Driving.step(body: Body, turn: number, brake: boolean, dt: number, coas
 	if not hitX and not hitZ then
 		return false
 	end
+
+	body.dashRemaining = 0
 
 	-- Насколько прямо врезались: 0 вскользь, 1 в лоб.
 	local impact = math.max(if hitX then math.abs(dx) else 0, if hitZ then math.abs(dz) else 0)
@@ -3238,6 +3277,8 @@ end
 -- На телефоне робот едет сам: палец слева поворачивает влево, справа вправо, оба сразу тормозят.
 local touches: { [InputObject]: number } = {}
 local usesTouch = UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
+local wHeld = false
+local dashDust = { Color = Color3.fromRGB(239, 193, 139), Material = Enum.Material.SmoothPlastic }
 UserInputService.InputBegan:Connect(function(input, processed)
 	if processed then
 		return
@@ -3270,9 +3311,27 @@ UserInputService.InputBegan:Connect(function(input, processed)
 	elseif state == "over" and not Race.active and input.UserInputType == Enum.UserInputType.Touch then
 		restartShift()
 	end
+
+	if input.KeyCode == Enum.KeyCode.W and not wHeld then
+		wHeld = true
+		local braking = UserInputService:IsKeyDown(Enum.KeyCode.S)
+			or UserInputService:IsKeyDown(Enum.KeyCode.Down)
+		if state == "drive" and not braking and Driving.pressDash(body, os.clock()) then
+			local behind = Vector3.new(body.x + math.sin(body.yaw) * 2, 0.45, body.z + math.cos(body.yaw) * 2)
+			Effects.burst(world, behind, dashDust, 6)
+		end
+	end
 end)
 UserInputService.InputEnded:Connect(function(input)
 	touches[input] = nil
+	if input.KeyCode == Enum.KeyCode.W then
+		wHeld = false
+	end
+end)
+UserInputService.WindowFocusReleased:Connect(function()
+	wHeld = false
+	body.dashTap = nil
+	body.dashRemaining = 0
 end)
 
 Ui.retry:Connect(function()
@@ -3342,7 +3401,11 @@ local function drive(dt: number)
 	for _, echo in echoes do
 		-- Эхо всегда твёрдое. Доехавшее тоже, но заряд не отнимает.
 		local ex, ez, eyaw, parked = moveEcho(echo)
-		if Driving.hitEcho(body, ex, ez, eyaw) and not parked and clock >= echo.hitUntil then
+		local hitEcho = Driving.hitEcho(body, ex, ez, eyaw)
+		if hitEcho then
+			body.dashRemaining = 0
+		end
+		if hitEcho and not parked and clock >= echo.hitUntil then
 			battery -= Config.HitCost
 			Ui.addSeconds(-Config.HitCost)
 			echo.hitUntil = clock + Config.HitCooldown
@@ -4165,7 +4228,7 @@ function Menu.show(bag: Frame, panel): boolean
 	rules.TextSize = 10
 	rules.TextColor3 = cream
 	rules.TextWrapped = true
-	rules.Text = "Довези посылку до светящейся точки.\nТвои прошлые поездки станут эхом.\nКружок по пути даёт секунды, удар об эхо отнимает.\nС каждым ударом едешь медленнее, после пятого взрыв.\nГонка: побеждает тот, кто первым развезёт всё.\nW — газ, A/D — поворот, S — тормоз, R — на старт (−2 с).\nНа телефоне зажми край экрана для поворота, оба края для торможения."
+	rules.Text = "Довези посылку до светящейся точки.\nТвои прошлые поездки станут эхом.\nКружок по пути даёт секунды, удар об эхо отнимает.\nС каждым ударом едешь медленнее, после пятого взрыв.\nГонка: побеждает тот, кто первым развезёт всё.\nW — газ, W × 2 — рывок, A/D — руль, S — тормоз, R — на старт (−2 с).\nНа телефоне зажми край экрана для поворота, оба края для торможения."
 	rules.Visible = false
 	rules.Parent = pocket
 
