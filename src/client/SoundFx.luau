@@ -66,8 +66,7 @@ local IDS = {
 	wind = "rbxassetid://9125598315",
 	thruster = "rbxassetid://9119663854",
 	applause = "rbxassetid://9113138035",
-	-- старт поездки: «заказ принят». Свой звук: загрузите его в Roblox и впишите сюда номер.
-	tripStart = "rbxassetid://9114132512",
+	tripSpare = "rbxassetid://9114132512", -- запасной старт поездки из библиотеки
 	motor = "rbxassetid://9114260905",
 	whoosh = "rbxassetid://9126229255",
 	boom = "rbxasset://sounds/impact_explosion_03.mp3", -- лежит в самом Roblox
@@ -140,9 +139,22 @@ function SoundFx.pickup()
 	task.delay(0.08, play, IDS.bell, 0.4, 1.5, 0.7)
 end
 
--- Поездка началась
+-- Поездка началась. Звук загружен с аккаунта владельца игры, в играх других аккаунтов Roblox может его не дать.
+-- Тогда играет запасной из библиотеки.
+local tripStart = Instance.new("Sound")
+tripStart.Name = "TripStart"
+tripStart.SoundId = "rbxassetid://80507356788091"
+tripStart.Volume = 0.5
+tripStart.Parent = folder
+task.spawn(function()
+	ContentProvider:PreloadAsync({ tripStart })
+end)
 function SoundFx.tripStart()
-	play(IDS.tripStart, 0.35, 1.25, 1.75)
+	if tripStart.IsLoaded and tripStart.TimeLength > 0 then
+		tripStart:Play()
+	else
+		play(IDS.tripSpare, 0.35, 1.25, 1.75)
+	end
 end
 
 function SoundFx.tick(left: number)
