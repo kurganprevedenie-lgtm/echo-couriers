@@ -2,7 +2,7 @@
 local Rules = {}
 
 export type Kind = { name: string, value: number, weight: number, hint: string? }
-export type Cargo = { kind: string, broken: boolean?, due: number? } -- due: до какой секунды срочную ждут
+export type Cargo = { kind: string, broken: boolean?, due: number?, double: boolean? } -- due: до какой секунды срочную ждут
 export type Score = { points: number, streak: number, best: number, soldAt: number, near: number, cracked: number, late: number }
 
 -- weight: во сколько обычных посылок обходится скорость робота.
@@ -46,6 +46,9 @@ end
 
 -- Сколько стоит одна посылка сейчас, без серии.
 function Rules.value(cargo: Cargo, clock: number): number
+	if cargo.double then -- взята в районе, где шли двойные очки
+		return 2 * Rules.value({ kind = cargo.kind, broken = cargo.broken, due = cargo.due }, clock)
+	end
 	if cargo.kind == "urgent" then
 		return if cargo.due and clock <= cargo.due then Rules.URGENT_VALUE else Rules.KINDS.urgent.value
 	end

@@ -1,6 +1,7 @@
 -- Правила «Облавы»: очки, серия, сложности, звёзды и сама карта. Запуск: luau tests/chase.luau
 local Chase = require("../src/shared/Chase")
 local Drones = require("../src/shared/ChaseDrones")
+local Places = require("../src/shared/ChasePlaces")
 local Rules = require("../src/shared/ChaseRules")
 
 local normal = Rules.LEVELS[2]
@@ -200,6 +201,98 @@ do
 	one.x, one.z, one.yaw = 0, 0, 0 -- смотрит в -Z
 	assert(Drones.behind(one, 0, 4, 0) and not Drones.behind(one, 0, -4, math.pi) and not Drones.behind(one, 0, -4, 0))
 	assert(Chase.open(center, center))
+end
+
+-- 21-30. Особые места и события.
+do
+	local count, seen = {}, {}
+	for _, p in Places.all do
+		count[p.kind] = (count[p.kind] or 0) + 1
+		assert(Chase.open(p.i, p.j) and not Chase.depot(p.i, p.j), `{p.kind} стоит в стене или на складе`)
+		assert(not seen[p.j * Chase.N + p.i], "два места в одной клетке")
+		seen[p.j * Chase.N + p.i] = true
+		if p.kind == "hatch" then
+			local other = Places.all[p.pair :: number]
+			assert(other.kind == "hatch" and Places.all[other.pair :: number] == p, "люки не парные")
+		end
+	end
+	assert(count.bush == 9 and count.belt == 15 and count.gate == 5 and count.stall == 4 and count.hatch == 4)
+	assert(count.shop == 1 and count.switch == 1 and count.pad == 9 and count.bar == 5)
+
+	local state = Places.new()
+	local events: { string } = {}
+	local function on(what: string)
+		table.insert(events, what)
+	end
+	local function find(kind: string): Places.Place
+		for _, p in Places.all do
+			if p.kind == kind then
+				return p
+			end
+		end
+		error(kind)
+	end
+	local function stand(kind: string, seconds: number, speed: number): (Places.Place, number, number)
+		local p = find(kind)
+		table.clear(events)
+		local px, pz = 0, 0
+		for _ = 1, math.ceil(seconds * 20) do
+			px, pz = Places.step(state, 0.05, { x = p.x, z = p.z, speed = speed }, function()
+				return 0.5
+			end, on)
+		end
+		return p, px, pz
+	end
+	local gate, shut, open = find("gate"), 0, 0
+	for _ = 1, 400 do -- ворота открываются и закрываются, а робота в проёме не давят
+		Places.step(state, 0.05, { x = 0, z = 0, speed = 0 }, function()
+			return 0
+		end, on)
+		if gate.shut then
+			shut += 1
+			assert(Places.blocked(gate.x, gate.z, 2) and state.closed[gate.j * Chase.N + gate.i])
+		else
+			open += 1
+			assert(not Places.blocked(gate.x, gate.z, 2))
+		end
+	end
+	assert(shut > 100 and open > 200, `{shut} {open}`)
+	for _ = 1, 100 do
+		stand("gate", 0.1, 5)
+		if not find("gate").shut then
+			break
+		end
+	end
+	stand("gate", 20, 5)
+	assert(not gate.shut, "ворота закрылись на роботе")
+	local _, px, pz = stand("belt", 0.1, 20)
+	assert(math.abs(px) + math.abs(pz) > 0.4, "лента не везёт")
+	stand("shop", 3, 20)
+	assert(#events == 1 and events[1] == "shop", "мастерская чинит один раз")
+	stand("switch", 3, 20)
+	assert(#events == 1 and events[1] == "switch")
+	stand("stall", 2, 20)
+	assert(#events == 0, "лавка ждёт, пока робот остановится")
+	local stall = stand("stall", 1.2, 0)
+	assert(table.find(events, "stall"))
+	Places.rest(stall, state)
+	stand("stall", 2, 0)
+	assert(not table.find(events, "stall"), "лавка отдыхает")
+	stand("hatch", 0.1, 20)
+	assert(events[1] == "hatch")
+	local bar = stand("bar", 0.2, 20)
+	assert(bar.shut and state.closed[bar.j * Chase.N + bar.i] and not Places.blocked(bar.x, bar.z, 2), "шлагбаум держит только дронов")
+	local bush = find("bush")
+	assert(Places.bush(bush.x, bush.z) and not Places.bush(0, 0))
+	-- Событие приходит и уходит.
+	local fresh, came = Places.new(), false
+	for _ = 1, 20 * 60 do
+		Places.step(fresh, 0.05, { x = 0, z = 0, speed = 0 }, function()
+			return 0.99
+		end, on)
+		came = came or fresh.event ~= nil
+	end
+	assert(came and fresh.event == nil and Rules.value({ kind = "gold", double = true }, 0) == 600)
 end
 
 print("chase OK")

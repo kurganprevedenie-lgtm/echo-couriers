@@ -152,7 +152,7 @@ local function think(pack: Pack, d: Drone, view: View, pi: number, pj: number)
 		if d.kind.id == "sniffer" and far > 3 then
 			straight = sniff(pack, d)
 		end
-	elseif d.kind.id == "sniffer" and not view.hidden then
+	elseif (d.kind.id :: string) == "sniffer" and not view.hidden then
 		d.mood = "calm"
 		straight = sniff(pack, d)
 		field = if straight then nil else fields.trail

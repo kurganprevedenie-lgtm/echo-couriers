@@ -60,6 +60,24 @@ function ChaseHud.score(gui: Instance): (Rules.Score, number) -> ()
 	end
 end
 
+-- Плашка события под очками: где идёт и сколько ещё секунд.
+local EVENTS = { double = { "очки x2", GOLD }, calm = { "затишье", rgb(130, 240, 160) }, raid = { "облава, очки x1.5", rgb(255, 120, 100) } }
+local PLACES = { "Порт", "Рынок", "Завод", "Парк" }
+function ChaseHud.event(gui: Instance): ({ kind: string, district: number, till: number }?, number) -> ()
+	local card = panel(gui, UDim2.fromOffset(12, 140), UDim2.fromOffset(190, 30), INK)
+	card.Name = "Event"
+	local label = words(card, UDim2.fromOffset(12, 4), UDim2.new(1, -20, 1, -8), 13, GOLD, true)
+	return function(event, clock)
+		card.Visible = event ~= nil
+		if event then
+			local look = EVENTS[event.kind]
+			-- Затишье и облава идут по всему городу, двойные очки только в своём районе.
+			setText(label, `{if event.kind == "double" then PLACES[event.district] else "Город"}: {look[1]} · {math.max(math.ceil(event.till - clock), 0)}`)
+			label.TextColor3 = look[2] :: any
+		end
+	end
+end
+
 -- Выбор сложности перед стартом. Возвращает функцию: показать ли и какая выбрана.
 function ChaseHud.levels(gui: Instance, choose: (number) -> ()): (boolean, number) -> ()
 	local row = Instance.new("Frame")
