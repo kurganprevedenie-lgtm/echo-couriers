@@ -8,6 +8,8 @@ export type Moment = {
 	hit: boolean, -- только что задел эхо
 }
 
+local Config = require("./Config")
+
 local Lesson = {
 	TRIPS = 3, -- столько поездок игрок считается новичком
 	READY = { "go", "echo", "cell" },
@@ -19,7 +21,8 @@ local Lesson = {
 
 -- view: данные игрока с сервера. Сохранение не загрузилось: не знаем, новичок ли он, и не мешаем.
 function Lesson.newcomer(view: any): boolean
-	return view ~= nil and view.saves == true and (view.trips or 0) < Lesson.TRIPS and (view.opened or 0) == 0
+	-- stored: сохранение настоящее. В Studio без него новичком не считаем, иначе меню никогда не увидеть.
+	return view ~= nil and (view.stored == true or Config.TestNewcomer) and (view.trips or 0) < Lesson.TRIPS and (view.opened or 0) == 0
 end
 
 function Lesson.new(active: boolean): Lesson

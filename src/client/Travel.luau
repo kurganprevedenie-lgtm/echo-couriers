@@ -1,6 +1,7 @@
 -- Переезд между уровнями: все персонажи пройденной карты садятся в транспорт этой карты и едут на следующую.
 -- «Док 7»: космолёт, «Москва»: вагон метро, «Садовый квартал»: воздушные шары, «Abyss 8»: батискаф, «Деревня»: трактор с прицепом.
 -- Три части: посадка на старой карте, дорога, прибытие на новую. Места сцен и модели берём у Cutscene.
+local setText = require(script.Parent:WaitForChild("SetText"))
 local Players = game:GetService("Players")
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local Riders = require(Shared:WaitForChild("Riders"))
@@ -484,7 +485,7 @@ function Travel.update(t: number)
 		say(4, function() SoundFx.cue("applause", 0.12, 1.05, 2.2) end)
 	end
 
-	title.Text = if t < ARRIVE then `Едем: {toName}` else `{toName}!`
+	setText(title, if t < ARRIVE then `Едем: {toName}` else `{toName}!`)
 	local cut = math.max(1 - math.abs(t - ROAD) / 0.28, 1 - math.abs(t - ARRIVE) / 0.35, 1 - t / 0.35, (t - FINISH + 0.4) / 0.4, 0)
 	dark.BackgroundTransparency = 1 - math.min(cut, 1)
 

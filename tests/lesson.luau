@@ -10,15 +10,16 @@ end
 
 -- Кто новичок.
 local p = Rules.new()
-local function view() return { saves = true, trips = p.trips, opened = p.opened, free = 3 } end
+local function view() return { saves = true, stored = true, trips = p.trips, opened = p.opened, free = 3 } end
 assert(Lesson.newcomer(view()) and not Lesson.newcomer(nil))
-assert(not Lesson.newcomer({ saves = false, trips = 0, opened = 0 }), "без сохранения не знаем, новичок ли")
+assert(not Lesson.newcomer({ saves = true, stored = false, trips = 0, opened = 0 }), "без сохранения не знаем, новичок ли")
 p.trips = Lesson.TRIPS
 assert(not Lesson.newcomer(view()))
-assert(not Lesson.newcomer({ saves = true, trips = 0, opened = 5 }), "старый игрок с питомцами не новичок")
+assert(not Lesson.newcomer({ saves = true, stored = true, trips = 0, opened = 5 }), "старый игрок с питомцами не новичок")
 assert(Rules.repair({ coins = 5 }).trips == 0, "старое сохранение без trips не ломается")
 
 -- Первая поездка: старт, поворот, тишина. Батарея не тратится до доставки.
+assert(not require("../src/shared/Config").TestNewcomer, "TestNewcomer забыли выключить")
 local l = Lesson.new(true)
 assert(Lesson.update(l, moment("ready", 1), 0.1) == "go" and Lesson.freeTime(l, 1, false))
 assert(not Lesson.freeTime(l, 1, true), "в гонке время идёт у всех одинаково")

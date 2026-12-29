@@ -1,4 +1,5 @@
 -- Вид бустов и помех: маленькие модели из деталей, их покачивание и надпись над роботом. Файл графики (klarik9107).
+local setText = require(script.Parent:WaitForChild("SetText"))
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Items = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Items"))
@@ -244,7 +245,7 @@ local function say(robot: BasePart, text: string, color: Color3)
 		label = made
 	end
 	local current = label :: TextLabel
-	current.Text = text
+	setText(current, text)
 	current.TextColor3 = color
 end
 

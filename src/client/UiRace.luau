@@ -5,6 +5,7 @@ local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local Level = require(Shared:WaitForChild("Level"))
 local Config = require(Shared:WaitForChild("Config"))
 local Sounds = require(script.Parent:WaitForChild("Sounds"))
+local setText = require(script.Parent:WaitForChild("SetText"))
 
 local ink = Color3.fromRGB(23, 30, 50)
 local cream = Color3.fromRGB(255, 241, 202)
@@ -100,21 +101,21 @@ function UiRace.update(view: any)
 
 	-- На телефоне в пути кнопка попадала бы под палец.
 	button.Visible = not view.active and not (phone and view.state == "drive")
-	button.Text = if not view.queued
+	setText(button, if not view.queued
 		then "Гонка"
 		elseif view.phase == "gather" then `Старт через {math.max(math.ceil(view.wait), 0)}\nОтмена`
 		elseif view.phase == "running" or view.phase == "countdown" then "Ждём конца гонки\nОтмена"
-		else "Ждём соперника\nОтмена"
+		else "Ждём соперника\nОтмена")
 	button.Size = UDim2.fromOffset(if view.queued then 150 else 118, 44)
 
 	-- 3, 2, 1, СТАРТ!
 	local number = if view.active and view.wait > -0.8 then math.max(math.ceil(view.wait), 0) else -1
 	count.Visible = number >= 0
-	count.Text = if number > 0 then tostring(number) else "СТАРТ!"
+	setText(count, if number > 0 then tostring(number) else "СТАРТ!")
 	count.TextSize = if number > 0 then 110 else 64
 	mapLabel.Visible = number > 0
 	if number > 0 then
-		mapLabel.Text = Level.nameOf(view.map)
+		setText(mapLabel, Level.nameOf(view.map))
 	end
 	if number ~= lastNumber then
 		if number > 0 then
@@ -131,17 +132,18 @@ function UiRace.update(view: any)
 		places.AnchorPoint = Vector2.new(1, 0)
 		places.Position = UDim2.new(1, -14, 0, 10)
 		places.TextSize = 15
-		places.Text = list(view.racers, view.me)
+		local lines = list(view.racers, view.me)
 		-- Победитель уже есть: показываем, сколько осталось остальным.
 		if view.phase == "running" and view.left < Config.RaceLast then
-			places.Text ..= `\nДо конца: {math.max(math.ceil(view.left), 0)}`
+			lines ..= `\nДо конца: {math.max(math.ceil(view.left), 0)}`
 		end
+		setText(places, lines)
 	elseif view.results then
 		places.AnchorPoint = Vector2.new(0.5, 0.5)
 		places.Position = UDim2.fromScale(0.5, 0.45)
 		places.TextSize = 22
 		local first = view.results[1]
-		places.Text = (if first and first.id == view.me then "Победа!\n" else "Гонка окончена\n") .. list(view.results, view.me)
+		setText(places, (if first and first.id == view.me then "Победа!\n" else "Гонка окончена\n") .. list(view.results, view.me))
 	end
 
 	-- Стандартный список игроков занимает то же место.

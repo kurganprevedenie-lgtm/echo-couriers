@@ -1,5 +1,6 @@
 -- Все числа баланса лежат здесь.
 return {
+	TestNewcomer = false, -- true: в Studio каждый запуск как у новичка, без меню и с подсказками. Перед публикацией вернуть false
 	DashTapWindow = 0.27, -- секунды между нажатиями W
 	DashDuration = 0.32,
 	DashCooldown = 2.4,

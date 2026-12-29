@@ -111,7 +111,7 @@ local function view(session: Session)
 	return {
 		coins = p.coins, free = p.free, keys = p.keys, pets = p.pets, worn = p.worn, trails = p.trails, trail = p.trail,
 		pity = p.pity, bought = p.bought, streak = p.streak, today = p.today, paid = session.paid, passes = session.passes,
-		trips = p.trips, maps = p.maps, quests = p.quests, skins = p.skins, skin = p.skin, season = p.season, signs = p.signs, opened = p.opened, slots = slots(session), saves = session.saves or STUDIO, nextFree = math.max(session.freeAt - os.clock(), 0),
+		trips = p.trips, maps = p.maps, quests = p.quests, skins = p.skins, skin = p.skin, season = p.season, signs = p.signs, opened = p.opened, slots = slots(session), saves = session.saves or STUDIO, stored = session.saves, nextFree = math.max(session.freeAt - os.clock(), 0),
 	}
 end
 

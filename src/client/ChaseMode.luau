@@ -1,5 +1,6 @@
 -- Режим «Облава»: собери все посылки в огромном лабиринте и не попадись дронам.
 -- Отдельный режим: обычную смену не трогает, Main только передаёт управление сюда.
+local setText = require(script.Parent:WaitForChild("SetText"))
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -600,15 +601,15 @@ function ChaseMode.run()
 			end
 		end
 
-		status.Text = `Посылки {collected}/{PARCELS}   Жизни {string.rep("♥", lives)}   Дроны {#drones}`
+		setText(status, `Посылки {collected}/{PARCELS}   Жизни {string.rep("♥", lives)}   Дроны {#drones}`)
 		local words = {}
 		for kind, info in Chase.ITEMS do
 			if has(kind) then
 				table.insert(words, `{info.name} {math.ceil(effects[kind] - clock)}`)
 			end
 		end
-		active.Text = table.concat(words, " · ")
-		message.Text = if os.clock() < noteUntil then note else ""
+		setText(active, table.concat(words, " · "))
+		setText(message, if os.clock() < noteUntil then note else "")
 		for _, f in dark do
 			f.Visible = has("fog")
 		end

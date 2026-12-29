@@ -1,5 +1,6 @@
 -- Кнопка «Следующий уровень» после пройденной смены.
 local Players = game:GetService("Players")
+local setText = require(script.Parent:WaitForChild("SetText"))
 
 local ink = Color3.fromRGB(23, 30, 50)
 
@@ -33,7 +34,7 @@ local UiNext = { pressed = button.Activated }
 -- Каждый кадр: показывать ли кнопку и как называется следующая карта.
 function UiNext.update(visible: boolean, name: string)
 	gui.Enabled = visible
-	button.Text = `Следующий уровень\n{name}`
+	setText(button, `Следующий уровень\n{name}`)
 end
 
 return UiNext
