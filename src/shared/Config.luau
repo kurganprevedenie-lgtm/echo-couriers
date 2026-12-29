@@ -1,5 +1,9 @@
 -- Все числа баланса лежат здесь.
 return {
+	DashTapWindow = 0.27, -- секунды между нажатиями W
+	DashDuration = 0.32,
+	DashCooldown = 2.4,
+	DashMultiplier = 1.60,
 	Speed = 32, -- наибольшая скорость, studs в секунду
 	Acceleration = 30, -- разгон, studs в секунду за секунду
 	Brake = 70, -- торможение

@@ -3,7 +3,7 @@ local Config = require("./Config")
 local Level = require("./Level")
 local Riders = require("./Riders")
 
-export type Body = { x: number, z: number, yaw: number, speed: number, crashes: number?, ride: Riders.Ride?, power: number? }
+export type Body = { x: number, z: number, yaw: number, speed: number, crashes: number?, ride: Riders.Ride?, power: number?, dashTap: number?, dashReadyAt: number?, dashRemaining: number? }
 
 local Driving = {}
 
@@ -49,14 +49,46 @@ local function alongCurve(body: Body, turn: number, dt: number, nx: number, nz: 
 	return false
 end
 
+-- Наибольшая скорость: персонаж, удары, турбо и слизь (Items.luau).
+local function speedLimit(body: Body): number
+	local ride = body.ride or Riders.get(nil)
+	return Config.Speed * ride.speed * (Config.CrashSpeed[math.min(body.crashes or 0, #Config.CrashSpeed)] or 1) * (body.power or 1)
+end
+
+function Driving.pressDash(body: Body, now: number): boolean
+	if now < (body.dashReadyAt or 0) then
+		return false
+	end
+
+	local previous = body.dashTap
+	if not previous or now - previous > Config.DashTapWindow then
+		body.dashTap = now
+		return false
+	end
+
+	body.dashTap = nil
+	body.dashReadyAt = now + Config.DashCooldown
+	body.dashRemaining = Config.DashDuration
+	body.speed = speedLimit(body) * Config.DashMultiplier
+	return true
+end
+
 -- Возвращает true, если робот врезался в стену в лоб: удары считает вызывающий код в body.crashes, с каждым робот медленнее.
 -- turn: от -1 (вправо) до 1 (влево). coast: газ отпущен, робот катится до остановки. Меняет body на месте.
 function Driving.step(body: Body, turn: number, brake: boolean, dt: number, coast: boolean?): boolean
 	local ride = body.ride or Riders.get(nil) -- у каждого персонажа своя езда
-	local top = Config.Speed * ride.speed * (Config.CrashSpeed[math.min(body.crashes or 0, #Config.CrashSpeed)] or 1)
-	top *= body.power or 1 -- турбо и слизь, Items.luau
+	local top = speedLimit(body)
+	-- Рывок: недолго быстрее обычного, потом скорость сразу возвращается.
+	local remaining = body.dashRemaining or 0
+	local dashing = remaining > 0 and not brake
+	body.dashRemaining = if dashing then math.max(0, remaining - dt) else 0
+	if dashing then
+		top *= Config.DashMultiplier
+	elseif body.speed > top then
+		body.speed = top
+	end
 	body.yaw += math.clamp(turn, -1, 1) * Config.TurnSpeed * ride.turn * dt
-	if brake or coast then
+	if brake or (coast and not dashing) then
 		-- Тормозим до нуля, назад робот сам не едет.
 		local drop = (if brake then Config.Brake else Config.Coast) * dt
 		body.speed = if body.speed > 0 then math.max(body.speed - drop, 0) else math.min(body.speed + drop, 0)
@@ -69,6 +101,7 @@ function Driving.step(body: Body, turn: number, brake: boolean, dt: number, coas
 	if Level.rim or Level.curves[1] then
 		local gap, wx, wz = Level.nearCurve(nx, nz)
 		if gap < Config.Radius then
+			body.dashRemaining = 0
 			return alongCurve(body, turn, dt, nx, nz, dx, dz, gap, wx, wz)
 		end
 	end
@@ -84,6 +117,8 @@ function Driving.step(body: Body, turn: number, brake: boolean, dt: number, coas
 	if not hitX and not hitZ then
 		return false
 	end
+
+	body.dashRemaining = 0
 
 	-- Насколько прямо врезались: 0 вскользь, 1 в лоб.
 	local impact = math.max(if hitX then math.abs(dx) else 0, if hitZ then math.abs(dz) else 0)

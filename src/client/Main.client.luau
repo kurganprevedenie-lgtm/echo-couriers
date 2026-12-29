@@ -184,6 +184,8 @@ end
 -- На телефоне робот едет сам: палец слева поворачивает влево, справа вправо, оба сразу тормозят.
 local touches: { [InputObject]: number } = {}
 local usesTouch = UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
+local wHeld = false
+local dashDust = { Color = Color3.fromRGB(239, 193, 139), Material = Enum.Material.SmoothPlastic }
 UserInputService.InputBegan:Connect(function(input, processed)
 	if processed then
 		return
@@ -220,9 +222,27 @@ UserInputService.InputBegan:Connect(function(input, processed)
 	elseif state == "over" and not Race.active and input.UserInputType == Enum.UserInputType.Touch then
 		restartShift()
 	end
+
+	if input.KeyCode == Enum.KeyCode.W and not wHeld then
+		wHeld = true
+		local braking = UserInputService:IsKeyDown(Enum.KeyCode.S)
+			or UserInputService:IsKeyDown(Enum.KeyCode.Down)
+		if state == "drive" and not braking and Driving.pressDash(body, os.clock()) then
+			local behind = Vector3.new(body.x + math.sin(body.yaw) * 2, 0.45, body.z + math.cos(body.yaw) * 2)
+			Effects.burst(world, behind, dashDust, 6)
+		end
+	end
 end)
 UserInputService.InputEnded:Connect(function(input)
 	touches[input] = nil
+	if input.KeyCode == Enum.KeyCode.W then
+		wHeld = false
+	end
+end)
+UserInputService.WindowFocusReleased:Connect(function()
+	wHeld = false
+	body.dashTap = nil
+	body.dashRemaining = 0
 end)
 
 Ui.retry:Connect(function()
@@ -297,13 +317,11 @@ local function drive(dt: number)
 	for _, echo in echoes do
 		-- Эхо всегда твёрдое. Доехавшее тоже, но заряд не отнимает.
 		local ex, ez, eyaw, parked = moveEcho(echo)
-		if
-			not Items.active(effects, "phantom", clock)
-			and Driving.hitEcho(body, ex, ez, eyaw)
-			and not parked
-			and not Items.active(effects, "shield", clock)
-			and clock >= echo.hitUntil
-		then
+		local hitEcho = not Items.active(effects, "phantom", clock) and Driving.hitEcho(body, ex, ez, eyaw)
+		if hitEcho then
+			body.dashRemaining = 0
+		end
+		if hitEcho and not parked and not Items.active(effects, "shield", clock) and clock >= echo.hitUntil then
 			battery -= Config.HitCost
 			Ui.addSeconds(-Config.HitCost)
 			echo.hitUntil = clock + Config.HitCooldown
