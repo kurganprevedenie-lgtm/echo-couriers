@@ -15,6 +15,7 @@ local LEVELS = {
 	{ id = "garden", name = "Садовый квартал", ready = true },
 	{ id = "abyss", name = "Abyss 8", ready = true },
 	{ id = "village", name = "Деревня", ready = true },
+	{ id = "kitchen", name = "Ночная кухня", ready = true },
 }
 
 local function gradient(frame, top, bottom)

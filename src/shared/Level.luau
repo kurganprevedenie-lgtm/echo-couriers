@@ -2,6 +2,7 @@
 -- «Док 7» здесь, круглый «Садовый квартал» в Garden.luau, «Москва» целиком в Moscow.luau, «Abyss 8» в Abyss.luau.
 local Abyss = require("./Abyss")
 local Garden = require("./Garden")
+local Kitchen = require("./Kitchen")
 local Moscow = require("./Moscow")
 local Village = require("./LevelVillage")
 
@@ -48,9 +49,10 @@ local maps = {
 	garden = { name = "Садовый квартал", badge = "САД", walls = {}, routes = Garden.routes, curves = Garden.curves, rim = Garden.rim, firstRider = "sputnik" },
 	abyss = { name = "Abyss 8", badge = "ABYSS 8", walls = Abyss.walls, routes = Abyss.routes, firstRider = "krot" },
 	village = { name = "Деревня", badge = "ДЕРЕВНЯ", walls = Village.walls, routes = Village.routes, firstRider = "village_courier" },
+	kitchen = { name = "Ночная кухня", badge = "КУХНЯ", walls = Kitchen.walls, routes = Kitchen.routes, firstRider = "village_rooster" },
 }
 
-local Level = { id = "dock", badge = maps.dock.badge, ids = { "dock", "moscow", "garden", "abyss", "village" }, size = 204, walls = walls, routes = routes, curves = {} :: { Curve }, rim = nil :: number?, firstRider = nil :: string? }
+local Level = { id = "dock", badge = maps.dock.badge, ids = { "dock", "moscow", "garden", "abyss", "village", "kitchen" }, size = 204, walls = walls, routes = routes, curves = {} :: { Curve }, rim = nil :: number?, firstRider = nil :: string? }
 
 -- Все персонажи со всех карт: по этому списку Cutscene проверяет имена моделей.
 Level.couriers = { village_courier = true } :: { [string]: boolean }

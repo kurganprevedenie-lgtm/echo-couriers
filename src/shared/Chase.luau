@@ -107,7 +107,51 @@ function Chase.neighbors(i: number, j: number): { { number } }
 	return result
 end
 
--- Сколько шагов от каждой клетки до цели. Одно такое поле ведёт сразу всех дронов.
+-- Склад: площадь 3 на 3 в середине. Дроны туда не заезжают.
+function Chase.depot(i: number, j: number): boolean
+	return math.abs(i - HALF) <= 1 and math.abs(j - HALF) <= 1
+end
+
+-- Район клетки: 1 порт, 2 рынок, 3 завод, 4 парк.
+function Chase.district(i: number, j: number): number
+	return (if i <= HALF then 1 else 2) + (if j <= HALF then 0 else 2)
+end
+
+-- Стены: первая клетка, последняя клетка, ряд, район. Соседние клетки одного района склеены в одну.
+function Chase.runs(): { { number } }
+	local result = {}
+	for j = 0, N - 1 do
+		local from: number? = nil
+		for i = 0, N do
+			local wall = i < N and not Chase.open(i, j)
+			if from and (not wall or Chase.district(i, j) ~= Chase.district(from, j)) then
+				table.insert(result, { from, i - 1, j, Chase.district(from, j) })
+				from = nil
+			end
+			if wall and not from then
+				from = i
+			end
+		end
+	end
+	return result
+end
+
+Chase.PARCELS = 30
+Chase.CARRY = 5 -- столько посылок помещается на робота
+
+-- С каждой посылкой робот чуть медленнее.
+function Chase.load(count: number): number
+	return 1 - 0.05 * count
+end
+
+-- Тревога растёт от сданных посылок, от 1 до 5.
+function Chase.alert(delivered: number): number
+	return math.min(1 + delivered // 6, 5)
+end
+Chase.DRONES = { 6, 8, 10, 13, 16 } -- сколько дронов на каждой ступени тревоги
+Chase.SPEED = { 14, 16.5, 19, 21.5, 23.5 } -- их скорость, у робота без груза около 27
+
+-- Сколько шагов от каждой клетки до цели в обход склада. Одно такое поле ведёт сразу всех дронов.
 function Chase.field(i: number, j: number): { [number]: number }
 	local field = { [key(i, j)] = 0 }
 	local queue, head = { { i, j } }, 1
@@ -117,7 +161,7 @@ function Chase.field(i: number, j: number): { [number]: number }
 		local steps = field[key(at[1], at[2])] + 1
 		for _, to in Chase.neighbors(at[1], at[2]) do
 			local k = key(to[1], to[2])
-			if not field[k] then
+			if not field[k] and not Chase.depot(to[1], to[2]) then
 				field[k] = steps
 				table.insert(queue, to)
 			end
@@ -158,7 +202,7 @@ Chase.ITEMS = {
 	slime = { name = "Слизь", good = false, time = 3 },
 	glitch = { name = "Руль наоборот", good = false, time = 3 },
 	fog = { name = "Темнота", good = false, time = 7 },
-	alarm = { name = "Тревога!", good = false, time = 8 },
+	alarm = { name = "Сирена!", good = false, time = 8 },
 	anchor = { name = "Якорь", good = false, time = 1.5 },
 	portal = { name = "Портал", good = false, time = 0 },
 	thief = { name = "Воришка: -3 посылки", good = false, time = 0 },

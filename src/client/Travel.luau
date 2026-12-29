@@ -232,6 +232,20 @@ function vehicles.village(k)
 		arrive = function(a) return move(-58 * (1 - a), 0, 0) end }
 end
 
+-- Сковорода с ручкой, летит на струйках пара
+function vehicles.kitchen(k)
+	local iron, rim = rgb(52, 54, 66), rgb(110, 114, 132)
+	k.tube(move(0, 2, 0) * UP, 1.6, 17, iron, M.Metal)
+	k.tube(move(0, 2.9, 0) * UP, 0.4, 17.6, rim, M.Metal)
+	k.box(move(-12.5, 2.4, 0), V(9, 0.8, 1.8), rgb(150, 92, 52), M.Wood)
+	for _, x in { -5, 0, 5 } do
+		k.egg(move(x, 0.3, 0), V(2.4, 1.2, 2.4), rgb(235, 240, 250), M.Neon, function(t) return move(0, math.sin(t * 14 + x) * 0.25, 0) end)
+	end
+	return { deck = 3.1, far = 22, start = "thruster", ride = "wind",
+		leave = function(a) return move(24 * a, 30 * a * a, 0) * turn(0, 0, 0.25 * a) end,
+		arrive = function(a) return move(-40 * (1 - a), 18 * (1 - a), 0) * turn(0, 0, -0.2 * (1 - a)) end }
+end
+
 -- Дорога: цвет вначале и в конце, что пролетает мимо
 type Fly = { part: BasePart, at: Vector3, speed: number, rise: number }
 local ROADS: { [string]: { any } } = {
@@ -240,6 +254,7 @@ local ROADS: { [string]: { any } } = {
 	garden = { rgb(126, 198, 240), rgb(36, 112, 156), "clouds" },
 	abyss = { rgb(18, 86, 118), rgb(16, 20, 56), "bubbles" },
 	village = { rgb(140, 200, 236), rgb(250, 196, 130), "fields" },
+	kitchen = { rgb(48, 30, 54), rgb(190, 128, 82), "stars" },
 }
 local function buildRoad(kind: string, parent: Instance): { Fly }
 	local list: { Fly } = {}

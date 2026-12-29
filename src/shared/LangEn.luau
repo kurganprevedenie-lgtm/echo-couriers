@@ -38,6 +38,11 @@ return {
 	["Собери все посылки и не попадись! Жми газ (W)"] = "Collect every parcel, don't get caught! Hit the gas (W)", ["Победа! Все посылки за {} с. R: ещё раз"] = "You won! All parcels in {} s. R: play again",
 	["Щит спас!"] = "Shield saved you!", ["Поймали! Собрано {} из {}. R: ещё раз"] = "Caught! Collected {} of {}. R: play again", ["Поймали! Осталось жизней: "] = "Caught! Lives left: ", ["Поймали! Осталось жизней: {}"] = "Caught! Lives left: {}",
 	["Беги!"] = "Run!", ["Щит спас от эха!"] = "Shield stopped the echo!", ["Посылки {}/{}   Жизни {}   Дроны {}"] = "Parcels {}/{}   Lives {}   Drones {}",
+	["Сирена!"] = "Siren!", ["Больше не поместится: вези на склад!"] = "Full: take them to the depot!", ["В меню"] = "Menu", ["Вози посылки на склад, до 5 за раз.\nТам дроны не достанут. Газ: W, рывок: W дважды"] = "Take parcels to the depot, up to 5 at a time.\nDrones can't reach you there. Gas: W, dash: W twice",
+	["Воришка ушёл ни с чем: на роботе пусто"] = "The thief left with nothing: you carry no parcels", ["Все дроны едут за тобой"] = "All drones are after you", ["Дроны быстрее, и их больше"] = "Drones are faster, and there are more",
+	["Победа! Все посылки на складе за {} с.\nЛучшее время: {} с. R: ещё раз"] = "You won! All parcels at the depot in {} s.\nBest time: {} s. R: play again", ["Поймали! Сдано {} из {}. R: ещё раз"] = "Caught! Delivered {} of {}. R: play again",
+	["Рывок"] = "Dash", ["Сдано {}/{}   На роботе {}/{}   Жизни {}"] = "Delivered {}/{}   Carrying {}/{}   Lives {}", ["Сдано: {}!"] = "Delivered: {}!", ["Точно?"] = "Sure?", ["Тревога {}! {}"] = "Alert {}! {}",
+	["Завод"] = "Factory", ["Парк"] = "Park", ["Порт"] = "Port", ["Рынок"] = "Market", ["СКЛАД"] = "DEPOT",
 	-- Окно питомцев
 	["Сундуки"] = "Chests", ["Машины"] = "Cars", ["Сезон"] = "Season", ["Задания"] = "Quests", ["Магазин"] = "Shop",
 	["Сейчас легендарный точно!"] = "Legendary guaranteed now!", ["Легендарный точно не позже, чем через {} открытий"] = "Legendary guaranteed within {} openings",
@@ -122,6 +127,12 @@ return {
 	["Наут"] = "Naut", ["Жемчужный накопитель памяти."] = "A pearl memory drive.", ["Память спасена, эхо осталось."] = "The memory is saved, the echo remains.",
 	["Аква"] = "Aqua", ["Лекарство для коралловой оранжереи."] = "Medicine for the coral greenhouse.", ["Риф принял новых жителей."] = "The reef welcomed new neighbors.",
 	["Маяк"] = "Lighthouse", ["Последняя посылка в лабораторию Бездны."] = "The last parcel for the Abyss lab.", ["Смена завершена! Включаем маяк."] = "Shift complete! Lighting the beacon.",
+	-- «Ночная кухня»
+	["Ночная кухня"] = "Night Kitchen", ["КУХНЯ"] = "KITCHEN", ["Спасибо! Ночная доставка на месте."] = "Thank you! The night delivery is here.",
+	["Усач"] = "Whiskers", ["Вези крошки тоста к тостеру."] = "Take the toast crumbs to the toaster.", ["Жук Крышкин"] = "Lidley the Beetle", ["Вези пуговицу к сушилке для посуды."] = "Take the button to the dish rack.",
+	["Божья коровка Рита"] = "Rita the Ladybug", ["Вези шоколадную крошку к разделочной доске."] = "Take the chocolate chip to the cutting board.", ["Моль Плюша"] = "Plusha the Moth", ["Вези катушку ниток к мастерской."] = "Take the spool of thread to the workshop.",
+	["Муравей Крош"] = "Crumb the Ant", ["Вези сахар к чайному столу."] = "Take the sugar to the tea table.", ["Чешуйница Лента"] = "Ribbon the Silverfish", ["Вези каплю воды к мойке."] = "Take the drop of water to the sink.",
+	["Паучиха Нитка"] = "Thready the Spider", ["Вези зёрнышко риса к банкам с крупой."] = "Take the grain of rice to the cereal jars.", ["Таракан Шурш"] = "Rustle the Roach", ["Вези батарейку к радио."] = "Take the battery to the radio.",
 	-- «Деревня»
 	["Молочник Михалыч"] = "Mikhalych the Milkman", ["Молоко — в магазин. Только не взболтай!"] = "Milk for the shop. Don't shake it!", ["Доехало! Теперь это молочный коктейль."] = "It's here! Now it's a milkshake.",
 	["Почтальон Варя"] = "Varya the Postie", ["Письма для мельника. Весь день ждёт!"] = "Letters for the miller. He's been waiting all day!", ["Доставлено. Мельник прислал ответ: «Спасибо!»"] = "Delivered. The miller wrote back: “Thanks!”",
