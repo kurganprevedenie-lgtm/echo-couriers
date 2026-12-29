@@ -20,7 +20,7 @@ PetRoom.COLORS = {
 	common = rgb(150, 205, 235), rare = rgb(80, 150, 255), epic = rgb(190, 100, 255), legendary = rgb(255, 200, 60), shop = rgb(255, 110, 170),
 }
 -- У каждого легендарного свой цвет лучей, молний и комнаты.
-local LEGEND = { zvezdoryk = rgb(150, 110, 255), zharptica = rgb(255, 130, 30), cvetorog = rgb(255, 130, 200), leviafan = rgb(40, 220, 230), gorynych = rgb(255, 70, 40) }
+local LEGEND = { zvezdoryk = rgb(150, 110, 255), zharptica = rgb(255, 130, 30), cvetorog = rgb(255, 130, 200), leviafan = rgb(40, 220, 230), tortozavr = rgb(255, 130, 190), gorynych = rgb(255, 70, 40) }
 -- Сколько секунд сундук трясётся перед открытием, и сколько предметов летает вокруг.
 local WAIT = { common = 1.1, rare = 1.7, epic = 2.6, legendary = 5.4, shop = 1.1 }
 local COUNT = { common = 14, rare = 18, epic = 26, legendary = 48, shop = 24 }
@@ -238,6 +238,20 @@ local PROPS: { [string]: (any, number) -> () } = {
 		k.up(0, 0, 0, 0.7, 0.55, rgb(255, 180, 40))
 		k.up(0, 0.4, 0, 0.14, 0.62, rgb(255, 240, 200))
 	end,
+	sugar = single("box", 0.5, 0.5, 0.5, { WHITE, rgb(255, 236, 214) }),
+	toast = function(k)
+		k.box(0, -0.05, 0, 0.8, 0.7, 0.2, rgb(246, 206, 140))
+		k.egg(0, 0.3, 0, 0.9, 0.4, 0.22, rgb(206, 142, 78))
+	end,
+	citrus = function(k, i)
+		k.tube(0, 0, 0, 0.14, 0.85, 0.85, pick(i, { rgb(255, 214, 50), rgb(255, 160, 50), rgb(170, 220, 70) }), turn(0, pi / 2, 0))
+		k.tube(0, 0, 0, 0.18, 0.62, 0.62, rgb(255, 250, 214), turn(0, pi / 2, 0))
+	end,
+	candy = function(k, i)
+		k.egg(0, 0, 0, 0.6, 0.55, 0.55, pick(i, { rgb(255, 110, 170), rgb(120, 220, 255), rgb(255, 224, 100), rgb(160, 240, 150) }))
+		k.egg(-0.42, 0, 0, 0.36, 0.42, 0.12, WHITE)
+		k.egg(0.42, 0, 0, 0.36, 0.42, 0.12, WHITE)
+	end,
 	cloud = function(k)
 		for j = -1, 1 do
 			k.egg(j * 0.35, if j == 0 then 0.12 else 0, 0, 0.62, 0.55, 0.5, WHITE)
@@ -351,6 +365,44 @@ function FINALES.gorynych(parent)
 			p.Color = colors[math.min(math.floor(k * 3) + 1, 3)]
 			p.Transparency = k * 0.7
 			p.CFrame = pet * at(head * (1.3 + k * 3.8), (if head == 0 then 3.4 else 2.8) + k * (if head == 0 then 3.6 else 1.6), -1.4 - k * 2.2)
+		end
+	end
+end
+-- Тортозавр: за спиной вырастает торт в четыре яруса, свечи загораются по одной.
+function FINALES.tortozavr(parent)
+	local tiers, candles, flames, cherries = {}, {}, {}, {}
+	local colors = { rgb(255, 140, 185), rgb(255, 246, 232), rgb(140, 84, 56), rgb(255, 205, 120) }
+	for i = 1, 4 do
+		tiers[i] = part(parent, "tube", V(1.8, 1, 1), BASE, colors[i])
+		for j = 1, 6 do
+			table.insert(cherries, { part = part(parent, "ball", V(0.7, 0.7, 0.7), BASE, rgb(230, 40, 60)), tier = i, a = j * pi / 3 + i })
+		end
+	end
+	for i = 1, 7 do
+		candles[i] = part(parent, "tube", V(1.3, 0.3, 0.3), BASE, pick(i, { rgb(120, 210, 255), rgb(255, 230, 110), rgb(160, 240, 160) }))
+		flames[i] = part(parent, "ball", V(0.5, 0.5, 0.5), BASE, rgb(255, 190, 60), true)
+	end
+	return function(t)
+		local tops = {}
+		for i, p in tiers do
+			local grow = math.clamp(t * 1.6 - (i - 1) * 0.55, 0, 1)
+			local d = (11.5 - i * 2.1) * grow + 0.05
+			p.Size = V(1.8, d, d)
+			p.CFrame = BASE * at(0, i * 1.8 - 1.7, 8.5) * UP
+			tops[i] = d
+		end
+		for _, c in cherries do
+			local r = tops[c.tier] / 2 - 0.3
+			c.part.CFrame = if r > 0.5 then BASE * at(math.cos(c.a + t * 0.3) * r, c.tier * 1.8 - 0.6, 8.5 + math.sin(c.a + t * 0.3) * r) else BASE * at(0, -60, 0)
+		end
+		for i, p in candles do
+			local ready = t > 2 + i * 0.22
+			local a = i * pi * 2 / 7
+			local x, z = math.cos(a) * 1.15, 8.5 + math.sin(a) * 1.15
+			p.CFrame = BASE * at(x, if t > 1.9 then 6.9 else -60, z) * UP
+			local size = 0.42 + math.sin(t * 12 + i * 2) * 0.08
+			flames[i].Size = V(size, size, size)
+			flames[i].CFrame = BASE * at(x, if ready then 7.8 else -60, z)
 		end
 	end
 end

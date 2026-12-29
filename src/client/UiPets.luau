@@ -563,7 +563,7 @@ local list = new("ScrollingFrame", petsPanel, { Position = UDim2.fromOffset(12, 
 -- Наборы карт: сколько собрано. Нажал: узнал награду.
 local setChips: { [string]: { button: TextButton, stroke: UIStroke } } = {}
 for i, set in Collections.sets do
-	local b = new("TextButton", petsPanel, { Position = UDim2.fromOffset(240 + (i - 1) * 74, 3), Size = UDim2.fromOffset(68, 35), BackgroundColor3 = NIGHT, TextColor3 = CREAM, TextSize = 14, Font = Enum.Font.GothamBlack, Text = "", BorderSizePixel = 0 })
+	local b = new("TextButton", petsPanel, { Position = UDim2.fromOffset(236 + (i - 1) * 63, 3), Size = UDim2.fromOffset(59, 35), BackgroundColor3 = NIGHT, TextColor3 = CREAM, TextSize = 13, Font = Enum.Font.GothamBlack, Text = "", BorderSizePixel = 0 })
 	round(b, 10)
 	setChips[set.id] = { button = b, stroke = edge(b, SLATE, 2) }
 	b.Activated:Connect(function()

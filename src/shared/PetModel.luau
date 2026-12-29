@@ -960,6 +960,193 @@ function builds.gorynych(k)
 		end
 	end)
 end
+
+-- «Ночная кухня»
+function builds.pechenka(k)
+	local dough, choco = rgb(222, 162, 92), rgb(92, 54, 38)
+	blob(k, { color = dough, w = 2.3, h = 2.2, d = 1.3, eyeY = 0.25, feet = rgb(196, 134, 72) })
+	for _, p in { { -0.7, 1.95 }, { 0.15, 2.1 }, { 0.8, 1.75 }, { -0.9, 0.95 }, { 0.85, 0.75 }, { 0, 0.5 } } do
+		k.egg(p[1], p[2], -0.5 + math.abs(p[1]) * 0.18, 0.3, 0.3, 0.24, choco)
+	end
+	k.egg(1.02, 2.12, 0, 0.75, 0.75, 1.1, rgb(246, 206, 146)) -- надкусили
+end
+function builds.lozhkin(k)
+	local steel, shade = rgb(214, 222, 238), rgb(172, 184, 208)
+	k.g("legA")
+	k.both(function(s) k.egg(s * 0.35, 0.16, -0.12, 0.5, 0.32, 0.7, rgb(255, 120, 90)) end)
+	k.g("body")
+	k.up(0, 0.95, 0, 1.5, 0.42, shade, M.Metal)
+	k.egg(0, 0.95, -0.24, 0.7, 0.55, 0.2, rgb(255, 120, 90)) -- бант
+	k.g("head")
+	k.egg(0, 2.4, 0, 1.75, 2.05, 0.85, steel, nil, M.Metal)
+	k.egg(0, 2.4, -0.22, 1.4, 1.7, 0.6, WHITE)
+	k.eyes(0.36, 2.5, -0.5, 0.48)
+	k.cheeks(0.52, 2.12, -0.48)
+	k.egg(0, 2.08, -0.54, 0.26, 0.12, 0.08, INK)
+	k.both(function(s)
+		k.g(if s < 0 then "wingL" else "wingR")
+		k.egg(s * 0.5, 1.25, 0, 0.7, 0.18, 0.18, shade, turn(0, 0, s * 0.5))
+		k.egg(s * 0.85, 1.42, 0, 0.28, 0.28, 0.28, WHITE)
+	end)
+end
+function builds.lukovka(k)
+	local c = rgb(236, 170, 96)
+	blob(k, { color = c, h = 2.05, w = 2.2, feet = rgb(200, 128, 70) })
+	k.both(function(s) k.egg(s * 0.62, 1.32, 0.05, 0.42, 1.95, 1.9, rgb(214, 134, 76), turn(0, 0, s * -0.2)) end)
+	k.egg(0, 2.2, 0, 0.75, 0.8, 0.75, c)
+	k.g("head")
+	for i = -1, 1 do
+		k.egg(i * 0.25, 3, 0, 0.24, 1.3, 0.24, if i == 0 then rgb(140, 210, 100) else rgb(100, 180, 80), turn(0, 0, i * -0.4))
+	end
+end
+function builds.solya(k)
+	local glass = rgb(222, 240, 250)
+	k.g("legA")
+	k.both(function(s) k.egg(s * 0.42, 0.16, -0.12, 0.55, 0.32, 0.75, rgb(110, 170, 240)) end)
+	k.g("body")
+	k.up(0, 1.15, 0, 1.75, 1.7, glass)
+	k.up(0, 0.75, 0, 0.9, 1.74, WHITE)
+	k.eyes(0.36, 1.5, -0.78, 0.46)
+	k.cheeks(0.56, 1.18, -0.72)
+	k.egg(0, 1.14, -0.86, 0.26, 0.12, 0.08, INK)
+	k.g("head")
+	k.up(0, 2.2, 0, 0.4, 1.8, rgb(186, 198, 218), M.Metal)
+	k.egg(0, 2.4, 0, 1.76, 1, 1.76, rgb(200, 212, 230), nil, M.Metal)
+	for i = 0, 4 do
+		k.egg(math.cos(i * 1.257) * 0.4, 2.84, math.sin(i * 1.257) * 0.4, 0.17, 0.1, 0.17, INK)
+	end
+end
+function builds.pyh(k)
+	local c = rgb(110, 190, 240)
+	blob(k, { color = c, w = 2.3, h = 1.95, d = 2.1, feet = rgb(70, 130, 200) })
+	k.egg(0, 0.95, 0.02, 2.32, 0.5, 2.12, WHITE)
+	k.g("head")
+	k.egg(0, 2.2, 0, 1.3, 0.45, 1.2, rgb(70, 130, 200))
+	k.egg(0, 2.55, 0, 0.42, 0.42, 0.42, rgb(255, 120, 120))
+	k.g("wingR")
+	k.egg(1.35, 1.5, -0.05, 1.1, 0.42, 0.42, c, turn(0, 0, 0.7)) -- носик
+	k.egg(1.75, 1.95, -0.05, 0.4, 0.3, 0.44, rgb(70, 130, 200))
+	k.egg(1.85, 2.5, 0, 0.5, 0.45, 0.45, WHITE, nil, nil, 0.4)
+	k.egg(2.1, 2.95, 0, 0.36, 0.34, 0.34, WHITE, nil, nil, 0.55)
+	k.g("wingL")
+	for i = 0, 4 do -- ручка
+		local a = pi / 2 + i / 4 * pi
+		k.egg(-1.05 + math.cos(a) * 0.55, 1.35 + math.sin(a) * 0.6, 0, 0.34, 0.42, 0.34, rgb(70, 130, 200))
+	end
+end
+function builds.hrustik(k)
+	local red = rgb(228, 78, 84)
+	k.g("legA")
+	k.both(function(s) k.egg(s * 0.62, 0.18, -0.1, 0.6, 0.36, 0.85, INK) end)
+	k.g("body")
+	k.box(0, 1.15, 0, 2.3, 1.5, 1.4, red)
+	k.egg(0, 1.85, 0, 2.3, 0.6, 1.4, red)
+	k.box(0, 0.52, 0, 2.36, 0.24, 1.46, rgb(190, 200, 218), nil, M.Metal)
+	k.box(0, 2.08, 0, 1.7, 0.2, 0.62, INK)
+	k.eyes(0.46, 1.42, -0.74, 0.52)
+	k.cheeks(0.78, 1.05, -0.7)
+	k.egg(0, 1.05, -0.74, 0.3, 0.14, 0.1, INK)
+	k.box(1.25, 1.35, 0, 0.3, 0.26, 0.5, GOLD, nil, M.Metal)
+	k.both(function(s) -- тосты выпрыгивают по очереди
+		k.g(if s < 0 then "legB" else "head")
+		k.box(s * 0.42, 2.5, 0, 0.72, 0.85, 0.3, rgb(246, 206, 140))
+		k.egg(s * 0.42, 2.92, 0, 0.82, 0.42, 0.3, rgb(206, 142, 78))
+	end)
+end
+function builds.kislinka(k)
+	local c = rgb(255, 224, 70)
+	blob(k, { color = c, w = 2, h = 1.95, d = 1.95, mood = nil, feet = rgb(240, 180, 40) })
+	k.both(function(s) k.egg(s * 1.02, 1.25, 0, 0.6, 0.6, 0.6, rgb(250, 208, 50)) end)
+	k.g("head")
+	k.egg(0, 2.3, 0, 0.16, 0.5, 0.16, rgb(120, 90, 50))
+	k.egg(0.42, 2.45, 0, 0.95, 0.16, 0.5, rgb(110, 200, 90), turn(0, 0, 0.35))
+	k.g("tail")
+	k.up(0, 1.2, 1.05, 0.2, 1.3, rgb(255, 250, 220))
+	k.g("body")
+	k.tube(0, 1.2, 1, 0.22, 1.35, 1.35, rgb(255, 244, 190), turn(0, pi / 2, 0)) -- долька на спине
+	for i = 0, 5 do
+		local a = i * pi / 3
+		k.egg(math.cos(a) * 0.36, 1.2 + math.sin(a) * 0.36, 1.12, 0.36, 0.2, 0.12, rgb(255, 214, 50), turn(0, 0, a))
+	end
+end
+function builds.glazur(k)
+	local dough, pink = rgb(228, 164, 96), rgb(255, 120, 180)
+	for i = 0, 13 do -- пончик стоит на ребре
+		local a = i / 14 * pi * 2
+		local x, y = math.cos(a) * 0.95, 1.65 + math.sin(a) * 0.95
+		k.egg(x, y, 0.08, 0.9, 0.9, 0.95, dough)
+		k.egg(x, y, -0.14, 0.86, 0.86, 0.8, pink)
+		k.box(math.cos(a + 0.2) * 1.02, 1.65 + math.sin(a + 0.2) * 1.02, -0.55, 0.09, 0.28, 0.09, ({ rgb(110, 225, 255), rgb(255, 236, 110), WHITE, rgb(160, 255, 160) })[i % 4 + 1], turn(0, 0, i * 1.7), M.Neon)
+	end
+	k.eyes(0.46, 2.45, -0.56, 0.54)
+	k.cheeks(0.78, 1.95, -0.56, rgb(255, 80, 120))
+	k.egg(0, 0.82, -0.56, 0.34, 0.16, 0.12, INK)
+	k.g("wingL") k.egg(-1.5, 1.7, 0.2, 0.9, 0.7, 0.18, WHITE, turn(0, 0.3, -0.4))
+	k.g("wingR") k.egg(1.5, 1.7, 0.2, 0.9, 0.7, 0.18, WHITE, turn(0, -0.3, 0.4))
+	return true
+end
+function builds.zhguchka(k)
+	local red, dark, hot = rgb(236, 46, 44), rgb(176, 24, 34), rgb(255, 170, 40)
+	k.egg(0, 1.35, 0, 1.55, 2.3, 1.5, red)
+	k.egg(0, 0.6, 0.35, 1, 1.1, 1, dark)
+	k.g("tail")
+	k.egg(0, 0.4, 0.95, 0.6, 0.55, 1.1, dark, turn(0.4, 0, 0))
+	k.egg(0, 0.7, 1.5, 0.3, 0.3, 0.7, hot, turn(0.7, 0, 0), M.Neon)
+	k.g("legA")
+	k.both(function(s) k.egg(s * 0.45, 0.2, -0.3, 0.5, 0.4, 0.75, dark) end)
+	k.g("head")
+	k.eyes(0.36, 1.75, -0.68, 0.5, "star")
+	k.both(function(s) k.box(s * 0.38, 2.12, -0.78, 0.5, 0.1, 0.1, INK, turn(0, 0, s * 0.35)) end) -- сердитые брови
+	k.egg(0, 1.28, -0.76, 0.42, 0.2, 0.12, INK)
+	k.egg(0, 2.5, 0, 1.15, 0.4, 1.1, rgb(70, 160, 70))
+	k.egg(0.1, 2.95, 0, 0.24, 0.8, 0.24, rgb(60, 140, 60), turn(0, 0, -0.3))
+	k.both(function(s)
+		k.g(if s < 0 then "wingL" else "wingR")
+		k.egg(s * 0.95, 1.4, 0, 0.5, 1, 0.3, hot, turn(0, 0, s * 0.6), M.Neon)
+		k.egg(s * 1.15, 1.7, 0, 0.34, 0.8, 0.24, rgb(255, 236, 120), turn(0, 0, s * 0.5), M.Neon)
+	end)
+end
+-- Тортозавр: динозаврик из бисквита, на спине ярусы крема, вишни и свечи
+function builds.tortozavr(k)
+	local cake, cream, pink, choco = rgb(236, 178, 112), rgb(255, 248, 236), rgb(255, 140, 185), rgb(120, 70, 48)
+	k.egg(0, 1.2, 0.45, 2.1, 1.9, 2.5, cake)
+	k.egg(0, 1.05, 0.15, 1.7, 1.6, 2, cream)
+	k.up(0, 2.05, 0.6, 0.5, 1.75, pink)
+	k.up(0, 2.42, 0.6, 0.36, 1.35, cream)
+	for i = 0, 7 do -- крем стекает
+		local a = i / 8 * pi * 2
+		k.egg(math.cos(a) * 0.84, 1.9 - i % 2 * 0.12, 0.6 + math.sin(a) * 0.84, 0.44, 0.6, 0.44, pink)
+	end
+	for i = -1, 1 do -- свечи
+		k.up(i * 0.4, 2.85, 0.6 + math.abs(i) * 0.12, 0.6, 0.14, ({ rgb(120, 210, 255), rgb(255, 230, 110), rgb(160, 240, 160) })[i + 2])
+		k.egg(i * 0.4, 3.28, 0.6 + math.abs(i) * 0.12, 0.17, 0.32, 0.17, rgb(255, 180, 50), nil, M.Neon)
+	end
+	for i, z in { -0.35, 1.15 } do
+		k.g(if i == 1 then "legA" else "legB")
+		k.both(function(s) k.egg(s * 0.72, 0.38, z, 0.75, 0.8, 0.85, cake) k.egg(s * 0.72, 0.14, z - 0.12, 0.8, 0.28, 0.95, choco) end)
+	end
+	k.g("head")
+	k.egg(0, 1.9, -0.85, 0.95, 1.4, 0.95, cake, turn(-0.3, 0, 0))
+	k.egg(0, 2.75, -1.1, 1.55, 1.35, 1.45, cake)
+	k.egg(0, 2.42, -1.75, 1.15, 0.8, 0.9, cream)
+	k.eyes(0.42, 3, -1.68, 0.5)
+	k.cheeks(0.66, 2.62, -1.68)
+	k.both(function(s) k.egg(s * 0.16, 2.55, -2.17, 0.1, 0.1, 0.08, choco) end)
+	k.egg(0, 3.36, -1.05, 1.2, 0.4, 1.15, pink)
+	k.egg(0, 3.68, -1.05, 0.5, 0.5, 0.5, rgb(230, 40, 60)) -- вишня
+	crown(k, 3.5, -1.05, 1)
+	k.g("tail")
+	for i = 0, 3 do
+		k.egg(0, 1.05 - i * 0.12, 1.75 + i * 0.48, 1.05 - i * 0.2, 0.95 - i * 0.18, 0.85, cake)
+		k.egg(0, 1.5 - i * 0.2, 1.7 + i * 0.48, 0.32, 0.36, 0.32, if i % 2 == 0 then pink else cream)
+	end
+	k.both(function(s) -- вафельные крылья
+		k.g(if s < 0 then "wingL" else "wingR")
+		for i = 0, 2 do
+			k.egg(s * (1.4 + i * 0.4), 2 + i * 0.28, 0.7, 1.25, 0.14, 1 - i * 0.2, if i == 1 then cream else rgb(240, 190, 110), turn(0, s * -0.3, s * (0.4 + i * 0.2)))
+		end
+	end)
+end
 function builds.smetankin(k)
 	quad(k, { color = WHITE, light = rgb(255, 246, 226), ears = "point", tail = "fluffy", tailColor = WHITE, tip = rgb(255, 226, 170), nose = PINK, mood = "sleepy" })
 	k.egg(0, 0.98, -0.95, 0.85, 0.75, 0.75, rgb(190, 110, 70))

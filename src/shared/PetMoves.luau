@@ -82,5 +82,7 @@ function pattern.phoenix(i, n, t) local side, u = if i % 2 == 0 then 1 else -1, 
 function pattern.bloom(i, n, t) local r, a = math.sqrt(i / n) * 6.5 * min(t * 0.8, 1), i * 2.39996 + t * 0.25 return cos(a) * r, 3 + sin(a) * r * 0.75, 2.6 - r * 0.1, 0.55 + 0.45 * (i / n) end
 function pattern.whirlpool(i, n, t) local p = i / n local a = i * 0.9 + t * (4 - 2.4 * p) local r = 1.4 + p * 4.6 return cos(a) * r, p * 6.5, sin(a) * r + 0.6, 0.5 + p * 0.5 end
 function pattern.inferno(i, n, t) local p, a = fract(t * 0.8 + i * 0.618), i * 2.4 local r = 4.2 - p * 1.6 return cos(a) * r, p * 6.5, sin(a) * r + 0.8, 1 - p end
+-- Торт: карусель сладостей в три яруса, соседние ярусы крутятся навстречу.
+function pattern.carousel(i, n, t) local tier = i % 3 local a = i / n * 2 * pi * 3 + t * (if tier == 1 then -1.3 else 1.3) local r = 6 - tier * 1.3 return cos(a) * r, 0.8 + tier * 2.5 + sin(t * 3 + i) * 0.3, sin(a) * r * 0.7 + 1.5, 0.95 - tier * 0.12 end
 
 return { enter = enter, act = act, pattern = pattern }

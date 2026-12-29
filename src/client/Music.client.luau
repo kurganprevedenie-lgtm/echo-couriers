@@ -16,6 +16,7 @@ local TRACKS: { [string]: { Track } } = {
 	garden = { { id = 9039994116, gain = 1.71 }, { id = 9043323476, gain = 2.31 } }, -- Good Times Ahead, Woodland Walks
 	abyss = { { id = 1836098384, gain = 0.61 }, { id = 1846656403, gain = 1.07 } }, -- Dreamy Chillstep, Calm Underwater Life
 	village = { { id = 1848345369, gain = 2.5 }, { id = 1847211346, gain = 0.89 } }, -- Country Guitars, Spotted Pony
+	kitchen = { { id = 9042295159, gain = 0.7 }, { id = 1836098384, gain = 0.61 } }, -- Spirit Warmth, Dreamy Chillstep: временно те же, что у меню и Abyss 8
 	chase = { { id = 9039416842, gain = 2.05 }, { id = 9043067611, gain = 1.19 } }, -- Sneaky Sneaky, Jester Day
 }
 

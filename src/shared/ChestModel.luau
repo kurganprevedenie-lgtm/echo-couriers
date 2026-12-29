@@ -4,14 +4,14 @@ local PetModel = require("./PetModel")
 local M = Enum.Material
 local rgb = Color3.fromRGB
 local turn = CFrame.Angles
-local GOLD = rgb(255, 200, 70)
+local GOLD, WHITE = rgb(255, 200, 70), rgb(250, 250, 255)
 
 local ChestModel = {}
 
 -- Главный цвет сундука: им светится комната.
 ChestModel.glow = {
 	dock = rgb(90, 220, 255), moscow = rgb(255, 90, 90), garden = rgb(130, 235, 120),
-	abyss = rgb(60, 230, 210), village = rgb(255, 190, 110), gold = rgb(255, 214, 80),
+	abyss = rgb(60, 230, 210), village = rgb(255, 190, 110), kitchen = rgb(255, 160, 200), gold = rgb(255, 214, 80),
 }
 
 -- Ящик с крышкой. Передняя стенка смотрит в -Z.
@@ -101,6 +101,26 @@ function builds.village(k)
 	k.g("body")
 	PetModel.flower(k, -0.95, 1.05, -1.54, 0.9, rgb(230, 70, 80))
 	PetModel.flower(k, 0.95, 1.05, -1.54, 0.9, rgb(230, 70, 80))
+end
+-- Жестяная банка печенья: в горошек, на крышке пончик
+function builds.kitchen(k)
+	box(k, { color = rgb(255, 236, 208), trim = rgb(226, 84, 96), light = rgb(255, 214, 150) })
+	for i = 0, 9 do -- пончик из колечка
+		local a = i / 10 * math.pi * 2
+		k.egg(math.cos(a) * 0.52, 4.05, math.sin(a) * 0.52, 0.62, 0.55, 0.62, rgb(224, 160, 92))
+		k.egg(math.cos(a) * 0.52, 4.2, math.sin(a) * 0.52, 0.6, 0.42, 0.6, rgb(255, 130, 180))
+	end
+	for i, c in { rgb(120, 220, 255), rgb(255, 230, 100), WHITE, rgb(150, 240, 150), rgb(120, 220, 255) } do
+		k.box(math.cos(i * 1.3) * 0.52, 4.43, math.sin(i * 1.3) * 0.52, 0.08, 0.08, 0.26, c, turn(0, i, 0))
+	end
+	k.g("body")
+	for i = 0, 7 do -- горошек
+		k.egg(-1.2 + i % 4 * 0.8, 0.75 + i // 4 * 0.75, -1.52, 0.34, 0.34, 0.08, rgb(255, 160, 190))
+	end
+	for i, x in { -1.6, -0.5, 1.5 } do -- печенье рядом
+		k.up(x, 0.12 + i % 2 * 0.1, -2.1, 0.2, 0.85, rgb(214, 150, 84))
+		k.egg(x + 0.12, 0.26 + i % 2 * 0.1, -2.15, 0.18, 0.1, 0.18, rgb(90, 52, 36))
+	end
 end
 function builds.gold(k)
 	box(k, { color = GOLD, trim = rgb(214, 130, 40), light = rgb(255, 255, 210), material = M.Metal, trimMaterial = M.Metal })
