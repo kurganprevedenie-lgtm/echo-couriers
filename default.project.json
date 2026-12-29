@@ -3,6 +3,7 @@
   "tree": {
     "$className": "DataModel",
     "Players": { "$properties": { "CharacterAutoLoads": false } },
+    "ReplicatedFirst": { "First": { "$path": "src/first" } },
     "ReplicatedStorage": { "Shared": { "$path": "src/shared" } },
     "ServerScriptService": { "Server": { "$path": "src/server" } },
     "StarterPlayer": {

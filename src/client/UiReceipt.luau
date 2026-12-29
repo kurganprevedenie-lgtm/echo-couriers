@@ -46,6 +46,61 @@ rule.Parent = paper
 local total = line(104, 23, GREEN)
 total.Font = Enum.Font.GothamBlack
 
+-- Кошелёк под чеком: монеты перелетают в него, число растёт.
+local GOLD = rgb(255, 206, 78)
+local function coin(parent: Instance, d: number): Frame
+	local c = Instance.new("Frame")
+	c.Size, c.BackgroundColor3, c.BorderSizePixel = UDim2.fromOffset(d, d), GOLD, 0
+	c.AnchorPoint = Vector2.new(0.5, 0.5)
+	for i, look in { { 1, GOLD }, { 0.45, rgb(255, 236, 160) } } do
+		local f = if i == 1 then c else Instance.new("Frame")
+		if i == 2 then
+			f.AnchorPoint, f.Position, f.Size = Vector2.new(0.5, 0.5), UDim2.fromScale(0.5, 0.5), UDim2.fromScale(look[1], look[1])
+			f.BackgroundColor3, f.BorderSizePixel, f.Parent = look[2], 0, c
+		end
+		local corner = Instance.new("UICorner")
+		corner.CornerRadius = UDim.new(0.5, 0)
+		corner.Parent = f
+	end
+	c.Parent = parent
+	return c
+end
+local wallet = Instance.new("Frame")
+wallet.Name = "Wallet"
+wallet.Position, wallet.Size = UDim2.fromOffset(36, 160), UDim2.fromOffset(150, 38)
+wallet.BackgroundColor3, wallet.BorderSizePixel, wallet.Rotation = rgb(23, 30, 50), 0, 0
+local walletCorner = Instance.new("UICorner")
+walletCorner.CornerRadius = UDim.new(0.5, 0)
+walletCorner.Parent = wallet
+wallet.Parent = paper
+coin(wallet, 24).Position = UDim2.fromOffset(20, 19)
+local sum = Instance.new("TextLabel")
+sum.BackgroundTransparency = 1
+sum.Position, sum.Size = UDim2.fromOffset(36, 0), UDim2.new(1, -44, 1, 0)
+sum.Font, sum.TextSize, sum.TextColor3 = Enum.Font.GothamBlack, 19, rgb(255, 241, 202)
+sum.Parent = wallet
+
+local FLYING = 5
+local function pour(before: number, after: number, still: () -> boolean)
+	sum.Text = tostring(before)
+	for i = 1, FLYING do
+		task.delay(0.55 + i * 0.1, function()
+			if not still() then
+				return
+			end
+			local c = coin(paper, 20)
+			c.ZIndex, c.Position = 5, UDim2.fromOffset(70 + i * 12, 116)
+			TweenService:Create(c, TweenInfo.new(0.35, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { Position = UDim2.fromOffset(56, 179) }):Play()
+			task.delay(0.35, function()
+				c:Destroy()
+				if still() then
+					sum.Text = tostring(math.floor(before + (after - before) * i / FLYING + 0.5))
+				end
+			end)
+		end)
+	end
+end
+
 local UiReceipt = {}
 local pending: { name: string, tricks: number, crashes: number }? = nil
 local turnNumber = 0
@@ -56,7 +111,8 @@ function UiReceipt.expect(name: string, tricks: number, crashes: number)
 end
 
 -- Сервер дал монеты. Возвращает false, если чека никто не ждёт: тогда монеты показывает UiPets.
-function UiReceipt.print(coins: number): boolean
+-- balance: сколько монет стало всего.
+function UiReceipt.print(coins: number, balance: number): boolean
 	local order = pending
 	if not order then
 		return false
@@ -73,6 +129,9 @@ function UiReceipt.print(coins: number): boolean
 	scale.Scale = math.clamp(math.min(size.X / 800, size.Y / 480), 0.72, 1.2)
 	paper.Position = UDim2.new(1, 260, 0.36, 0)
 	paper.Visible = true
+	pour(math.max(balance - coins, 0), balance, function()
+		return mine == turnNumber and paper.Visible
+	end)
 	TweenService:Create(paper, TweenInfo.new(0.45, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Position = UDim2.new(1, -16, 0.36, 0) }):Play()
 	task.delay(3, function()
 		if mine == turnNumber then

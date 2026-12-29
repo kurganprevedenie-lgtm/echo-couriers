@@ -108,6 +108,7 @@ gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(fit)
 local flashGui = new("ScreenGui", nil, { Name = "PetsFlash", ResetOnSpawn = false, DisplayOrder = 190, Enabled = false, ScreenInsets = Enum.ScreenInsets.None })
 local flash = new("Frame", flashGui, { Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.new(1, 1, 1), BackgroundTransparency = 1, BorderSizePixel = 0 })
 
+local closing = 0
 local busy = false -- идёт лента или появление
 local tab = "chests"
 local chestIndex = 1
@@ -1368,7 +1369,7 @@ PetData.changed:Connect(function(extra)
 		end
 	end
 	if extra.coins and extra.coins > 0 then
-		if not UiReceipt.print(extra.coins) then -- после доставки монеты показывает чек
+		if not UiReceipt.print(extra.coins, if view then view.coins else extra.coins) then -- после доставки монеты показывает чек
 			popCoins(extra.coins)
 		end
 	end
@@ -1406,8 +1407,12 @@ function UiPets.show(name: string?)
 		end
 	end
 	gui.Enabled, flashGui.Enabled = true, true
+	closing += 1 -- прошлое закрытие больше не считается
 	header.Visible, result.Visible, strip.Visible, skipHint.Visible = true, false, false, false
 	fit()
+	-- Окно выезжает плавно. Сдвигаем, а не увеличиваем: размер уже подогнан под экран.
+	page.Position = UDim2.fromScale(0.5, 0.58)
+	TweenService:Create(page, TweenInfo.new(0.32, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Position = UDim2.fromScale(0.5, 0.5) }):Play()
 	PetData.loadPrices()
 	PetRoom.open()
 	PetRoom.chest(currentChest().id)
@@ -1422,7 +1427,16 @@ function UiPets.hide()
 	UiPets.open = false
 	PetRoom.close()
 	clearPool()
-	gui.Enabled, flashGui.Enabled = false, false
+	flashGui.Enabled = false
+	-- Окно быстро уезжает вниз, игра уже видна.
+	closing += 1
+	local mine = closing
+	TweenService:Create(page, TweenInfo.new(0.16, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { Position = UDim2.fromScale(0.5, 1.5) }):Play()
+	task.delay(0.16, function()
+		if mine == closing then
+			gui.Enabled = false
+		end
+	end)
 	for _, other in hiddenGuis do
 		if other.Parent then
 			other.Enabled = true

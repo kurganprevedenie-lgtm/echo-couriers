@@ -192,7 +192,10 @@ retry.BackgroundColor3 = ink
 retry.BackgroundTransparency = 0.15
 retry.TextColor3 = cream
 retry.TextSize = 15
-retry.Font = Enum.Font.GothamBold
+retry.Font = Enum.Font.GothamBlack
+local retryEdge = Instance.new("UIStroke") -- рамка как у остальных кнопок
+retryEdge.ApplyStrokeMode, retryEdge.Color, retryEdge.Thickness = Enum.ApplyStrokeMode.Border, webbing, 3
+retryEdge.Parent = retry
 local phone = UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
 retry.Text = if phone then `Заново\n−{Config.RetryCost} с` else `R: на старт\n−{Config.RetryCost} с`
 if phone then

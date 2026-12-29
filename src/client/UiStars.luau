@@ -89,8 +89,24 @@ local function draw(s: Stars.Shift)
 					return
 				end
 				icon.label.TextColor3 = GOLD
-				icon.scale.Scale = 1.7
-				TweenService:Create(icon.scale, TweenInfo.new(0.35, Enum.EasingStyle.Back), { Scale = 1 }):Play()
+				-- Звезда прилетает с поворотом и становится на место, вокруг разлетаются искры.
+				icon.scale.Scale, icon.label.Rotation = 2.6, -140
+				local land = TweenInfo.new(0.38, Enum.EasingStyle.Back)
+				TweenService:Create(icon.scale, land, { Scale = 1 }):Play()
+				TweenService:Create(icon.label, land, { Rotation = 0 }):Play()
+				for j = 1, 8 do
+					local a = j / 8 * math.pi * 2
+					local x, y = 200 + (i - 2) * 122, 54
+					local spark = Instance.new("Frame")
+					spark.AnchorPoint, spark.Position = Vector2.new(0.5, 0.5), UDim2.fromOffset(x, y)
+					spark.Size, spark.Rotation = UDim2.fromOffset(10, 10), 45
+					spark.BackgroundColor3, spark.BorderSizePixel = if j % 2 == 0 then GOLD else CREAM, 0
+					spark.Parent = card
+					TweenService:Create(spark, TweenInfo.new(0.5, Enum.EasingStyle.Quad, Enum.EasingDirection.Out, 0, false, 0.18), {
+						Position = UDim2.fromOffset(x + math.cos(a) * 62, y + math.sin(a) * 50), Size = UDim2.fromOffset(2, 2), BackgroundTransparency = 1,
+					}):Play()
+					task.delay(0.75, spark.Destroy, spark)
+				end
 				Sounds.star(i)
 			end)
 		end

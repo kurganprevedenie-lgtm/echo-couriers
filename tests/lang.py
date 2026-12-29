@@ -47,6 +47,7 @@ def main():
         k,v=(x.replace("\\n","\n") for x in m.groups()); assert k not in keys,"перевод записан дважды: "+k; keys.add(k); values[k]=v
     missing=[]
     for d,_,fs in os.walk("src"):
+        if d=="src/first": continue # заставка держит оба языка у себя
         for f in sorted(fs):
             if not f.endswith(".luau") or f.startswith("Lang"): continue
             for o in scan(os.path.join(d,f)):

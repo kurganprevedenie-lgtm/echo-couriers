@@ -33,7 +33,10 @@ button.Position = UDim2.new(0, 14, 1, -14)
 button.Size = UDim2.fromOffset(118, 44)
 button.TextColor3 = cream
 button.TextSize = 15
-button.Font = Enum.Font.GothamBold
+button.Font = Enum.Font.GothamBlack
+local buttonEdge = Instance.new("UIStroke") -- рамка как у остальных кнопок
+buttonEdge.ApplyStrokeMode, buttonEdge.Color, buttonEdge.Thickness = Enum.ApplyStrokeMode.Border, Color3.fromRGB(52, 67, 91), 3
+buttonEdge.Parent = button
 button.Parent = gui
 rounded(button)
 

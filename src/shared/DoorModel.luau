@@ -1,0 +1,90 @@
+-- Двери по теме карт из простых деталей: у точки доставки (Doorstep.luau) и на карточках уровней (UiMenu.luau).
+local PetModel = require(script.Parent:WaitForChild("PetModel"))
+local M = Enum.Material
+local rgb, turn = Color3.fromRGB, CFrame.Angles
+local pi = math.pi
+local HINGE = Vector3.new(-1.25, 0, -0.3) -- петли двери
+
+-- Двери. Лицо в -Z, порог на y = 0. Группа door открывается, когда посылку поймали.
+local function basic(k, o)
+	k.box(0, 2.35, 0.1, 3.7, 4.7, 0.5, o.frame)
+	k.box(0, 2.05, -0.12, 2.7, 4.1, 0.3, o.inside or rgb(255, 226, 150), nil, M.Neon)
+	k.g("door")
+	k.box(0, 2.05, -0.32, 2.6, 4, 0.26, o.door)
+	k.egg(0.9, 2, -0.52, 0.32, 0.32, 0.32, o.knob or rgb(255, 210, 90))
+	k.g("body")
+	k.box(0, 0.35, -1.9, 3, 0.1, 1.7, o.mat) -- коврик
+end
+local DOORS = {}
+function DOORS.dock(k)
+	basic(k, { frame = rgb(110, 130, 175), door = rgb(235, 240, 250), mat = rgb(255, 154, 53), inside = rgb(120, 230, 255) })
+	k.both(function(s) k.box(s * 1.95, 2.35, -0.1, 0.22, 4.7, 0.5, rgb(90, 220, 255), nil, M.Neon) end)
+	k.box(0, 4.95, -0.4, 4.2, 0.5, 1.2, rgb(255, 154, 53))
+	k.g("door")
+	k.tube(0, 2.9, -0.44, 0.14, 1.2, 1.2, rgb(60, 80, 130), turn(0, pi / 2, 0))
+	k.tube(0, 2.9, -0.48, 0.14, 0.9, 0.9, rgb(120, 225, 255), turn(0, pi / 2, 0), M.Neon)
+	k.box(0, 1, -0.47, 2.6, 0.3, 0.06, rgb(255, 154, 53))
+end
+function DOORS.moscow(k)
+	basic(k, { frame = rgb(232, 214, 180), door = rgb(45, 120, 105), mat = rgb(190, 60, 70) })
+	k.box(0, 5, -0.6, 4.6, 0.35, 1.9, rgb(120, 60, 60))
+	k.egg(0, 5.25, -0.6, 4.7, 0.75, 2, rgb(250, 252, 255)) -- снег на козырьке
+	k.egg(-2.3, 0.4, -0.8, 1.5, 0.9, 1.3, rgb(250, 252, 255))
+	k.egg(2.3, 0.3, -0.6, 1.1, 0.7, 1, rgb(250, 252, 255))
+	k.egg(1.55, 4.1, -0.7, 0.55, 0.7, 0.55, rgb(255, 225, 140), nil, M.Neon)
+	k.g("door")
+	for _, y in { 1.1, 2.9 } do k.box(0, y, -0.47, 1.7, 1.2, 0.08, rgb(65, 150, 130)) end
+end
+function DOORS.garden(k)
+	local wood = rgb(150, 100, 60)
+	k.tube(0, 2.3, 0.15, 0.6, 5, 5, wood, turn(0, pi / 2, 0)) -- круглая дверь
+	k.tube(0, 2.3, -0.08, 0.3, 4.1, 4.1, rgb(255, 226, 150), turn(0, pi / 2, 0), M.Neon)
+	k.g("door")
+	k.tube(0, 2.3, -0.3, 0.26, 4, 4, rgb(105, 185, 90), turn(0, pi / 2, 0))
+	k.egg(1.2, 2.2, -0.5, 0.35, 0.35, 0.35, rgb(255, 210, 90))
+	k.g("body")
+	for i = 0, 6 do -- цветы по кругу
+		local a = pi * i / 6
+		k.egg(math.cos(a) * 2.5, 2.3 + math.sin(a) * 2.5, -0.2, 0.85, 0.85, 0.5, ({ rgb(255, 130, 175), rgb(255, 225, 110), rgb(255, 255, 255) })[i % 3 + 1])
+	end
+	k.box(0, 0.35, -1.9, 3, 0.1, 1.7, rgb(200, 160, 100))
+end
+function DOORS.abyss(k)
+	local shell = rgb(255, 175, 165)
+	basic(k, { frame = rgb(60, 110, 140), door = rgb(250, 205, 180), mat = rgb(110, 220, 210), inside = rgb(130, 250, 230), knob = rgb(255, 255, 255) })
+	for i = -2, 2 do -- ракушка сверху
+		k.egg(i * 0.85, 5.2 - math.abs(i) * 0.3, -0.1, 1, 1.9, 0.8, if i % 2 == 0 then shell else rgb(255, 215, 200), turn(0, 0, i * -0.35))
+	end
+	k.both(function(s)
+		k.egg(s * 2.2, 1, -0.3, 0.5, 2, 0.5, rgb(70, 210, 160), turn(0, 0, s * -0.15))
+		k.egg(s * 2.5, 0.4, -0.7, 0.9, 0.7, 0.8, rgb(255, 120, 140))
+	end)
+end
+function DOORS.village(k)
+	basic(k, { frame = rgb(245, 235, 215), door = rgb(90, 140, 200), mat = rgb(200, 90, 70) })
+	k.box(-1.2, 5.2, -0.4, 3.2, 0.35, 1.9, rgb(185, 75, 55), turn(0, 0, 0.5)) -- крыша
+	k.box(1.2, 5.2, -0.4, 3.2, 0.35, 1.9, rgb(205, 90, 65), turn(0, 0, -0.5))
+	k.up(2.4, 0.5, -0.8, 0.9, 1, rgb(200, 110, 70)) -- горшок с цветком
+	k.egg(2.4, 1.5, -0.8, 0.9, 0.9, 0.9, rgb(255, 205, 70))
+	k.egg(2.4, 1.5, -1.2, 0.4, 0.4, 0.2, rgb(120, 75, 45))
+	k.g("door")
+	for x = -1, 1 do k.box(x * 0.8, 2.05, -0.47, 0.1, 3.8, 0.06, rgb(65, 110, 165)) end
+end
+function DOORS.kitchen(k)
+	basic(k, { frame = rgb(200, 130, 75), door = rgb(235, 175, 105), mat = rgb(255, 245, 225), knob = rgb(230, 60, 80) }) -- печенье с глазурью
+	for i = -3, 3 do k.egg(i * 0.62, 4.85 - (i % 2) * 0.12, -0.25, 0.8, 0.9, 0.75, rgb(255, 250, 245)) end
+	k.both(function(s) k.egg(s * 1.85, 2.4, -0.15, 0.4, 0.4, 0.4, if s < 0 then rgb(110, 205, 255) else rgb(255, 130, 175)) k.egg(s * 1.85, 1.1, -0.15, 0.4, 0.4, 0.4, rgb(255, 210, 90)) end)
+	k.g("door")
+	for _, d in { { -0.6, 3 }, { 0.5, 1.2 }, { -0.4, 0.8 }, { 0.6, 3.3 } } do k.egg(d[1], d[2], -0.46, 0.45, 0.45, 0.16, rgb(95, 55, 35)) end
+end
+
+local DoorModel = {}
+
+-- id: карта. Группу door поворачивает PetModel.place.
+function DoorModel.new(id: string): PetModel.Body
+	local body = PetModel.make("Door", DOORS[id] or DOORS.dock)
+	body.pivots = { door = HINGE }
+	return body
+end
+
+return DoorModel
