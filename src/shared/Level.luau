@@ -1,6 +1,7 @@
 -- Уровень «Док 7»: стены и маршруты. x и z в studs, центр карты 0, 0.
 export type Wall = { x: number, z: number, w: number, d: number }
-export type Route = { name: string, line: string, sx: number, sz: number, yaw: number, gx: number, gz: number }
+-- id: имя модели в папке Characters, after: фраза в сцене после доставки
+export type Route = { id: string, name: string, line: string, after: string, sx: number, sz: number, yaw: number, gx: number, gz: number, cx: number, cz: number }
 
 local walls: { Wall } = {
 	-- Края дока
@@ -13,50 +14,26 @@ local walls: { Wall } = {
 	{ x = 45, z = -42, w = 42, d = 30 },
 	{ x = -45, z = 42, w = 42, d = 30 },
 	{ x = 45, z = 42, w = 42, d = 30 },
-	-- Диспетчерская и ящики на перекрёстках
+	-- Диспетчерская в центре
 	{ x = 0, z = 0, w = 16, d = 16 },
-	{ x = 0, z = -46, w = 10, d = 10 },
-	{ x = 0, z = 46, w = 10, d = 10 },
-	{ x = -46, z = 0, w = 10, d = 10 },
-	{ x = 46, z = 0, w = 10, d = 10 },
 }
 
--- Ящики, которые ломаются от удара. Перед каждой поездкой снова целые.
-local crates: { { x: number, z: number } } = {}
-for _, sx in { -1, 1 } do
-	for _, sz in { -1, 1 } do
-		table.insert(crates, { x = 14 * sx, z = 46 * sz })
-		table.insert(crates, { x = 46 * sx, z = 16 * sz })
-		table.insert(crates, { x = 82 * sx, z = 42 * sz })
-		table.insert(crates, { x = 42 * sx, z = 78 * sz })
-	end
-end
-
--- Батарейки с секундами. Каждую можно взять один раз за смену.
-local cells: { { x: number, z: number } } = {}
-for _, sx in { -1, 1 } do
-	for _, sz in { -1, 1 } do
-		table.insert(cells, { x = 14 * sx, z = 28 * sz })
-		table.insert(cells, { x = 28 * sx, z = 16 * sz })
-		table.insert(cells, { x = 84 * sx, z = 66 * sz })
-		table.insert(cells, { x = 66 * sx, z = 82 * sz })
-	end
-end
-
+-- Точки доставки: сначала близко, у диспетчерской, потом у ворот складов на другом конце дока.
+-- cx, cz: кружок с секундами по пути к цели, виден только в своей поездке.
 -- yaw = 0 смотрит в сторону -Z
 local routes: { Route } = {
-	{ name = "Бип-3", line = "Лампочки для оранжереи. Не трясти!", sx = 0, sz = 88, yaw = 0, gx = 0, gz = -86 },
-	{ name = "Тётя Гайка", line = "Суп для ремонтной бригады. Ещё горячий.", sx = -88, sz = 0, yaw = -math.pi / 2, gx = 86, gz = 0 },
-	{ name = "Модуль Квант", line = "Коробка с надписью «не открывать». Она мурлычет.", sx = 88, sz = -86, yaw = math.pi / 2, gx = -86, gz = 86 },
-	{ name = "Полкило", line = "Самый маленький робот везёт самый большой болт.", sx = -88, sz = -86, yaw = -math.pi / 2, gx = 86, gz = 86 },
-	-- Вторая половина смены: навстречу собственным эхо.
-	{ name = "Шпуля", line = "Сорок метров кабеля. Уже запутался.", sx = 0, sz = -88, yaw = math.pi, gx = 0, gz = 86 },
-	{ name = "Фотон Петрович", line = "Вчерашняя газета. Новости летели долго.", sx = 88, sz = 0, yaw = math.pi / 2, gx = -86, gz = 0 },
-	{ name = "Бабуля Резистор", line = "Кактус для капитана. Обнимать нельзя.", sx = -88, sz = 86, yaw = -math.pi / 2, gx = 86, gz = -86 },
-	{ name = "Стажёр Ноль", line = "Первый рабочий день. Груз: собственная инструкция.", sx = 88, sz = 86, yaw = math.pi / 2, gx = -86, gz = -86 },
+	{ id = "bip3", name = "Бип-3", line = "Лампочки для оранжереи. Не трясти!", after = "Довёз! Ни одна лампочка не лопнула. Почти.", sx = 0, sz = 88, yaw = 0, gx = 0, gz = 20, cx = 0, cz = 55 },
+	{ id = "gaika", name = "Тётя Гайка", line = "Суп для ремонтной бригады. Ещё горячий.", after = "Суп ещё горячий. Крышку, правда, потеряла.", sx = -88, sz = 0, yaw = -math.pi / 2, gx = 0, gz = -20, cx = -45, cz = -8 },
+	{ id = "kvant", name = "Модуль Квант", line = "Коробка с надписью «не открывать». Она мурлычет.", after = "Коробка больше не мурлычет. Теперь она храпит.", sx = 88, sz = -86, yaw = math.pi / 2, gx = 45, gz = 20, cx = 82, cz = -30 },
+	{ id = "polkilo", name = "Полкило", line = "Самый маленький робот везёт самый большой болт.", after = "Болт на месте. Можно я теперь прилягу?", sx = -88, sz = -86, yaw = -math.pi / 2, gx = 45, gz = -20, cx = -10, cz = -60 },
+	-- Дальше путь длиннее и идёт мимо тех, кто уже доехал.
+	{ id = "shpulya", name = "Шпуля", line = "Сорок метров кабеля. Уже запутался.", after = "Сорок метров кабеля. Тридцать девять на мне.", sx = 0, sz = -88, yaw = math.pi, gx = -45, gz = 20, cx = -14, cz = -42 },
+	{ id = "foton", name = "Фотон Петрович", line = "Вчерашняя газета. Новости летели долго.", after = "Газета вчерашняя, зато новости хорошие.", sx = 88, sz = 0, yaw = math.pi / 2, gx = -45, gz = -20, cx = 45, cz = 0 },
+	{ id = "rezistor", name = "Бабуля Резистор", line = "Кактус для капитана. Обнимать нельзя.", after = "Кактус доехал. Обняла один раз. Зря.", sx = -88, sz = 86, yaw = -math.pi / 2, gx = 45, gz = -66, cx = -14, cz = 45 },
+	{ id = "nol", name = "Стажёр Ноль", line = "Первый рабочий день. Груз: собственная инструкция.", after = "Инструкцию доставил! Надо было сначала прочитать.", sx = 88, sz = 86, yaw = math.pi / 2, gx = -45, gz = -66, cx = 14, cz = 45 },
 }
 
-local Level = { size = 204, walls = walls, crates = crates, cells = cells, routes = routes }
+local Level = { size = 204, walls = walls, routes = routes }
 
 function Level.blocked(x: number, z: number, radius: number): boolean
 	for _, wall in walls do
@@ -67,28 +44,6 @@ function Level.blocked(x: number, z: number, radius: number): boolean
 		end
 	end
 	return false
-end
-
--- Номер целого ящика, которого касается робот, или nil.
-function Level.touchedCrate(x: number, z: number, radius: number, size: number, broken: { [number]: boolean }): number?
-	for i, crate in crates do
-		local dx = math.max(math.abs(x - crate.x) - size / 2, 0)
-		local dz = math.max(math.abs(z - crate.z) - size / 2, 0)
-		if not broken[i] and dx * dx + dz * dz < radius * radius then
-			return i
-		end
-	end
-	return nil
-end
-
--- Номер несобранной батарейки рядом с роботом, или nil.
-function Level.touchedCell(x: number, z: number, radius: number, taken: { [number]: boolean }): number?
-	for i, cell in cells do
-		if not taken[i] and (x - cell.x) ^ 2 + (z - cell.z) ^ 2 < radius * radius then
-			return i
-		end
-	end
-	return nil
 end
 
 return Level

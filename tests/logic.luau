@@ -20,6 +20,14 @@ near((Recording.sample(f, -1)), 0)
 near((Recording.sample(f, 1)), 10)
 near((Recording.sample(f, 99)), 20)
 
+-- У каждого персонажа своё имя файла и фраза для сцены.
+local ids = {}
+for _, r in Level.routes do
+	assert(r.id and not ids[r.id], r.name .. ": id повторяется или его нет")
+	assert(r.after and r.after ~= "", r.name .. ": нет фразы для сцены")
+	ids[r.id] = true
+end
+
 -- Каждый маршрут должен быть проходимым (поиск в ширину по сетке).
 for _, r in Level.routes do
 	assert(not Level.blocked(r.sx, r.sz, Config.Radius), r.name .. ": старт в стене")
@@ -92,26 +100,15 @@ for _ = 1, 170 do
 end
 near(body.speed, Config.Speed)
 
--- Ящики стоят не в стенах и не на старте или финише, ломаются один раз.
-for i, crate in Level.crates do
-	assert(not Level.blocked(crate.x, crate.z, Config.CrateSize / 2), "ящик в стене")
-	assert(Level.touchedCrate(crate.x, crate.z, 1, Config.CrateSize, {}) == i)
-	assert(Level.touchedCrate(crate.x, crate.z, 1, Config.CrateSize, { [i] = true }) == nil)
-end
+-- Кружок с секундами: не в стене, не на старте и не на финише, и по пути, без большого крюка.
 for _, r in Level.routes do
-	assert(not Level.touchedCrate(r.sx, r.sz, 4, Config.CrateSize, {}), r.name .. ": ящик на старте")
-	assert(not Level.touchedCrate(r.gx, r.gz, 4, Config.CrateSize, {}), r.name .. ": ящик на финише")
-end
-
--- Батарейки можно взять: они не в стенах, не на старте и берутся один раз.
-for i, cell in Level.cells do
-	assert(not Level.blocked(cell.x, cell.z, Config.Radius + 1), "батарейка в стене")
-	assert(not Level.touchedCrate(cell.x, cell.z, 2, Config.CrateSize, {}), "батарейка в ящике")
-	assert(Level.touchedCell(cell.x, cell.z, 1, {}) == i)
-	assert(Level.touchedCell(cell.x, cell.z, 1, { [i] = true }) == nil)
-	for _, r in Level.routes do
-		assert((r.sx - cell.x) ^ 2 + (r.sz - cell.z) ^ 2 > Config.CellRadius ^ 2, "батарейка на старте")
+	local function dist(ax, az, bx, bz)
+		return math.sqrt((ax - bx) ^ 2 + (az - bz) ^ 2)
 	end
+	assert(not Level.blocked(r.cx, r.cz, Config.Radius + 1), r.name .. ": кружок в стене")
+	local first, second = dist(r.sx, r.sz, r.cx, r.cz), dist(r.cx, r.cz, r.gx, r.gz)
+	assert(first > 15 and second > 15, r.name .. ": кружок слишком близко к старту или финишу")
+	assert(first + second < dist(r.sx, r.sz, r.gx, r.gz) * 1.25, r.name .. ": кружок не по пути")
 end
 
 body = { x = 97.5, z = 75, yaw = -0.3, speed = Config.Speed }
@@ -178,11 +175,22 @@ for _, offset in { -1.5, 0, 1.5 } do
 	assert(math.abs(body.x) > 3, `эхо не отбросило робота вбок, смещение {offset}`)
 end
 
--- Робот-водитель проезжает всю смену по настоящей физике и не объезжает эхо.
+-- Робот-водитель проезжает всю смену по настоящей физике и не объезжает едущие эхо.
+-- Доехавшие роботы стоят у своих финишей, их надо объезжать.
+local parkedSpots = {}
+local function obstructed(x, z)
+	for _, spot in parkedSpots do
+		if (x - spot.x) ^ 2 + (z - spot.z) ^ 2 < 36 then
+			return true
+		end
+	end
+	return Level.blocked(x, z, Config.Radius + 1)
+end
+
 local function clear(ax, az, bx, bz)
 	local steps = math.max(1, math.ceil(math.sqrt((bx - ax) ^ 2 + (bz - az) ^ 2)))
 	for i = 0, steps do
-		if Level.blocked(ax + (bx - ax) * i / steps, az + (bz - az) * i / steps, Config.Radius + 1) then
+		if obstructed(ax + (bx - ax) * i / steps, az + (bz - az) * i / steps) then
 			return false
 		end
 	end
@@ -206,7 +214,7 @@ local function findPath(r)
 		for _, d in { { 2, 0 }, { -2, 0 }, { 0, 2 }, { 0, -2 }, { 2, 2 }, { 2, -2 }, { -2, 2 }, { -2, -2 } } do
 			local nx, nz = node.x + d[1], node.z + d[2]
 			local key = nx .. "," .. nz
-			if not seen[key] and not Level.blocked(nx, nz, Config.Radius + 1) then
+			if not seen[key] and not obstructed(nx, nz) then
 				seen[key] = true
 				table.insert(queue, { x = nx, z = nz, from = node })
 			end
@@ -215,45 +223,24 @@ local function findPath(r)
 	error(r.name .. ": нет пути")
 end
 
--- По дороге водитель заезжает максимум за двумя батарейками, если крюк небольшой.
-local function planPath(r, taken)
-	local function dist(ax, az, bx, bz)
-		return math.sqrt((ax - bx) ^ 2 + (az - bz) ^ 2)
-	end
-	local x, z, path, stops, used = r.sx, r.sz, {}, {}, {}
-	for _ = 1, 2 do
-		local best, bestDetour = nil, 22
-		for i, cell in Level.cells do
-			local detour = dist(x, z, cell.x, cell.z) + dist(cell.x, cell.z, r.gx, r.gz) - dist(x, z, r.gx, r.gz)
-			if not taken[i] and not used[i] and detour < bestDetour then
-				best, bestDetour = i, detour
-			end
-		end
-		if not best then
-			break
-		end
-		used[best] = true
-		local cell = Level.cells[best]
-		for _, node in findPath({ name = r.name, sx = x, sz = z, gx = cell.x, gz = cell.z }) do
-			table.insert(path, node)
-		end
-		table.insert(stops, #path)
-		x, z = cell.x, cell.z
-	end
-	for _, node in findPath({ name = r.name, sx = x, sz = z, gx = r.gx, gz = r.gz }) do
+-- Водитель едет через кружок к цели.
+local function planPath(r)
+	local path = findPath({ name = r.name, sx = r.sx, sz = r.sz, gx = r.cx, gz = r.cz })
+	local stops = { #path }
+	for _, node in findPath({ name = r.name, sx = r.cx, sz = r.cz, gx = r.gx, gz = r.gz }) do
 		table.insert(path, node)
 	end
 	table.insert(stops, #path)
 	return path, stops
 end
 
-local echoes, battery, taken = {}, Config.Battery, {}
+local echoes, battery = {}, Config.Battery
 for index, r in Level.routes do
-	local path, stops = planPath(r, taken)
-	local cellsTaken = 0
+	local path, stops = planPath(r)
+	local cellTaken = false
 	local car = { x = r.sx, z = r.sz, yaw = r.yaw, speed = 0 }
 	local rec, clock, hits, seenIndex = {}, 0, 0, 1
-	local broken, crashes = {}, 0
+	local crashes = 0
 	repeat
 		-- Если путь временно не виден, едем к прежней точке, а не назад к старту.
 		-- Дальше ближайшей остановки не заглядываем, чтобы не проехать мимо батарейки.
@@ -276,16 +263,9 @@ for index, r in Level.routes do
 		if Driving.step(car, diff / (Config.TurnSpeed * dt), math.abs(diff) > 1 and car.speed > 8, dt) then
 			crashes += 1
 		end
-		local cell = Level.touchedCell(car.x, car.z, Config.CellRadius, taken)
-		if cell then
-			taken[cell] = true
-			cellsTaken += 1
+		if not cellTaken and math.sqrt((r.cx - car.x) ^ 2 + (r.cz - car.z) ^ 2) < Config.CellRadius then
+			cellTaken = true
 			battery += Config.CellBonus
-		end
-		local crate = Level.touchedCrate(car.x, car.z, Config.Radius, Config.CrateSize, broken)
-		if crate then
-			broken[crate] = true
-			car.speed *= Config.CrateSlow
 		end
 		clock += dt
 		Recording.add(rec, clock, car.x, car.z, car.yaw)
@@ -294,28 +274,22 @@ for index, r in Level.routes do
 			local parked = not Recording.active(echo.rec, clock)
 			if parked then
 				eyaw += (clock - echo.rec[#echo.rec].t) * Config.CheerSpin
-			else
-				local hit = Level.touchedCrate(ex, ez, Config.Radius, Config.CrateSize, broken)
-				if hit then
-					broken[hit] = true
-				end
 			end
-			do
-				if Driving.hitEcho(car, ex, ez, eyaw) and not parked and clock >= echo.hitUntil then
-					hits += 1
-					battery -= Config.HitCost
-					echo.hitUntil = clock + Config.HitCooldown
-				end
+			if Driving.hitEcho(car, ex, ez, eyaw) and not parked and clock >= echo.hitUntil then
+				hits += 1
+				battery -= Config.HitCost
+				echo.hitUntil = clock + Config.HitCooldown
 			end
 		end
 		assert(clock < 30, r.name .. ": робот-водитель не доехал за 30 секунд")
 	until math.sqrt((r.gx - car.x) ^ 2 + (r.gz - car.z) ^ 2) < Config.GoalRadius
 	battery -= clock
 	assert(battery > 0, r.name .. ": не хватило заряда")
+	table.insert(parkedSpots, { x = car.x, z = car.z })
 	table.insert(echoes, { rec = rec, hitUntil = 0 })
 	for _, echo in echoes do
 		echo.hitUntil = 0
 	end
-	print(string.format("  %d. %s: %.1f с, ударов об эхо: %d, о стены: %d, батареек: %d, заряд %.0f", index, r.name, clock, hits, crashes, cellsTaken, battery))
+	print(string.format("  %d. %s: %.1f с, ударов об эхо: %d, о стены: %d, кружок: %s, заряд %.0f", index, r.name, clock, hits, crashes, if cellTaken then "да" else "нет", battery))
 end
 print("OK: запись, маршруты, езда и вся смена")

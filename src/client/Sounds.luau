@@ -36,8 +36,8 @@ function Sounds.pickup()
 	task.delay(0.07, pulse, signal, 2.1, 0.35, 0.14)
 end
 
-function Sounds.crash(strong: boolean)
-	pulse(impact, if strong then 0.6 else 1.1, if strong then 0.6 else 0.4, 0.3)
+function Sounds.crash()
+	pulse(impact, 0.6, 0.6, 0.3)
 end
 
 local function delivery(final: boolean)

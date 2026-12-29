@@ -1,4 +1,4 @@
--- Батарейка на дороге: даёт секунды тому, кто через неё проехал.
+-- Кружок на полу с числом секунд. Проехал через него: секунды твои.
 export type Look = { Color: Color3, Material: Enum.Material }
 
 local CellModel = {}
@@ -6,35 +6,41 @@ local CellModel = {}
 function CellModel.new(look: Look, x: number, z: number, seconds: number): Model
 	local model = Instance.new("Model")
 	model.Name = "Cell"
-	local function block(size: Vector3, y: number, color: Color3, material: Enum.Material): Part
+	local function disk(width: number, y: number, color: Color3, material: Enum.Material)
 		local p = Instance.new("Part")
+		p.Shape = Enum.PartType.Cylinder
 		p.Anchored = true
 		p.CanCollide = false
-		p.Size = size
-		p.Position = Vector3.new(x, y, z)
+		p.CastShadow = false
+		p.Size = Vector3.new(0.1, width, width)
+		p.CFrame = CFrame.new(x, y, z) * CFrame.Angles(0, 0, math.pi / 2)
 		p.Color = color
 		p.Material = material
 		p.Parent = model
-		return p
 	end
-	local dark = Color3.fromRGB(38, 44, 60)
-	block(Vector3.new(4, 0.2, 4), 0.1, look.Color, look.Material) -- светящаяся площадка, видна издалека
-	block(Vector3.new(2, 0.6, 2), 0.5, dark, Enum.Material.SmoothPlastic)
-	block(Vector3.new(1.8, 1.8, 1.8), 1.7, look.Color, look.Material)
-	local cap = block(Vector3.new(0.9, 0.5, 0.9), 2.8, dark, Enum.Material.SmoothPlastic)
+	disk(8, 0.05, look.Color, look.Material) -- светящийся ободок
+	disk(6.8, 0.1, Color3.fromRGB(38, 26, 60), Enum.Material.SmoothPlastic)
 
-	local gui = Instance.new("BillboardGui")
-	gui.Size = UDim2.fromScale(6, 3)
-	gui.StudsOffsetWorldSpace = Vector3.new(0, 2.5, 0)
-	gui.AlwaysOnTop = true
-	gui.Parent = cap
+	local face = Instance.new("Part")
+	face.Anchored = true
+	face.CanCollide = false
+	face.CastShadow = false
+	face.Transparency = 1
+	face.Size = Vector3.new(6, 0.05, 6)
+	face.Position = Vector3.new(x, 0.2, z)
+	face.Parent = model
+	local gui = Instance.new("SurfaceGui")
+	gui.Face = Enum.NormalId.Top
+	gui.CanvasSize = Vector2.new(200, 200)
+	gui.LightInfluence = 0
+	gui.Parent = face
 	local text = Instance.new("TextLabel")
 	text.Size = UDim2.fromScale(1, 1)
 	text.BackgroundTransparency = 1
+	text.Rotation = 90 -- иначе для камеры число лежит боком
 	text.TextScaled = true
 	text.Font = Enum.Font.GothamBlack
 	text.TextColor3 = Color3.new(1, 1, 1)
-	text.TextStrokeTransparency = 0.2
 	text.Text = `+{seconds}`
 	text.Parent = gui
 	return model

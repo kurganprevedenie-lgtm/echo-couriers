@@ -7,6 +7,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared:WaitForChild("Config"))
 local CellModel = require(Shared:WaitForChild("CellModel"))
 local Driving = require(Shared:WaitForChild("Driving"))
+local Cutscene = require(script.Parent:WaitForChild("Cutscene"))
 local Effects = require(script.Parent:WaitForChild("Effects"))
 local GoalArrow = require(Shared:WaitForChild("GoalArrow"))
 local Level = require(Shared:WaitForChild("Level"))
@@ -40,14 +41,9 @@ floor.CanCollide = true -- по полу прыгают обломки
 for _, wall in Level.walls do
 	part("Wall", Vector3.new(wall.w, 6, wall.d), Vector3.new(wall.x, 3, wall.z), Theme.Wall)
 end
-local crateParts: { Part } = {}
-for i, crate in Level.crates do
-	crateParts[i] = part("Crate", Vector3.new(Config.CrateSize, 4, Config.CrateSize), Vector3.new(crate.x, 2, crate.z), Theme.Crate)
-end
 local cellModels: { Model } = {}
-for i, cell in Level.cells do
-	cellModels[i] = CellModel.new(Theme.Cell, cell.x, cell.z, Config.CellBonus)
-	cellModels[i].Parent = world
+for i, route in Level.routes do
+	cellModels[i] = CellModel.new(Theme.Cell, route.cx, route.cz, Config.CellBonus)
 end
 local goal = part("Goal", Vector3.new(8, 0.4, 8), Vector3.zero, Theme.Goal)
 
@@ -67,10 +63,10 @@ local player = makeRobot(Theme.Robot, 0)
 local smoke, joy = Effects.smoke(player), Effects.joy(player)
 local arrow = GoalArrow.new(Theme.Goal)
 local routeIndex, battery = 1, Config.Battery
-local state = "ready" -- ready | drive | cheer | over
+local state = "ready" -- ready | drive | cheer | scene | over
+local sceneTime = 0
 local cheerTime = 0 -- сколько игрок уже радуется
-local broken: { [number]: boolean } = {} -- сломанные ящики
-local taken: { [number]: boolean } = {} -- собранные батарейки, до конца смены
+local taken: { [number]: boolean } = {} -- в каких поездках кружок уже собран, до конца смены
 local body: Driving.Body = { x = 0, z = 0, yaw = 0, speed = 0 }
 local clock, nextSample, hitUntil = 0, 0, 0
 local frames: { Recording.Frame } = {}
@@ -81,9 +77,8 @@ local function startRoute()
 	clock, nextSample, hitUntil = 0, 0, 0
 	frames = {}
 	cheerTime = 0
-	broken = {}
-	for _, crate in crateParts do
-		crate.Parent = world
+	for i, model in cellModels do
+		model.Parent = if i == routeIndex and not taken[i] then world else nil
 	end
 	goal.Position = Vector3.new(route.gx, 0.2, route.gz)
 	place(player, body.x, body.z, body.yaw)
@@ -102,9 +97,6 @@ local function restartShift()
 	end
 	echoes = {}
 	taken = {}
-	for _, model in cellModels do
-		model.Parent = world
-	end
 	routeIndex, battery = 1, Config.Battery
 	startRoute()
 end
@@ -139,6 +131,11 @@ UserInputService.InputBegan:Connect(function(input, processed)
 	end
 	if state == "cheer" then
 		return
+	elseif state == "scene" then
+		-- Небольшая пауза, чтобы не пропустить сцену случайно.
+		if sceneTime > 0.5 then
+			sceneTime = Config.SceneTime
+		end
 	elseif input.KeyCode == Enum.KeyCode.R then
 		if state == "over" then
 			restartShift()
@@ -163,18 +160,6 @@ local function hop(t: number): number
 	return math.abs(math.sin(t * 6)) * 1.5
 end
 
--- Ломает ящик, если робот его задел. Возвращает true, если сломал.
-local function breakCrate(x: number, z: number): boolean
-	local i = Level.touchedCrate(x, z, Config.Radius, Config.CrateSize, broken)
-	if not i then
-		return false
-	end
-	broken[i] = true
-	crateParts[i].Parent = nil
-	Effects.burst(world, crateParts[i].Position, Theme.Crate, 14)
-	return true
-end
-
 -- Эхо едет по записи, а доехав, крутится на месте и радуется.
 local function moveEcho(echo: Echo): (number, number, number, boolean)
 	local x, z, yaw = Recording.sample(echo.frames, clock)
@@ -186,7 +171,6 @@ local function moveEcho(echo: Echo): (number, number, number, boolean)
 		place(echo.robot, x, z, yaw, hop(t))
 	else
 		place(echo.robot, x, z, yaw)
-		breakCrate(x, z)
 	end
 	return x, z, yaw, parked
 end
@@ -208,11 +192,7 @@ local function drive(dt: number)
 	if Driving.step(body, turn, brake, dt, not usesTouch and not gas()) then
 		-- Куски стены летят от носа робота.
 		Effects.burst(world, Vector3.new(body.x - math.sin(body.yaw) * 3, 2, body.z - math.cos(body.yaw) * 3), Theme.Wall, 10)
-		Sounds.crash(true)
-	end
-	if breakCrate(body.x, body.z) then
-		body.speed *= Config.CrateSlow
-		Sounds.crash(false)
+		Sounds.crash()
 	end
 
 	for _, echo in echoes do
@@ -226,10 +206,10 @@ local function drive(dt: number)
 		end
 	end
 	local x, z = body.x, body.z
-	local cell = Level.touchedCell(x, z, Config.CellRadius, taken)
-	if cell then
-		taken[cell] = true
-		cellModels[cell].Parent = nil
+	local cell = Level.routes[routeIndex]
+	if not taken[routeIndex] and math.sqrt((cell.cx - x) ^ 2 + (cell.cz - z) ^ 2) < Config.CellRadius then
+		taken[routeIndex] = true
+		cellModels[routeIndex].Parent = nil
 		battery += Config.CellBonus
 		Ui.addSeconds(Config.CellBonus)
 		Sounds.pickup()
@@ -247,11 +227,7 @@ local function drive(dt: number)
 		state = "over"
 	elseif math.sqrt((route.gx - x) ^ 2 + (route.gz - z) ^ 2) < Config.GoalRadius then
 		Recording.add(frames, clock + 0.001, x, z, body.yaw)
-		if routeIndex == #Level.routes then
-			state = "over"
-		else
-			state = "cheer"
-		end
+		state = "cheer"
 	end
 end
 
@@ -264,11 +240,28 @@ local function cheer(dt: number)
 		moveEcho(echo)
 	end
 	if state == "cheer" and cheerTime >= Config.CheerTime then
-		local robot = makeRobot(Theme.Echo, Theme.EchoTransparency)
-		table.insert(echoes, { frames = frames, robot = robot, joy = Effects.joy(robot), hitUntil = 0 })
-		routeIndex += 1
-		startRoute()
+		state = "scene"
+		sceneTime = 0
+		Cutscene.show(routeIndex)
 	end
+end
+
+-- Сцена с персонажем. После неё следующая поездка или конец смены.
+local function scene(dt: number)
+	sceneTime += dt
+	if sceneTime < Config.SceneTime then
+		Cutscene.update(sceneTime)
+		return
+	end
+	Cutscene.hide()
+	if routeIndex == #Level.routes then
+		state = "over"
+		return
+	end
+	local robot = makeRobot(Theme.Echo, Theme.EchoTransparency)
+	table.insert(echoes, { frames = frames, robot = robot, joy = Effects.joy(robot), hitUntil = 0 })
+	routeIndex += 1
+	startRoute()
 end
 
 -- До старта видна вся карта, во время езды камера приближается и следует за роботом.
@@ -315,13 +308,18 @@ RunService.RenderStepped:Connect(function(dt)
 			left -= step
 		end
 	end
+	if state == "scene" then
+		scene(dt)
+	end
 	local won = state == "cheer" or (state == "over" and battery > 0)
 	if won then
 		cheer(dt)
 	end
 	joy.Enabled = won and state ~= "ready"
 	smoke.Enabled = (body.smoke or 0) > 0 and not won
-	updateCamera(dt)
+	if state ~= "scene" then
+		updateCamera(dt)
+	end
 	updateArrow()
 	player.Color = if clock < hitUntil then Theme.HitColor else Theme.Robot.Color
 

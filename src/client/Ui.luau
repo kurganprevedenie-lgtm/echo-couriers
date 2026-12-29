@@ -9,7 +9,7 @@ local Config = require(Shared:WaitForChild("Config"))
 local Sounds = require(script.Parent:WaitForChild("Sounds"))
 
 export type View = {
-	state: string, -- ready | drive | cheer | over
+	state: string, -- ready | drive | cheer | scene | over
 	battery: number,
 	routeIndex: number,
 	routeCount: number,
@@ -185,6 +185,7 @@ end
 
 function Ui.update(view: View)
 	Sounds.update(view)
+	gui.Enabled = view.state ~= "scene"
 	updateBattery(view.battery)
 	-- Только самое нужное: длинный текст во время езды никто не читает.
 	local touch = UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
