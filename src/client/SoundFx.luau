@@ -67,8 +67,13 @@ local IDS = {
 	thruster = "rbxassetid://9119663854",
 	applause = "rbxassetid://9113138035",
 	tripSpare = "rbxassetid://9114132512", -- запасной старт поездки из библиотеки
+	motor = "rbxassetid://9114260905", -- такси Гены в сцене «Москвы»
 	vroom = "rbxassetid://9114831574", -- рёв машины на старте
 	whoosh = "rbxassetid://9126229255",
+	-- победа
+	victory = "rbxassetid://12222253",
+	partyHorn = "rbxassetid://9117240797",
+	partyHornLong = "rbxassetid://9117240781",
 	boom = "rbxasset://sounds/impact_explosion_03.mp3", -- лежит в самом Roblox
 	thud = "rbxasset://sounds/action_jump_land.mp3",
 }
@@ -82,6 +87,7 @@ scene.Parent = folder
 -- Сцены звучат в небольшом зале, а под водой глуше.
 local hall = Instance.new("SoundGroup")
 hall.Name = "SceneHall"
+hall.Volume = 2.2 -- общая громкость сцен: тише или громче меняем здесь
 hall.Parent = SoundService
 local echo = Instance.new("ReverbSoundEffect")
 echo.DecayTime = 1.4
@@ -164,20 +170,24 @@ function SoundFx.tick(left: number)
 	play(IDS.bell, 0.3, 0.6 + (5 - left) * 0.06, 0.25)
 end
 
+-- Смена пройдена: самая большая победа.
 function SoundFx.win()
-	play(IDS.crowd, 0.18, 1, 4.5)
+	play(IDS.crowd, 0.45, 1, 6)
+	play(IDS.victory, 0.45, 1, 1.6)
+	task.delay(0.9, play, IDS.partyHornLong, 0.3, 1, 1.6)
+	task.delay(1.4, play, IDS.chimes, 0.35, 1, 2.6)
 end
 
 -- Сцена
 function SoundFx.rocket()
-	play(IDS.rocket, 0.04, 1.5 * vary(0.15), 0.55, scene)
+	play(IDS.rocket, 0.02, 1.5 * vary(0.15), 0.55, scene)
 end
 
 function SoundFx.firework(crackle: boolean)
 	-- Мягкий хлопок вместо взрыва: салют не должен заглушать мелодию.
-	play(IDS.thud, 0.12, 0.7 * vary(0.15), 0.35, scene)
+	play(IDS.thud, 0.055, 0.7 * vary(0.15), 0.35, scene)
 	if crackle then
-		play(IDS.crackle, 0.05, 1.1, 1.2, scene)
+		play(IDS.crackle, 0.025, 1.1, 1.2, scene)
 	end
 end
 
@@ -212,10 +222,35 @@ function SoundFx.entrance(id: string)
 	end
 end
 
--- Персонаж встал на место: две мягкие ноты.
+-- Персонаж встал на место: победа. Три варианта по кругу, чтобы не надоедало, и каждый раз радуется толпа.
+local wins = 0
+local shown = 0 -- номер сцены: если её пропустили, отложенные звуки уже не играют
+local function later(delay: number, id: string, volume: number, speed: number, duration: number)
+	local mine = shown
+	task.delay(delay, function()
+		if mine == shown then
+			play(id, volume, speed, duration, scene)
+		end
+	end)
+end
 function SoundFx.present()
-	play(IDS.bell, 0.1, 0.8, 0.9, scene)
-	task.delay(0.13, play, IDS.bell, 0.1, 1.2, 1.2, scene)
+	wins += 1
+	local kind = wins % 3
+	if kind == 1 then
+		-- Колокольчики вверх по ступенькам
+		for i, note in { 1, 1.26, 1.5, 2 } do
+			later((i - 1) * 0.12, IDS.bell, 0.2, note, if i == 4 then 1.4 else 0.6)
+		end
+		later(0.5, IDS.chimes, 0.16, 1, 2)
+	elseif kind == 2 then
+		later(0, IDS.victory, 0.22, 1, 1.4)
+		later(0.7, IDS.partyHorn, 0.12, 1, 0.9)
+	else
+		later(0, IDS.partyHorn, 0.12, 1, 0.7)
+		later(0.35, IDS.partyHorn, 0.12, 1.2, 0.9)
+		later(0.8, IDS.bell, 0.2, 2, 1.2)
+	end
+	later(0.25, if kind == 2 then IDS.applause else IDS.crowd, 0.16, 1, 3)
 end
 
 -- Топот после прыжка: чем выше прыжок, тем громче.
@@ -225,10 +260,16 @@ end
 
 -- Звук персонажа по имени из списка выше.
 function SoundFx.cue(name: string, volume: number, speed: number, duration: number?)
-	play(IDS[name], volume, speed * vary(0.02), duration or 2.4, scene)
+	local id = IDS[name]
+	if not id then -- нет такого звука: сцена идёт дальше без него
+		warn("SoundFx: нет звука " .. name)
+		return
+	end
+	play(id, volume, speed * vary(0.02), duration or 2.4, scene)
 end
 
 function SoundFx.stopScene()
+	shown += 1
 	-- Затихает за треть секунды, а не обрывается.
 	for _, s in scene:GetChildren() do
 		s.Parent = folder
