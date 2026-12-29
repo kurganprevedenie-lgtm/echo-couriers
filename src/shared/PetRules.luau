@@ -23,6 +23,7 @@ export type Profile = {
 	season: Season.Progress,
 	friends: { [string]: number }, -- кому сколько посылок привёз
 	funnel: number, -- до какой ступени статистики дошёл
+	calm: boolean, -- без тряски камеры и вспышек
 }
 
 local PetRules = {
@@ -40,7 +41,7 @@ local PetRules = {
 
 function PetRules.new(): Profile
 	return { version = 1, coins = 200, free = 0, keys = 0, pets = {}, worn = {}, trails = {}, trail = "", pity = {}, opened = 0,
-		day = 0, streak = 0, today = 0, codes = {}, bought = {}, receipts = {}, trips = 0, maps = {}, quests = Quests.new(), skins = {}, skin = "", signs = {}, season = Season.new(), friends = {}, funnel = 0 }
+		day = 0, streak = 0, today = 0, codes = {}, bought = {}, receipts = {}, trips = 0, maps = {}, quests = Quests.new(), skins = {}, skin = "", signs = {}, season = Season.new(), friends = {}, funnel = 0, calm = false }
 end
 
 -- Старое сохранение без новых полей не ломается.

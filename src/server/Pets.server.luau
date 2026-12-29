@@ -112,7 +112,7 @@ local function view(session: Session)
 	return {
 		coins = p.coins, free = p.free, keys = p.keys, pets = p.pets, worn = p.worn, trails = p.trails, trail = p.trail,
 		pity = p.pity, bought = p.bought, streak = p.streak, today = p.today, paid = session.paid, passes = session.passes,
-		trips = p.trips, maps = p.maps, friends = p.friends, quests = p.quests, skins = p.skins, skin = p.skin, season = p.season, signs = p.signs, opened = p.opened, slots = slots(session), saves = session.saves or STUDIO, stored = session.saves, nextFree = math.max(session.freeAt - os.clock(), 0),
+		trips = p.trips, maps = p.maps, friends = p.friends, calm = p.calm, quests = p.quests, skins = p.skins, skin = p.skin, season = p.season, signs = p.signs, opened = p.opened, slots = slots(session), saves = session.saves or STUDIO, stored = session.saves, nextFree = math.max(session.freeAt - os.clock(), 0),
 	}
 end
 
@@ -131,6 +131,7 @@ local function announce(player: Player, session: Session, extra: any?)
 	player:SetAttribute("Pets", table.concat(session.profile.worn, ","))
 	player:SetAttribute("Trail", session.profile.trail)
 	player:SetAttribute("Skin", session.profile.skin)
+	player:SetAttribute("Calm", session.profile.calm)
 	player:SetAttribute("Sign", Collections.badges(session.profile.trails, session.profile.signs))
 	if session.saves then
 		Stats.progress(player, session.profile)
@@ -277,6 +278,13 @@ function actions.skin(player, session, id)
 		announce(player, session)
 	end
 	return { error = why }
+end
+
+-- Тряска камеры и вспышки: можно выключить в «Как играть».
+function actions.calm(player, session, on)
+	session.profile.calm = on == true
+	announce(player, session)
+	return nil
 end
 
 function actions.trail(player, session, id)

@@ -3,6 +3,7 @@
 -- Легендарный: темнота, молнии, сундук взлетает, силуэт, а потом у каждого своя большая концовка (FINALES).
 -- Камеру двигает только эта комната, пока она открыта.
 local Lighting = game:GetService("Lighting") :: any
+local Players = game:GetService("Players")
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local ChestModel = require(Shared:WaitForChild("ChestModel"))
 local PetModel = require(Shared:WaitForChild("PetModel"))
@@ -803,6 +804,9 @@ function PetRoom.update(dt: number)
 	end
 	shake = math.max(shake - dt * 1.8, 0)
 	flash = math.max(flash - dt * 2.6, 0)
+	if Players.LocalPlayer:GetAttribute("Calm") then -- игрок выключил тряску и вспышки
+		shake, flash = 0, 0
+	end
 	PetRoom.flash = flash
 	local wantedEye, wantedFocus = BROWSE_EYE, BROWSE_FOCUS
 	if show then

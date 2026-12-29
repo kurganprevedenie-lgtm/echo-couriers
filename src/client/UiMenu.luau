@@ -1,5 +1,6 @@
 local Input = game:GetService("UserInputService")
 local StarterGui = game:GetService("StarterGui")
+local Players = game:GetService("Players")
 local TweenService = game:GetService("TweenService")
 local Sounds = require(script.Parent:WaitForChild("Sounds"))
 local UiPets = require(script.Parent:WaitForChild("UiPets"))
@@ -107,8 +108,8 @@ function Menu.show(bag: Frame, panel): (boolean, string)
 	local rules = Instance.new("TextLabel")
 	rules.Name = "Rules"
 	rules.BackgroundTransparency = 1
-	rules.Position = UDim2.fromOffset(9, 34)
-	rules.Size = UDim2.fromOffset(226, 84)
+	rules.Position = UDim2.fromOffset(9, 24)
+	rules.Size = UDim2.fromOffset(226, 74)
 	rules.Font = Enum.Font.GothamMedium
 	rules.TextSize = 10
 	rules.TextColor3 = cream
@@ -146,6 +147,19 @@ function Menu.show(bag: Frame, panel): (boolean, string)
 	chase.Parent.Size = UDim2.fromOffset(105, 23)
 	chase.Parent.Position = UDim2.fromOffset(124, 96)
 	local help = button("Help", "Как играть", 122, slate, cream)
+	-- Кому неприятны тряска камеры и вспышки, тот их выключает. Сервер запомнит.
+	local calm = button("Calm", "Тряска и вспышки: есть", 98, slate, cream)
+	calm.Parent.Visible = false
+	local function drawCalm()
+		calm.Text = if Players.LocalPlayer:GetAttribute("Calm") then "Тряска и вспышки: нет" else "Тряска и вспышки: есть"
+	end
+	drawCalm()
+	calm.Activated:Connect(function()
+		local on = not Players.LocalPlayer:GetAttribute("Calm")
+		Players.LocalPlayer:SetAttribute("Calm", on)
+		drawCalm()
+		task.spawn(PetData.ask, "calm", on)
+	end)
 	local started = Instance.new("BindableEvent")
 
 	-- Уровни: большие карточки с дверью и главным питомцем карты.
@@ -289,7 +303,8 @@ function Menu.show(bag: Frame, panel): (boolean, string)
 		screen = name
 		local main = name == "main"
 		Sounds.menu(not main)
-		rules.Visible = name == "rules"
+		rules.Visible, calm.Parent.Visible = name == "rules", name == "rules"
+		drawCalm()
 		for _, action in { start, levels, pets, race, chase } do
 			action.Parent.Visible = main
 		end
@@ -303,7 +318,7 @@ function Menu.show(bag: Frame, panel): (boolean, string)
 		end
 		title.Text = if name == "rules" then "Как играть" else "ЭХО-КУРЬЕРЫ"
 		title.TextSize = if main then 26 else 17
-		title.Size = UDim2.new(1, 0, 0, if main then 46 elseif name == "rules" then 34 else 30)
+		title.Size = UDim2.new(1, 0, 0, if main then 46 elseif name == "rules" then 24 else 30)
 		help.Text = if main then "Как играть" else "Назад"
 	end
 	levels.Activated:Connect(function()

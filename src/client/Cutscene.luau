@@ -17,11 +17,15 @@ local MoscowStage = require(script.Parent:WaitForChild("MoscowStage"))
 local AbyssStage = require(script.Parent:WaitForChild("AbyssStage"))
 local VillageStage = require(script.Parent:WaitForChild("VillageStage"))
 local AtticStage = require(script.Parent:WaitForChild("AtticStage"))
+local KitchenStage = require(script.Parent:WaitForChild("KitchenStage"))
+local DockStage = require(script.Parent:WaitForChild("DockStage"))
 local SoundFx = require(script.Parent:WaitForChild("SoundFx"))
+local FaceRig = require(script.Parent:WaitForChild("FaceRig"))
+local Face = require(Shared:WaitForChild("Face"))
 
 local Cutscene = {}
 
-local PLACES = { garden = GardenStage, moscow = MoscowStage, abyss = AbyssStage, village = VillageStage, attic = AtticStage } -- остальные карты: сцена «Дока 7» и салют
+local PLACES = { garden = GardenStage, moscow = MoscowStage, abyss = AbyssStage, village = VillageStage, attic = AtticStage, kitchen = KitchenStage } -- остальные карты: сцена «Дока 7» и салют
 
 local STAGE = Vector3.new(0, 0, 600) -- далеко от карты
 local HEIGHT, WIDTH = 6, 7 -- под этот размер подгоняем любую модель
@@ -50,8 +54,7 @@ local function buildDock(parent: Instance, center: Vector3)
 		p.Parent = parent
 	end
 	block(Vector3.new(260, 1, 90), Vector3.new(0, -0.5, 10), Theme.Floor)
-	block(Vector3.new(260, 9, 2), Vector3.new(0, 4.5, 24), Theme.Floor)
-	block(Vector3.new(260, 0.4, 2.2), Vector3.new(0, 9, 24), Theme.Goal)
+	DockStage.build(parent, center)
 	-- Круглая сцена.
 	for i, look in { Theme.Wall, Theme.Goal } do
 		local p = Instance.new("Part")
@@ -126,7 +129,8 @@ local hint = text(80, 18, 12, Color3.fromRGB(150, 165, 195))
 hint.Text = "Дальше: любая кнопка"
 
 -- Облачко со словами о поездке, всплывает над персонажем посреди сцены.
-local REMARK = 2.4 -- на какой секунде
+local REMARK = 3 -- на какой секунде: сначала персонаж договорит свою фразу
+local SPEAK = 0.3 -- когда начинает говорить
 local bubble = Instance.new("TextLabel")
 bubble.Name = "Remark"
 bubble.AnchorPoint, bubble.Position = Vector2.new(0.5, 0), UDim2.new(0.5, 0, 0, 14)
@@ -145,6 +149,8 @@ local actor: Model? = nil
 local show: Dances.Show? = nil
 local animate: ((t: number) -> Dances.Pose)? = nil
 local fireworks: ((t: number) -> ())? = nil
+local face: FaceRig.Rig? = nil
+local seed = 1 -- у каждого персонажа свой ритм моргания
 local nextSound = 1
 local peak = 0 -- как высоко персонаж подпрыгнул
 local PRESENT = 0.95 -- когда он встал на место: тихое «та-дам»
@@ -225,6 +231,7 @@ function Cutscene.show(index: number, said: string?)
 	actor = model
 	presented, size = false, Riders.get(route.id).size
 	show = Dances.get(route.id)
+	face, seed = FaceRig.new(model), index
 	animate = Dances.rig(model, show, CFrame.new(STAGE + Vector3.new(0, 0.2, 0)))
 	fireworks = (if place then place.effect else Fireworks.new)(stage, STAGE, show.colors)
 	nextSound, peak = 1, 0
@@ -237,11 +244,27 @@ function Cutscene.show(index: number, said: string?)
 	Cutscene.update(0)
 end
 
+-- Плавно от 0 до 1 между a и b.
+local function glide(t: number, a: number, b: number): number
+	local k = math.clamp((t - a) / (b - a), 0, 1)
+	return k * k * (3 - 2 * k)
+end
+
 function Cutscene.update(t: number)
 	if not actor or not animate or not fireworks or not show then
 		return
 	end
 	local pose = animate(t)
+	-- Фраза появляется по буквам, рот двигается вместе с ней. Потом так же говорит облачко.
+	local total = utf8.len(lineLabel.Text) or #lineLabel.Text
+	lineLabel.MaxVisibleGraphemes = if t >= SPEAK + total / Face.SPEED then -1 else Face.letters(t, SPEAK, total)
+	if face then
+		local open = Face.talk(t, SPEAK, total)
+		if remark and t >= REMARK then
+			open = Face.talk(t, REMARK, utf8.len(remark) or #remark)
+		end
+		FaceRig.update(face, t, seed, open)
+	end
 	fireworks(t)
 
 	if remark and t >= REMARK then
@@ -272,13 +295,16 @@ function Cutscene.update(t: number)
 		peak = 0
 	end
 
-	-- Камера медленно облетает сцену и подъезжает ближе, при ударе о пол вздрагивает.
-	local side = math.sin(t * 0.55 - 1) * 5
-	local jolt = (pose.shake or 0) * 0.35
+	-- Камера: низко и издалека подлетает к персонажу, облетает его и в конце заглядывает в лицо.
+	-- При ударе о пол вздрагивает, если игрок не выключил тряску.
+	local come, finish = glide(t, 0, 1.3), glide(t, 5, Config.SceneTime)
+	local side = -6 * (1 - come) + math.sin(t * 0.55 - 1) * 5 * (1 - finish * 0.7)
+	local far = 19 - 3.8 * come - 0.35 * t - 2.6 * finish
+	local jolt = if Players.LocalPlayer:GetAttribute("Calm") then 0 else (pose.shake or 0) * 0.35
 	local shake = Vector3.new(math.sin(t * 90), math.cos(t * 77), 0) * jolt
 	local camera = workspace.CurrentCamera
 	camera.CameraType = Enum.CameraType.Scriptable
-	camera.CFrame = CFrame.lookAt(STAGE + Vector3.new(side, 5, -15.5 + t * 0.4) + shake, STAGE + Vector3.new(0, 3.6, 0) + shake)
+	camera.CFrame = CFrame.lookAt(STAGE + Vector3.new(side, 2.6 + 2.4 * come, -far) + shake, STAGE + Vector3.new(0, 3.6 + 0.5 * finish, 0) + shake)
 end
 
 function Cutscene.hide()
@@ -291,7 +317,7 @@ function Cutscene.hide()
 	end
 	if actor then
 		actor:Destroy()
-		actor = nil
+		actor, face = nil, nil
 	end
 end
 

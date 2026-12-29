@@ -44,6 +44,7 @@ jobs:
           luau tests/doorstep.luau
           luau tests/friends.luau
           luau tests/remarks.luau
+          luau tests/face.luau
           python3 tests/lang.py
       - name: Build
         run: rojo build -o game.rbxl

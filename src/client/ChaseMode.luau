@@ -374,7 +374,7 @@ function ChaseMode.run()
 		Effects.boom(world, Vector3.new(body.x, 2, body.z), Theme.Robot)
 		Sounds.boom()
 		lives -= 1
-		shake = 0.6
+		shake = if Players.LocalPlayer:GetAttribute("Calm") then 0 else 0.6
 		spill(CARRY)
 		if lives <= 0 then
 			state = "over"
