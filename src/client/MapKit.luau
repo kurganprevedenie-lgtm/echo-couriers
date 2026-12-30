@@ -43,7 +43,8 @@ end
 
 -- id: карта в Level.luau, name: имя папки. build собирает карту один раз, при первом заходе.
 function MapKit.map(id: string, name: string, build: (Kit) -> ())
-	-- Ждём мир здесь, а не в начале файла: сцены берут отсюда part ещё до того, как Main создаст мир.
+	-- Мир ждём только здесь, а не при подключении файла. Main берёт MapKit через сцены раньше, чем создаёт мир,
+	-- и ожидание наверху файла повесило бы всю игру на старте.
 	local world = workspace:WaitForChild("EchoCouriersWorld", math.huge)
 	local folder = Instance.new("Folder")
 	folder.Name = name
