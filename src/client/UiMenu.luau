@@ -74,7 +74,8 @@ local function sky(gui, panel)
 end
 
 -- Возвращает, выбрал ли игрок гонку, id карты и день, если выбрана «Смена дня».
-function Menu.show(bag: Frame, panel): (boolean, string, number?)
+-- again: игрок вернулся в меню из смены, новичка за руль сами не сажаем.
+function Menu.show(bag: Frame, panel, again: boolean?): (boolean, string, number?)
 	local gui = Instance.new("ScreenGui")
 	gui.Name = "CourierMenu"
 	gui.DisplayOrder = 100
@@ -120,10 +121,10 @@ function Menu.show(bag: Frame, panel): (boolean, string, number?)
 	rules.Position = UDim2.fromOffset(9, 24)
 	rules.Size = UDim2.fromOffset(226, 74)
 	rules.Font = Enum.Font.GothamMedium
-	rules.TextSize = 10
+	rules.TextSize = 9
 	rules.TextColor3 = cream
 	rules.TextWrapped = true
-	rules.Text = "Вези посылку по зелёной стрелке.\nТвои прошлые поездки едут рядом и мешают.\nКружок на полу даёт секунды, удар об эхо отнимает.\nПять ударов, и машина взорвётся.\nW: газ, W × 2: рывок, S: тормоз, A/D: поворот, R: на старт\nТелефон: зажми край экрана"
+	rules.Text = "Вези посылку по зелёной стрелке.\nТвои прошлые поездки едут рядом и мешают.\nКружок на полу даёт секунды, удар об эхо отнимает.\nПять ударов, и машина взорвётся.\nПроехал впритирку к эху и не задел: монеты.\nW: газ, W × 2: рывок, S: тормоз, A/D: поворот, R: на старт\nТелефон: зажми край экрана"
 	rules.Visible = false
 	rules.Parent = pocket
 
@@ -401,7 +402,7 @@ function Menu.show(bag: Frame, panel): (boolean, string, number?)
 	while not PetData.view and os.clock() < waitUntil do
 		task.wait()
 	end
-	local newcomer = Lesson.newcomer(PetData.view)
+	local newcomer = not again and Lesson.newcomer(PetData.view)
 	menu.Visible = not newcomer
 	local stopScene = if newcomer then nil else MenuScene.new(gui.Space)
 	bag.Parent.Parent:SetAttribute("MenuReady", true) -- заставка загрузки уходит: src/first

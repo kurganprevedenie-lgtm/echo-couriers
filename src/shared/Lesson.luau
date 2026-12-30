@@ -47,7 +47,10 @@ end
 -- Каждый кадр. Возвращает, какую подсказку показать, или nil.
 function Lesson.update(l: Lesson, m: Moment, dt: number): string?
 	local step: string? = nil
-	if l.active and not m.race then
+	-- Трюк объясняем всем один раз за вход: нужно эхо, поэтому со второй поездки. Новичку позже, у него там свои подсказки.
+	if not m.race and m.state == "ready" and m.route >= (if l.active then Lesson.TRIPS + 1 else 2) then
+		step = "trick"
+	elseif l.active and not m.race then
 		if m.state == "ready" then
 			step = Lesson.READY[m.route]
 		elseif m.state == "drive" then
@@ -66,7 +69,7 @@ function Lesson.update(l: Lesson, m: Moment, dt: number): string?
 	end
 	if step ~= l.step then
 		-- Подсказку на старте второй раз не показываем: игрок её уже прочитал и поехал.
-		if l.step and m.state == "drive" and table.find(Lesson.READY, l.step) then
+		if l.step and m.state == "drive" and (l.step == "trick" or table.find(Lesson.READY, l.step)) then
 			l.done[l.step] = true
 		end
 		l.step, l.time = step, 0

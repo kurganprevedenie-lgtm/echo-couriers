@@ -7,6 +7,7 @@ local UserInputService = game:GetService("UserInputService")
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local Config = require(Shared:WaitForChild("Config"))
 local Level = require(Shared:WaitForChild("Level"))
+local Stars = require(Shared:WaitForChild("Stars"))
 local Sounds = require(script.Parent:WaitForChild("Sounds"))
 local setText = require(script.Parent:WaitForChild("SetText"))
 local Pad = require(script.Parent:WaitForChild("Pad")) -- раньше меню: в нём тоже можно выбирать с геймпада
@@ -22,6 +23,7 @@ export type View = {
 	race: boolean, -- идёт гонка
 	hint: boolean?, -- на экране подсказка новичка, управление объясняет она
 	surface: string?,
+	shift: { map: string, time: number, crashes: number }?, -- как идёт смена: для звёзд у таймера. nil: звёзд не будет
 }
 
 local gui = Instance.new("ScreenGui")
@@ -186,6 +188,14 @@ gui.Enabled = true
 lastUpdate = os.clock()
 
 local Ui = { wantsRace = wantsRace, level = level, twist = twist :: number? } -- twist: день, если выбрали «Смену дня»
+
+-- Меню ещё раз, посреди игры. Ждёт выбора игрока, новый выбор кладёт в те же поля.
+function Ui.menu()
+	gui.Enabled = false
+	Ui.wantsRace, Ui.level, Ui.twist = require(script.Parent:WaitForChild("UiMenu")).show(bag, panel, true)
+	lastUpdate = os.clock()
+end
+
 local VillageTerrainWidget = require(script.Parent:WaitForChild("UiVillageTerrain"))
 local terrainLabel = VillageTerrainWidget.new(gui)
 
@@ -226,6 +236,53 @@ retryCorner.CornerRadius = UDim.new(0, 10)
 retryCorner.Parent = retry
 Ui.retry = retry.Activated
 
+-- Выход в главное меню. Посреди смены спрашивает второй раз: случайное нажатие стоило бы всей смены.
+local leave = retry:Clone()
+leave.Name = "Leave"
+leave.Text = "В меню"
+if phone then
+	leave.AnchorPoint, leave.Position, leave.Size = Vector2.new(1, 0), UDim2.new(1, -14, 0, 8), UDim2.fromOffset(94, 38)
+else
+	leave.Position = UDim2.new(1, -14, 1, -68) -- над кнопкой «на старт»
+end
+leave.Parent = gui
+local leaving = Instance.new("BindableEvent")
+Ui.leave = leaving.Event
+local askFirst, sureUntil = false, 0
+leave.Activated:Connect(function()
+	if askFirst and os.clock() > sureUntil then
+		sureUntil = os.clock() + 3
+		return
+	end
+	sureUntil = 0
+	leaving:Fire()
+end)
+
+-- Три звезды рядом с таймером: сколько их будет, если так и доедешь. Под ними время и аварии за смену.
+local held: { TextLabel } = {}
+local starsBox = Instance.new("Frame")
+starsBox.Name = "HeldStars"
+starsBox.BackgroundTransparency = 1
+starsBox.Position, starsBox.Size = UDim2.new(0.5, 62, 0, 6), UDim2.fromOffset(110, 40)
+starsBox.Parent = gui
+local function starText(size: number, position: UDim2, box: UDim2): TextLabel
+	local l = Instance.new("TextLabel")
+	l.BackgroundTransparency = 1
+	l.Position, l.Size = position, box
+	l.Font, l.TextSize, l.TextColor3 = Enum.Font.GothamBlack, size, cream
+	l.TextXAlignment = Enum.TextXAlignment.Left
+	local outline = Instance.new("UIStroke")
+	outline.Color, outline.Thickness = Color3.fromRGB(18, 24, 42), 2
+	outline.Parent = l
+	l.Parent = starsBox
+	return l
+end
+for i = 1, 3 do
+	held[i] = starText(22, UDim2.fromOffset((i - 1) * 23, 0), UDim2.fromOffset(24, 24))
+	held[i].Text = "★"
+end
+local heldWords = starText(11, UDim2.fromOffset(1, 25), UDim2.fromOffset(170, 13))
+
 -- Добавленные или потерянные секунды всплывают над сумкой.
 function Ui.addSeconds(amount: number)
 	local pop = Instance.new("TextLabel")
@@ -251,9 +308,28 @@ end
 function Ui.update(view: View)
 	Sounds.update(view)
 	VillageTerrainWidget.update(terrainLabel, view.state, view.surface)
-	gui.Enabled = view.state ~= "scene" and view.state ~= "travel" and view.state ~= "parade" and view.state ~= "photo"
+	gui.Enabled = view.state ~= "scene" and view.state ~= "travel" and view.state ~= "parade" and view.state ~= "photo" and view.state ~= "menu"
 	bag.Visible = not (view.state == "over" and view.battery > 0) -- место для звёзд и кнопки
 	retry.Visible = view.state == "drive"
+	leave.Visible = not (view.race and phone) -- в гонке на телефоне там список мест
+	if phone then
+		leave.Position = UDim2.new(1, -14, 0, if gui.AbsoluteSize.X < 500 then 104 else 8) -- телефон стоймя: сверху звёзды и надпись
+	end
+	askFirst = view.race or view.routeIndex > 1 and view.state ~= "over" or view.state == "drive"
+	setText(leave, if os.clock() < sureUntil then "Точно?" else "В меню")
+	local shift = view.shift
+	starsBox.Visible = shift ~= nil and view.state ~= "over"
+	if shift then
+		local count = Stars.count(shift.map, shift.time, shift.crashes)
+		local par = Stars.PAR[shift.map]
+		local lit = { true, count >= 2 and shift.crashes <= Stars.CRASHES, count >= 2 and shift.time <= par }
+		for i, star in held do
+			star.TextColor3 = if lit[i] then low else Color3.fromRGB(82, 92, 124)
+		end
+		-- На маленьком телефоне боком рядом кнопка «В меню»: там только время.
+		local small = phone and gui.AbsoluteSize.X >= 500 and gui.AbsoluteSize.X < 620
+		setText(heldWords, if small then `{math.floor(shift.time)}/{par} с` else `{math.floor(shift.time)}/{par} с · аварии {shift.crashes}/{Stars.CRASHES}`)
+	end
 	updateBattery(view.battery)
 	-- Последние секунды: таймер мягко бьётся, как сердце.
 	local hurry = view.state == "drive" and view.battery > 0 and view.battery <= 6

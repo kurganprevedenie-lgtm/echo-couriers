@@ -72,6 +72,9 @@ local function myPlace(list: { any }): any
 end
 
 event.OnClientEvent:Connect(function(new)
+	if not script.Parent then
+		return -- скрипты запущены заново (выход из «Облавы»), это старая копия
+	end
 	view = new
 	local mine = myPlace(new.racers)
 	if new.phase == "countdown" and mine and playing ~= new.round then
@@ -97,7 +100,7 @@ event.OnClientEvent:Connect(function(new)
 end)
 
 motion.OnClientEvent:Connect(function(list)
-	if not view or not Race.active or not myPlace(view.racers) then
+	if not script.Parent or not view or not Race.active or not myPlace(view.racers) then
 		return
 	end
 	for _, spot in list do
@@ -151,6 +154,14 @@ function Race.exit()
 	Race.quit()
 	Race.active, playing, results = false, 0, nil
 	clearRivals()
+end
+
+-- Ушёл в меню: из гонки и из очереди на неё.
+function Race.leave()
+	if queued() then
+		event:FireServer("leave")
+	end
+	Race.exit()
 end
 
 -- Сколько секунд до общего старта. 0, если уже можно ехать.

@@ -12,7 +12,7 @@ local Stars = {
 	-- Секунды на третью звезду. Робот-водитель из теста проезжает карту быстрее.
 	PAR = { dock = 54, moscow = 66, garden = 63, abyss = 60, village = 61, kitchen = 52, attic = 53, mine = 58, aul = 54, iceport = 66, volcano = 101, airport = 110, lunapark = 112 } :: { [string]: number },
 	COINS = 100, -- за каждую новую звезду, один раз
-	FASTEST = 1.7, -- быстрее этого (во сколько раз от обычной скорости) не ездит никто, даже с турбо и рывком
+	FASTEST = 2.4, -- быстрее этого (во сколько раз от обычной скорости) не ездит никто: самый шустрый персонаж с турбо и двумя рывками подряд
 }
 
 -- Больше этого заряда за смену не собрать. Дольше ехал только тот, кто продолжил раунд: ему одна звезда и без рекорда.
@@ -25,6 +25,12 @@ function Stars.fastest(map: string, route: number): number
 	local r = Level.routesOf(map)[route]
 	local way = math.sqrt((r.gx - r.sx) ^ 2 + (r.gz - r.sz) ^ 2) - Config.GoalRadius
 	return math.max(way, 0) / (Config.Speed * Stars.FASTEST)
+end
+
+-- Меньше стольких секунд между двумя доставками не бывает: дорога и радость у двери. Секунду прощаем на задержку сети.
+-- Раньше тут было просто 4 секунды, и на коротких поездках шахты, аула и порта пропадали монеты и звёзды.
+function Stars.gap(map: string, route: number, faster: number?): number
+	return Stars.fastest(map, route) / (faster or 1) + Config.CheerTime - 1
 end
 
 -- Похож ли отчёт на правду. wall: сколько секунд прошло на сервере с прошлой доставки, nil для первой. faster: во сколько раз быстрее ездят в «Смене дня».

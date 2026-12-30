@@ -158,7 +158,7 @@ end
 -- Сервер засчитал смену. Она лучше прошлой записи: отдаём её друзьям.
 PetData.changed:Connect(function(extra)
 	local shift = extra.shift
-	if not shift or shift.twist or shift.map ~= Level.id then
+	if not shift or shift.twist or shift.unsure or shift.map ~= Level.id then
 		return
 	end
 	local before = me:GetAttribute("Tape_" .. shift.map)

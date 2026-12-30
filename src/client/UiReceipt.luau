@@ -125,7 +125,8 @@ function UiReceipt.print(coins: number, balance: number): boolean
 	tricksLine.Text = `Трюки: {order.tricks}`
 	crashLine.Text = if order.crashes == 0 then "Без аварий!" else `Аварии: {order.crashes}`
 	crashLine.TextColor3 = if order.crashes == 0 then GREEN else INK
-	total.Text = `+{coins} монет`
+	total.Text = if coins > 0 then `+{coins} монет` else "Монеты на сегодня все"
+	total.TextSize = if coins > 0 then 23 else 14
 	local size = gui.AbsoluteSize
 	scale.Scale = math.clamp(math.min(size.X / 800, size.Y / 480), 0.72, 1.2)
 	paper.Position = UDim2.new(1, 260, 0.36, 0)
