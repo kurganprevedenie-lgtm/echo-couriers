@@ -139,7 +139,7 @@ function Village.build(world, level)
 				disc("MudShine",h.x+side*h.rx*0.22,h.z,h.rx*0.2,h.rz*0.09,.244,color(143,120,82),Enum.Material.SmoothPlastic)
 			end
 		else
-			disc("BrokenRim",h.x,h.z,h.rx*1.10,h.rz*1.10,.16,color(64,60,53),Enum.Material.Slate)
+			disc("BrokenRim",h.x,h.z,h.rx*1.10,h.rz*1.10,.156,color(64,60,53),Enum.Material.Slate)
 			disc("Pothole",h.x,h.z,h.rx,h.rz,.203,color(35,32,27),Enum.Material.Ground)
 			disc("Puddle",h.x+h.rx*0.08,h.z,h.rx*0.62,h.rz*0.54,.245,color(76,80,79),Enum.Material.SmoothPlastic)
 			for j=1,4 do

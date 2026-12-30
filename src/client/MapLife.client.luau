@@ -450,9 +450,16 @@ function LIFE.abyss()
 				k.egg(math.cos(a) * 0.7, -1.5, math.sin(a) * 0.7, 0.28, 2.6, 0.28, color)
 			end
 		end)
-		add(V(x, 0, z), NEAR, function(_, t: number)
+		local away = V(0, 0, 0)
+		add(V(x, 0, z), NEAR, function(_, t: number, dt: number, car: Vector3)
 			local beat = math.sin(t * 1.7 + i)
-			PetModel.place(jelly, move(x + math.sin(t * 0.3 + i) * 4, 13 + beat * 0.9, z) * turn(math.sin(t * 0.5 + i) * 0.15, 0, 0), { arms = move(0, beat * -0.35, 0) })
+			-- Камера смотрит сверху и сзади, поэтому медуза закрывает дорогу на 7,5 studs дальше себя.
+			-- Когда там едет машина, медуза отплывает в сторону.
+			local wx = x + math.sin(t * 0.3 + i) * 4
+			local gap = V(wx + away.X - car.X, 0, z - 7.5 + away.Z - car.Z)
+			local scare = if gap.Magnitude < 11 then gap / math.max(gap.Magnitude, 0.1) * (11 - gap.Magnitude) * 3 else V(0, 0, 0)
+			away += (scare - away * 0.5) * math.min(dt * 3, 1)
+			PetModel.place(jelly, move(wx + away.X, 13 + beat * 0.9, z + away.Z) * turn(math.sin(t * 0.5 + i) * 0.15, 0, 0), { arms = move(0, beat * -0.35, 0) })
 		end)
 	end
 	-- Стайки рыбок расступаются перед машиной.
