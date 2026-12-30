@@ -1,0 +1,234 @@
+diff --git a/src/client/CarLook.luau b/src/client/CarLook.luau
+index bec07e7..d5d21b5 100644
+--- a/src/client/CarLook.luau
++++ b/src/client/CarLook.luau
+@@ -19,8 +19,10 @@ local DUST = {
+ 	village = { SMOKE, rgb(205, 165, 115), 1.7, 2, 16 }, -- пыль дороги
+ 	kitchen = { SMOKE, rgb(255, 246, 225), 1.2, 2, 12 }, -- мука
+ 	attic = { SMOKE, rgb(222, 208, 228), 1.4, 2, 12 }, -- пушистая чердачная пыль
++	mine = { SPARKLE, rgb(200, 160, 255), 0.6, 3, 9 }, -- блёстки кристаллов
++	aul = { SMOKE, rgb(226, 208, 176), 1.5, 2, 13 }, -- пыль горной дороги
+ }
+-local TIRE = { moscow = rgb(120, 145, 185), kitchen = rgb(120, 85, 60), village = rgb(95, 65, 45), attic = rgb(78, 58, 74) }
++local TIRE = { moscow = rgb(120, 145, 185), kitchen = rgb(120, 85, 60), village = rgb(95, 65, 45), attic = rgb(78, 58, 74), mine = rgb(70, 68, 96), aul = rgb(150, 128, 98) }
+ 
+ export type Look = { dust: ParticleEmitter, sparks: ParticleEmitter, skids: { Trail }, dashes: { Trail }, pieces: { Instance }, map: string, run: number, skid: boolean, dash: boolean, hurt: boolean }
+ local motions: { [BasePart]: CarMotion.Motion } = setmetatable({}, { __mode = "k" }) :: any
+diff --git a/src/client/Cutscene.luau b/src/client/Cutscene.luau
+index 31b871f..5174a7d 100644
+--- a/src/client/Cutscene.luau
++++ b/src/client/Cutscene.luau
+@@ -17,6 +17,8 @@ local MoscowStage = require(script.Parent:WaitForChild("MoscowStage"))
+ local AbyssStage = require(script.Parent:WaitForChild("AbyssStage"))
+ local VillageStage = require(script.Parent:WaitForChild("VillageStage"))
+ local AtticStage = require(script.Parent:WaitForChild("AtticStage"))
++local MineStage = require(script.Parent:WaitForChild("MineStage"))
++local AulStage = require(script.Parent:WaitForChild("AulStage"))
+ local KitchenStage = require(script.Parent:WaitForChild("KitchenStage"))
+ local DockStage = require(script.Parent:WaitForChild("DockStage"))
+ local SoundFx = require(script.Parent:WaitForChild("SoundFx"))
+@@ -27,7 +29,7 @@ local CargoModel = require(Shared:WaitForChild("CargoModel"))
+ 
+ local Cutscene = {}
+ 
+-local PLACES = { garden = GardenStage, moscow = MoscowStage, abyss = AbyssStage, village = VillageStage, attic = AtticStage, kitchen = KitchenStage } -- остальные карты: сцена «Дока 7» и салют
++local PLACES = { garden = GardenStage, moscow = MoscowStage, abyss = AbyssStage, village = VillageStage, attic = AtticStage, mine = MineStage, aul = AulStage, kitchen = KitchenStage } -- остальные карты: сцена «Дока 7» и салют
+ 
+ local STAGE = Vector3.new(0, 0, 600) -- далеко от карты
+ local HEIGHT, WIDTH = 6, 7 -- под этот размер подгоняем любую модель
+diff --git a/src/client/Dances.luau b/src/client/Dances.luau
+index c61e46e..2adfe8c 100644
+--- a/src/client/Dances.luau
++++ b/src/client/Dances.luau
+@@ -280,6 +280,8 @@ local byLevel: { [string]: { [string]: Show } } = {
+ 	abyss = require(script.Parent:WaitForChild("AbyssDances"))(kit),
+ 	village = require(script.Parent:WaitForChild("VillageDances"))(kit),
+ 	attic = require(script.Parent:WaitForChild("AtticDances"))(kit),
++	mine = require(script.Parent:WaitForChild("MineDances"))(kit),
++	aul = require(script.Parent:WaitForChild("AulDances"))(kit),
+ }
+ 
+ function Dances.get(id: string): Show
+diff --git a/src/client/Doorstep.luau b/src/client/Doorstep.luau
+index 0422bb4..fb7b51c 100644
+--- a/src/client/Doorstep.luau
++++ b/src/client/Doorstep.luau
+@@ -27,6 +27,8 @@ local CONFETTI = {
+ 	village = { { rgb(255, 205, 70), rgb(240, 120, 80), rgb(150, 210, 90) }, 0.6, -14 }, -- зёрна и листья
+ 	kitchen = { { rgb(255, 130, 175), rgb(110, 205, 255), rgb(255, 215, 90) }, 0.5, -16 }, -- посыпка
+ 	attic = { { rgb(230, 90, 85), rgb(85, 175, 165), rgb(255, 210, 110) }, 0.6, -11 }, -- пуговицы и лоскутки
++	mine = { { rgb(180, 120, 245), rgb(90, 225, 165), rgb(255, 110, 130) }, 0.55, -18 }, -- осколки самоцветов
++	aul = { { rgb(255, 160, 70), rgb(250, 226, 110), rgb(206, 120, 190) }, 0.6, -9 }, -- лепестки и абрикосы
+ }
+ 
+ local folder = Instance.new("Folder")
+diff --git a/src/client/MapLight.luau b/src/client/MapLight.luau
+index 63892e3..080f7a1 100644
+--- a/src/client/MapLight.luau
++++ b/src/client/MapLight.luau
+@@ -18,6 +18,8 @@ local SKY: { [string]: { any } } = {
+ 	village = { 0.13, rgb(255, 222, 170), 0.06 },
+ 	kitchen = { 0.1, rgb(235, 190, 160), 0.04 },
+ 	attic = { 0.12, rgb(165, 150, 215), 0.05 },
++	mine = { 0.1, rgb(150, 140, 205), 0.08 },
++	aul = { 0.14, rgb(255, 214, 190), 0.06 },
+ }
+ local haze = Instance.new("Atmosphere")
+ haze.Name, haze.Density, haze.Haze, haze.Glare = "MapHaze", 0, 0.4, 0
+diff --git a/src/client/Music.client.luau b/src/client/Music.client.luau
+index 8668128..e4bf62d 100644
+--- a/src/client/Music.client.luau
++++ b/src/client/Music.client.luau
+@@ -18,6 +18,8 @@ local TRACKS: { [string]: { Track } } = {
+ 	village = { { id = 1848345369, gain = 2.5 }, { id = 1847211346, gain = 0.89 } }, -- Country Guitars, Spotted Pony
+ 	kitchen = { { id = 9042295159, gain = 0.7 }, { id = 1836098384, gain = 0.61 } }, -- Spirit Warmth, Dreamy Chillstep: временно те же, что у меню и Abyss 8
+ 	attic = { { id = 9039416842, gain = 2.05 }, { id = 89526375621825, gain = 0.96 } }, -- Sneaky Sneaky, Lazy Swing: временно те же, что у «Облавы» и Москвы
++	mine = { { id = 1836098384, gain = 0.61 }, { id = 9042294264, gain = 0.8 } }, -- Dreamy Chillstep, Cool Touch: временно те же, что у Abyss 8 и «Дока 7»
++	aul = { { id = 9043323476, gain = 2.31 }, { id = 1848345369, gain = 2.5 } }, -- Woodland Walks, Country Guitars: временно те же, что у Сада и Деревни
+ 	chase = { { id = 9039416842, gain = 2.05 }, { id = 9043067611, gain = 1.19 } }, -- Sneaky Sneaky, Jester Day
+ }
+ 
+diff --git a/src/client/Travel.luau b/src/client/Travel.luau
+index 47b96ab..efe017a 100644
+--- a/src/client/Travel.luau
++++ b/src/client/Travel.luau
+@@ -294,6 +294,10 @@ local ROADS: { [string]: { any } } = {
+ 	kitchen = { rgb(48, 30, 54), rgb(190, 128, 82), "stars" },
+ 	attic = { rgb(36, 32, 70), rgb(132, 92, 122), "stars" },
+ }
++local MineTravel = require(script.Parent:WaitForChild("MineTravel"))
++vehicles.mine, ROADS.mine = MineTravel.vehicle, MineTravel.road
++local AulTravel = require(script.Parent:WaitForChild("AulTravel"))
++vehicles.aul, ROADS.aul = AulTravel.vehicle, AulTravel.road
+ local function buildRoad(kind: string, parent: Instance): { Fly }
+ 	local list: { Fly } = {}
+ 	local random = Random.new()
+diff --git a/src/client/UiMenu.luau b/src/client/UiMenu.luau
+index bd4e776..669457e 100644
+--- a/src/client/UiMenu.luau
++++ b/src/client/UiMenu.luau
+@@ -27,6 +27,8 @@ local LEVELS = {
+ 	{ id = "village", name = "Деревня", ready = true, pet = "gorynych", ground = Color3.fromRGB(165, 185, 90), sky = { sky2(255, 190, 110, 255, 235, 180) } },
+ 	{ id = "kitchen", name = "Ночная кухня", ready = true, pet = "tortozavr", ground = Color3.fromRGB(205, 150, 105), sky = { sky2(45, 35, 85, 215, 125, 95) } },
+ 	{ id = "attic", name = "Чердак после полуночи", ready = true, pet = "grifon", ground = Color3.fromRGB(142, 101, 92), sky = { sky2(30, 32, 84, 150, 105, 160) } },
++	{ id = "mine", name = "Шахта самоцветов", ready = true, pet = "zvezdoryk", ground = Color3.fromRGB(96, 92, 128), sky = { sky2(36, 28, 74, 130, 90, 200) } }, -- питомец пока с «Дока 7»: у шахты своих нет
++	{ id = "aul", name = "Аул над облаками", ready = true, pet = "gorynych", ground = Color3.fromRGB(126, 168, 92), sky = { sky2(112, 158, 220, 255, 206, 160) } }, -- питомец пока из «Деревни»: у аула своих нет
+ }
+ 
+ local function gradient(frame, top, bottom)
+diff --git a/src/shared/CargoModel.luau b/src/shared/CargoModel.luau
+index 5b82734..485f62f 100644
+--- a/src/shared/CargoModel.luau
++++ b/src/shared/CargoModel.luau
+@@ -107,6 +107,24 @@ function C.attic_utka(k) spring(k, STEEL) end
+ function C.attic_knop(k) k.up(0, 0, 0, 2.3, 0.16, STEEL, M.Metal) k.egg(0, 1.1, 0, 0.32, 0.6, 0.16, STEEL, nil, M.Metal) for i = 0, 4 do k.egg(0.2 + i * 0.22, 0.9 - i * 0.35 + math.sin(i * 1.6) * 0.15, 0, 0.35, 0.12, 0.12, RED, turn(0, 0, -0.9)) end end
+ function C.attic_kubik(k) k.box(0, 0, 0, 1.6, 1.6, 1.6, BLUE, turn(0, 0.5, 0)) k.box(0, 0, 0, 1.2, 1.2, 1.66, GOLD, turn(0, 0.5, 0)) k.eyes(0.3, 0.2, -0.98, 0.34) k.egg(0, -0.3, -0.98, 0.5, 0.24, 0.1, RED) end
+ function C.attic_uh(k) k.box(0, 0, 0, 0.24, 2, 0.16, INK) k.wedge(0, 1.05, 0, 0.6, 0.5, 0.16, INK) k.tube(0, -0.7, 0, 0.24, 0.7, 0.7, GOLD, FACE, M.Metal) k.box(0, 1.05, 0, 0.55, 0.55, 0.15, INK, turn(0, 0, pi / 4)) end
++-- «Шахта самоцветов»
++function C.mine_ametist(k) k.box(0, 0.35, 0, 0.4, 1.7, 0.4, WOOD, turn(0, 0, 0.5)) k.box(0.5, -0.65, 0, 1.3, 0.35, 0.7, WOOD, turn(0, 0, 0.5)) for i = -2, 2 do k.box(0.62 + i * 0.24, -0.98 + i * 0.13, 0, 0.16, 0.5, 0.6, rgb(190, 140, 250), turn(0, 0, 0.5)) end end
++function C.mine_izumrud(k) k.box(0, 0.45, 0, 0.5, 1.3, 0.5, WOOD) k.box(0, -0.35, 0, 0.42, 0.7, 0.42, STEEL, nil, M.Metal) k.box(0, -0.85, 0, 0.36, 0.36, 0.36, GREEN, turn(0, 0, pi / 4)) end
++function C.mine_rubin(k) k.egg(0, -0.25, 0, 1.6, 1.5, 1.4, RED) k.up(0, 0.55, 0, 0.3, 0.8, GOLD) k.egg(0, 0.85, 0, 1, 0.6, 0.9, RED) for i = 0, 4 do k.egg(math.cos(i * 1.26) * 0.9, 0.9 + i % 2 * 0.35, math.sin(i * 1.26) * 0.5, 0.2, 0.2, 0.2, GOLD, nil, M.Neon) end end
++function C.mine_pirit(k) k.box(0, -0.3, 0, 0.28, 1.4, 0.24, GOLD, nil, M.Metal) for i = 0, 7 do k.egg(math.cos(i * pi / 4) * 0.42, 0.75 + math.sin(i * pi / 4) * 0.42, 0, 0.3, 0.3, 0.24, GOLD, nil, M.Metal) end k.box(0.3, -0.85, 0, 0.45, 0.2, 0.2, GOLD, nil, M.Metal) k.box(0.25, -0.5, 0, 0.35, 0.2, 0.2, GOLD, nil, M.Metal) end
++function C.mine_opal(k) k.egg(0, 0, 0, 2.1, 1.4, 0.9, rgb(255, 170, 200)) for _, x in { -0.85, 0.85 } do for _, y in { -0.5, 0.5 } do k.egg(x, y, 0, 0.32, 0.32, 0.32, GOLD) end end end
++function C.mine_sapfir(k) k.tube(0, 0, 0, 0.24, 2, 2, STEEL, FACE, M.Metal) k.tube(0, 0, -0.08, 0.2, 1.7, 1.7, rgb(120, 200, 255), FACE) k.box(-0.3, 0.3, -0.2, 0.18, 0.9, 0.05, WHITE, turn(0, 0, -0.7), M.Neon) end
++function C.mine_yantar(k) k.box(0, 0, 0.06, 1.5, 1.7, 0.1, rgb(255, 232, 190)) k.both(function(s) k.box(s * 0.85, 0, 0, 0.25, 2.1, 0.3, GOLD) k.box(0, s * 0.95, 0, 1.9, 0.25, 0.3, GOLD) end) k.egg(0, 0, -0.05, 0.7, 0.95, 0.3, rgb(240, 140, 50)) end
++function C.mine_malahit(k) for i = 0, 11 do k.egg(math.cos(i * pi / 6) * 0.8, math.sin(i * pi / 6) * 0.8, 0, 0.5, 0.5, 0.4, if i % 2 == 0 then rgb(50, 160, 130) else rgb(120, 220, 180)) end end
++-- «Аул над облаками»
++function C.aul_leila(k) k.box(0, 0, 0, 1.7, 1.8, 1.4, rgb(34, 168, 170)) k.box(0, 0.75, 0, 1.8, 0.35, 1.5, rgb(28, 130, 140)) k.box(0, 0, -0.72, 1.72, 0.25, 0.08, RED) k.tube(0, -0.1, -0.74, 0.1, 0.8, 0.8, GOLD, FACE) end
++function C.aul_timur(k) k.box(0, 0, 0, 1.6, 1.1, 0.3, rgb(60, 60, 70), turn(0, 0, 0.3)) k.box(0, 0, -0.1, 1.2, 0.75, 0.2, RED, turn(0, 0, 0.3)) k.egg(0, 0, -0.2, 0.4, 0.4, 0.14, WHITE) end
++function C.aul_amina(k) k.egg(0, -0.3, 0, 1.7, 1.6, 1.4, rgb(250, 240, 220)) k.up(0, 0.6, 0, 0.3, 0.8, WOOD) k.egg(0, 0.95, 0, 1.1, 0.6, 0.9, rgb(250, 240, 220)) k.box(0, -0.3, -0.7, 0.7, 0.7, 0.08, GOLD, turn(0, 0, pi / 4)) end
++function C.aul_murad(k) k.box(0, -0.75, 0, 0.36, 0.9, 0.36, WOOD) k.box(0, -0.15, 0, 0.16, 0.5, 0.16, STEEL, nil, M.Metal) k.both(function(s) k.wedge(s * 0.36, 0.6, 0, 0.14, 1.2, 0.72, STEEL, turn(0, -s * pi / 2, 0), M.Metal) end) end
++function C.aul_zara(k) k.both(function(s) k.tube(s * 0.6, 0, 0, 0.2, 1.1, 1.1, GOLD, FACE, M.Metal) k.tube(s * 0.6, 0, -0.06, 0.2, 0.86, 0.86, rgb(180, 226, 250), FACE) k.box(s * 1.12, 0, 0.5, 0.12, 0.14, 1.1, GOLD) end) k.box(0, 0.05, 0, 0.3, 0.14, 0.16, GOLD) end
++function C.aul_ruslan(k) k.tube(0, 0, 0, 0.7, 1.8, 1.8, STEEL, FACE, M.Metal) for i = 0, 2 do k.box(0, 0, 0, 0.95, 1.66, 0.68, STEEL, turn(0, 0, i * pi / 3), M.Metal) end k.tube(0, 0, -0.04, 0.72, 0.9, 0.9, INK, FACE) end
++function C.aul_rashid(k) k.egg(0, -0.1, 0, 1.6, 1.4, 1.5, RED) k.up(0, 0.6, 0, 0.2, 0.8, GOLD) k.egg(0, 0.8, 0, 0.35, 0.35, 0.35, GOLD) k.box(0.95, 0.15, 0, 0.8, 0.26, 0.26, RED, turn(0, 0, 0.7)) k.box(-0.95, 0, 0, 0.2, 0.9, 0.2, GOLD) k.box(-0.8, 0.4, 0, 0.4, 0.18, 0.2, GOLD) k.box(-0.8, -0.4, 0, 0.4, 0.18, 0.2, GOLD) end
++function C.aul_madina(k) k.box(0.1, 0.3, 0, 0.24, 1.9, 0.24, WOOD, turn(0, 0, -0.4)) k.egg(-0.35, -0.75, 0, 1, 0.7, 1, STEEL, nil, M.Metal) k.egg(-0.35, -0.55, 0, 0.8, 0.4, 0.8, rgb(236, 140, 60)) end
+ 
+ local CargoModel = {}
+ 
+diff --git a/src/shared/LangEn.luau b/src/shared/LangEn.luau
+index d19c54e..c65c257 100644
+--- a/src/shared/LangEn.luau
++++ b/src/shared/LangEn.luau
+@@ -136,6 +136,26 @@ return {
+ 	["Наут"] = "Naut", ["Жемчужный накопитель памяти."] = "A pearl memory drive.", ["Память спасена, эхо осталось."] = "The memory is saved, the echo remains.",
+ 	["Аква"] = "Aqua", ["Лекарство для коралловой оранжереи."] = "Medicine for the coral greenhouse.", ["Риф принял новых жителей."] = "The reef welcomed new neighbors.",
+ 	["Маяк"] = "Lighthouse", ["Последняя посылка в лабораторию Бездны."] = "The last parcel for the Abyss lab.", ["Смена завершена! Включаем маяк."] = "Shift complete! Lighting the beacon.",
++	-- «Шахта самоцветов»
++	["Шахта самоцветов"] = "Gemstone Mine", ["ШАХТА"] = "MINE",
++	["Аметист"] = "Amethyst", ["Щётка для кристаллов. Самые пыльные ждут с понедельника."] = "A brush for the crystals. The dustiest ones have waited since Monday.", ["Блестит! Теперь в аметист можно смотреться. Я и смотрюсь."] = "So shiny! You can see yourself in amethyst now. I do.",
++	["Изумруд Резец"] = "Emerald Cutter", ["Резец для станка. Острый, как мои шутки."] = "A cutter for the lathe. Sharp, like my jokes.", ["Резец на месте. Шутку придумаю к обеду."] = "The cutter is in place. The joke will be ready by lunch.",
++	["Рубин Искорка"] = "Ruby Spark", ["Мешочек блёсток. Чихать рядом запрещено!"] = "A pouch of glitter. No sneezing nearby!", ["Довёз! Апчхи! Ой. Теперь блестят все."] = "Delivered! Achoo! Oops. Now everyone sparkles.",
++	["Пиритка"] = "Pyrita", ["Ключ от сундука. Там настоящее золото, честно!"] = "The key to a chest. There's real gold inside, honest!", ["Открыли! Там ещё один ключ."] = "We opened it! There's another key inside.",
++	["Опал Капля"] = "Opal Droplet", ["Мягкая подушка. Спать в шахте жёстко."] = "A soft pillow. The mine is a hard place to sleep.", ["Подушка доехала. Тише, она уже спит."] = "The pillow made it. Shh, it's already asleep.",
++	["Сапфир Спектр"] = "Sapphire Spectrum", ["Защитное стекло. Семь цветов в комплекте."] = "Safety glass. Seven colors included.", ["Стекло цело! Восьмой цвет я придумал по дороге."] = "The glass is whole! I made up an eighth color on the way.",
++	["Янтарь Жук"] = "Amber Beetle", ["Рамка для находки. Находка это я."] = "A frame for the find. The find is me.", ["Повесили! Тридцать миллионов лет ждал портрета."] = "It's up! I waited thirty million years for a portrait.",
++	["Малахит Кольцо"] = "Malachite Ring", ["Мерное кольцо. Последняя посылка, и домой."] = "A measuring ring. Last parcel, then home.", ["Подошло! Смена окончена, лифт уже гудит."] = "It fits! Shift's over, the lift is already humming.",
++	-- «Аул над облаками»
++	["Аул над облаками"] = "Village Above the Clouds", ["АУЛ"] = "AUL",
++	["Лейла"] = "Leila", ["Термокороб для курьера. Старый унёс орёл."] = "A thermal box for the courier. An eagle took the old one.", ["Короб мой! Орлу я оставила записку и бутерброд."] = "My box! I left the eagle a note and a sandwich.",
++	["Тимур"] = "Timur", ["Заплатка для колеса. Дорога в горы колючая."] = "A patch for the wheel. The mountain road is prickly.", ["Держит! Теперь только вверх. Вниз оно само."] = "It holds! Now only up. Down happens by itself.",
++	["Амина"] = "Amina", ["Мешок муки. Печь уже нервничает."] = "A sack of flour. The oven is getting nervous.", ["Первая лепёшка тебе. Вторая тоже. Я их уже напекла."] = "The first flatbread is yours. So is the second. I baked them already.",
++	["Мурад"] = "Murad", ["Новый мастерок. Старый замурован в башню."] = "A new trowel. The old one is walled up in the tower.", ["Хорош! Этот привяжу к поясу. Башен больше не хватит."] = "Good one! I'll tie it to my belt. We can't afford more towers.",
++	["Бабушка Зара"] = "Granny Zara", ["Очки для сада. Без них абрикосы прячутся."] = "Glasses for the garden. Without them the apricots hide.", ["Вижу! Все сорок два на месте. А ты похудел, ешь."] = "I can see! All forty-two are here. And you look thin, eat.",
++	["Руслан"] = "Ruslan", ["Гайка для трактора. Одна, зато какая!"] = "A nut for the tractor. Just one, but what a nut!", ["Подошла! Трактор завёлся и испугался сам себя."] = "It fits! The tractor started and scared itself.",
++	["Дядя Рашид"] = "Uncle Rashid", ["Чайник для гостей. Гости уже на третьем рассказе."] = "A teapot for the guests. They're on their third story.", ["Успел! Сейчас начнётся четвёртый рассказ. Садись."] = "Just in time! The fourth story is about to start. Sit down.",
++	["Мадина"] = "Madina", ["Поварёшка для большого казана. Последняя посылка!"] = "A ladle for the big cauldron. The last parcel!", ["Ужин готов! Зовите всех, казана хватит на две горы."] = "Dinner is ready! Call everyone, there's enough for two mountains.",
+ 	-- «Чердак после полуночи»
+ 	["Чердак после полуночи"] = "Attic After Midnight", ["ЧЕРДАК"] = "ATTIC",
+ 	["Заяц Пружин"] = "Springy the Hare", ["Ключик к музыкальной шкатулке. Без него она молчит."] = "A key for the music box. It's silent without it.", ["Шкатулка играет! Уши сами пляшут."] = "The music box is playing! My ears dance on their own.",
+diff --git a/src/shared/Level.luau b/src/shared/Level.luau
+index a754b07..159634e 100644
+--- a/src/shared/Level.luau
++++ b/src/shared/Level.luau
+@@ -7,6 +7,8 @@ local Attic = require("./Attic")
+ local Garden = require("./Garden")
+ local IcePort = require("./IcePort")
+ local Kitchen = require("./Kitchen")
++local Mine = require("./Mine")
++local Aul = require("./Aul")
+ local Moscow = require("./Moscow")
+ local Village = require("./LevelVillage")
+ 
+@@ -55,13 +57,15 @@ local maps: { [string]: any } = {
+ 	village = { name = "Деревня", badge = "ДЕРЕВНЯ", walls = Village.walls, routes = Village.routes, firstRider = "village_courier" },
+ 	kitchen = { name = "Ночная кухня", badge = "КУХНЯ", walls = Kitchen.walls, routes = Kitchen.routes, firstRider = "village_rooster" },
+ 	attic = { name = "Чердак после полуночи", badge = "ЧЕРДАК", walls = Attic.walls, routes = Attic.routes, curves = Attic.curves, firstRider = "kit_mayak" },
++	mine = { name = "Шахта самоцветов", badge = "ШАХТА", walls = Mine.walls, routes = Mine.routes, curves = Mine.curves, firstRider = "attic_uh" },
++	aul = { name = "Аул над облаками", badge = "АУЛ", walls = Aul.walls, routes = Aul.routes, curves = Aul.curves, firstRider = "mine_malahit" },
+ 	-- draft: карта ещё строится. В меню, гонке и заданиях её нет, пока её нет в Level.ids.
+ 	iceport = { name = "Ледяной порт", badge = "ПОРТ", draft = true, size = IcePort.size, battery = IcePort.battery, walls = IcePort.walls, routes = IcePort.routes, firstRider = "yula",
+ 		terrainAt = IcePort.terrainAt, moving = IcePort.moving },
+ }
+ 
+ local NONE: { Wall } = {}
+-local Level = { moving = NONE, icy = false, id = "dock", badge = maps.dock.badge, ids = { "dock", "moscow", "garden", "abyss", "village", "kitchen", "attic" }, size = 204, battery = Config.Battery, walls = walls, routes = routes, curves = {} :: { Curve }, rim = nil :: number?, firstRider = nil :: string? }
++local Level = { moving = NONE, icy = false, id = "dock", badge = maps.dock.badge, ids = { "dock", "moscow", "garden", "abyss", "village", "kitchen", "attic", "mine", "aul" }, size = 204, battery = Config.Battery, walls = walls, routes = routes, curves = {} :: { Curve }, rim = nil :: number?, firstRider = nil :: string? }
+ 
+ -- Все персонажи со всех карт: по этому списку Cutscene проверяет имена моделей.
+ Level.couriers = { village_courier = true } :: { [string]: boolean }
+diff --git a/src/shared/Stars.luau b/src/shared/Stars.luau
+index b76c87f..d2dbf75 100644
+--- a/src/shared/Stars.luau
++++ b/src/shared/Stars.luau
+@@ -10,7 +10,7 @@ export type Shift = { map: string, stars: number, time: number, crashes: number,
+ local Stars = {
+ 	CRASHES = 5, -- столько аварий за смену можно на вторую звезду
+ 	-- Секунды на третью звезду. Робот-водитель из теста проезжает карту быстрее.
+-	PAR = { dock = 54, moscow = 66, garden = 63, abyss = 60, village = 61, kitchen = 52, attic = 53 } :: { [string]: number },
++	PAR = { dock = 54, moscow = 66, garden = 63, abyss = 60, village = 61, kitchen = 52, attic = 53, mine = 58, aul = 54 } :: { [string]: number },
+ 	COINS = 100, -- за каждую новую звезду, один раз
+ 	FASTEST = 1.7, -- быстрее этого (во сколько раз от обычной скорости) не ездит никто, даже с турбо и рывком
+ }
+diff --git a/tests/cargo.py b/tests/cargo.py
+index 7e65c26..018aaa1 100644
+--- a/tests/cargo.py
++++ b/tests/cargo.py
+@@ -1,7 +1,7 @@
+ """У каждого персонажа есть содержимое посылки в CargoModel.luau. Запуск: python3 tests/cargo.py"""
+ import glob,re
+ routes=set()
+-for f in ("Level","Moscow","Garden","Abyss","LevelVillage","Kitchen","Attic"):
++for f in ("Level","Moscow","Garden","Abyss","LevelVillage","Kitchen","Attic","Mine","Aul"):
+     routes|={m.group(1) for l in open(f"src/shared/{f}.luau") if "after = " in l and (m:=re.search(r'id = "(\w+)"',l))}
+ routes|=set(re.findall(r'^\s*route\("(\w+)"',open("src/shared/Garden.luau").read(),re.M))  # в «Садовом квартале» маршруты записаны короче
+ have=set(re.findall(r'^function C\.(\w+)\(k\)',open("src/shared/CargoModel.luau").read(),re.M))

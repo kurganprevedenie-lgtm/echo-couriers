@@ -71,15 +71,6 @@ local rides: { [string]: Ride } = {
 	kit_aqua = usual,
 	kit_manta = usual,
 	kit_klesh = slow,
-	-- «Чердак после полуночи»
-	attic_utka = bolt,
-	attic_zayac = quick,
-	attic_lira = quick,
-	attic_knop = usual,
-	attic_kubik = usual,
-	attic_tim = heavy,
-	attic_uh = heavy,
-	attic_kit = slow,
 	-- «Шахта самоцветов»
 	mine_opal = bolt,
 	mine_pirit = quick,
@@ -89,6 +80,24 @@ local rides: { [string]: Ride } = {
 	mine_izumrud = heavy,
 	mine_sapfir = heavy,
 	mine_ametist = slow,
+	-- «Аул над облаками»
+	aul_leila = bolt, -- курьер
+	aul_timur = quick, -- велосипедист
+	aul_amina = usual,
+	aul_madina = usual,
+	aul_ruslan = heavy,
+	aul_rashid = heavy, -- круглый, как самовар
+	aul_murad = slow, -- в бурке и папахе
+	aul_zara = slow, -- бабушка не торопится
+	-- «Чердак после полуночи»
+	attic_utka = bolt,
+	attic_zayac = quick,
+	attic_lira = quick,
+	attic_knop = usual,
+	attic_kubik = usual,
+	attic_tim = heavy,
+	attic_uh = heavy,
+	attic_kit = slow,
 }
 
 function Riders.get(id: string?): Ride

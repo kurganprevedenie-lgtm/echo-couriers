@@ -128,7 +128,7 @@ index 5b82734..ee86907 100644
  local CargoModel = {}
  
 diff --git a/src/shared/LangEn.luau b/src/shared/LangEn.luau
-index f4ea739..c1ff20a 100644
+index d19c54e..77d3473 100644
 --- a/src/shared/LangEn.luau
 +++ b/src/shared/LangEn.luau
 @@ -136,6 +136,16 @@ return {
@@ -149,31 +149,35 @@ index f4ea739..c1ff20a 100644
  	["Чердак после полуночи"] = "Attic After Midnight", ["ЧЕРДАК"] = "ATTIC",
  	["Заяц Пружин"] = "Springy the Hare", ["Ключик к музыкальной шкатулке. Без него она молчит."] = "A key for the music box. It's silent without it.", ["Шкатулка играет! Уши сами пляшут."] = "The music box is playing! My ears dance on their own.",
 diff --git a/src/shared/Level.luau b/src/shared/Level.luau
-index fed2938..73ac344 100644
+index a754b07..96ac838 100644
 --- a/src/shared/Level.luau
 +++ b/src/shared/Level.luau
-@@ -4,6 +4,7 @@ local Abyss = require("./Abyss")
- local Attic = require("./Attic")
+@@ -7,6 +7,7 @@ local Attic = require("./Attic")
  local Garden = require("./Garden")
+ local IcePort = require("./IcePort")
  local Kitchen = require("./Kitchen")
 +local Mine = require("./Mine")
  local Moscow = require("./Moscow")
  local Village = require("./LevelVillage")
  
-@@ -52,9 +53,10 @@ local maps = {
+@@ -55,13 +56,14 @@ local maps: { [string]: any } = {
  	village = { name = "Деревня", badge = "ДЕРЕВНЯ", walls = Village.walls, routes = Village.routes, firstRider = "village_courier" },
  	kitchen = { name = "Ночная кухня", badge = "КУХНЯ", walls = Kitchen.walls, routes = Kitchen.routes, firstRider = "village_rooster" },
  	attic = { name = "Чердак после полуночи", badge = "ЧЕРДАК", walls = Attic.walls, routes = Attic.routes, curves = Attic.curves, firstRider = "kit_mayak" },
 +	mine = { name = "Шахта самоцветов", badge = "ШАХТА", walls = Mine.walls, routes = Mine.routes, curves = Mine.curves, firstRider = "attic_uh" },
+ 	-- draft: карта ещё строится. В меню, гонке и заданиях её нет, пока её нет в Level.ids.
+ 	iceport = { name = "Ледяной порт", badge = "ПОРТ", draft = true, size = IcePort.size, battery = IcePort.battery, walls = IcePort.walls, routes = IcePort.routes, firstRider = "yula",
+ 		terrainAt = IcePort.terrainAt, moving = IcePort.moving },
  }
  
--local Level = { id = "dock", badge = maps.dock.badge, ids = { "dock", "moscow", "garden", "abyss", "village", "kitchen", "attic" }, size = 204, walls = walls, routes = routes, curves = {} :: { Curve }, rim = nil :: number?, firstRider = nil :: string? }
-+local Level = { id = "dock", badge = maps.dock.badge, ids = { "dock", "moscow", "garden", "abyss", "village", "kitchen", "attic", "mine" }, size = 204, walls = walls, routes = routes, curves = {} :: { Curve }, rim = nil :: number?, firstRider = nil :: string? }
+ local NONE: { Wall } = {}
+-local Level = { moving = NONE, icy = false, id = "dock", badge = maps.dock.badge, ids = { "dock", "moscow", "garden", "abyss", "village", "kitchen", "attic" }, size = 204, battery = Config.Battery, walls = walls, routes = routes, curves = {} :: { Curve }, rim = nil :: number?, firstRider = nil :: string? }
++local Level = { moving = NONE, icy = false, id = "dock", badge = maps.dock.badge, ids = { "dock", "moscow", "garden", "abyss", "village", "kitchen", "attic", "mine" }, size = 204, battery = Config.Battery, walls = walls, routes = routes, curves = {} :: { Curve }, rim = nil :: number?, firstRider = nil :: string? }
  
  -- Все персонажи со всех карт: по этому списку Cutscene проверяет имена моделей.
  Level.couriers = { village_courier = true } :: { [string]: boolean }
 diff --git a/src/shared/Stars.luau b/src/shared/Stars.luau
-index f80f1f0..a8d32b4 100644
+index b76c87f..f786cfb 100644
 --- a/src/shared/Stars.luau
 +++ b/src/shared/Stars.luau
 @@ -10,7 +10,7 @@ export type Shift = { map: string, stars: number, time: number, crashes: number,

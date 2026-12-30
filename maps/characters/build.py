@@ -74,3 +74,4 @@ else:
     attic()
     village()
     lazy("mine")
+    lazy("aul")
