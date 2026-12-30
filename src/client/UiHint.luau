@@ -1,6 +1,7 @@
 -- Подсказка в поездке: нарисованные клавиши или пальцы и пара слов. Что показать, решает Lesson.luau.
 local Players = game:GetService("Players")
 local Config = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("Config"))
+local Level = require(game:GetService("ReplicatedStorage").Shared.Level)
 local rgb = Color3.fromRGB
 local INK, CREAM, MINT, RED = rgb(23, 30, 50), rgb(255, 241, 202), rgb(79, 238, 187), rgb(255, 105, 125)
 
@@ -11,7 +12,7 @@ local HINTS: { [string]: Hint } = {
 	turn = { keys = { "A", "D" }, text = "Поворот" },
 	echo = { text = "Это эхо. Так ехал ты! Не врежься" },
 	goal = { text = "Вези к зелёной стрелке" },
-	cell = { text = `Кружок на полу: +{Config.CellBonus} секунд` },
+	cell = { text = "" }, -- секунды у каждой карты свои, текст ниже
 	dash = { keys = { "W", "W" }, text = "Дважды: рывок!" },
 	trick = { text = "Проедь впритирку к эху: монеты!" },
 	hit = { text = `Ой! Удар об эхо: −{Config.HitCost} с`, color = RED },
@@ -117,6 +118,7 @@ end
 
 -- Каждый кадр: подсказка или nil. Клавиши слегка нажимаются, чтобы было понятно без чтения.
 function UiHint.update(step: string?, touch: boolean, now: number, pad: boolean?)
+	HINTS.cell.text = `Кружок на полу: +{Level.bonus} секунд`
 	local hint = if step then (if touch then TOUCH[step] elseif pad then PAD[step] else nil) or HINTS[step] else nil
 	gui.Enabled = hint ~= nil
 	if not hint then

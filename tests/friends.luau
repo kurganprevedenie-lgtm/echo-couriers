@@ -2,7 +2,7 @@
 local Friends = require("../src/shared/Friends")
 local Rules = require("../src/shared/PetRules")
 local Level = require("../src/shared/Level")
-local people = 0 for _, id in Level.ids do people += #Level.routesOf(id) end
+local people = 0 for _, id in Level.ids do people += #Level.peopleOf(id) end
 assert(Friends.total == people, "персонажи карт не должны повторяться")
 local p = Rules.new()
 assert(Friends.count(p.friends) == 0)

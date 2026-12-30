@@ -18,6 +18,7 @@ export type View = {
 	routeIndex: number,
 	routeCount: number,
 	name: string,
+	said: string?, -- фраза персонажа в короткой паузе после доставки
 	line: string,
 	crashes: number,
 	race: boolean, -- идёт гонка
@@ -219,7 +220,11 @@ local retryEdge = Instance.new("UIStroke") -- рамка как у осталь�
 retryEdge.ApplyStrokeMode, retryEdge.Color, retryEdge.Thickness = Enum.ApplyStrokeMode.Border, webbing, 3
 retryEdge.Parent = retry
 local phone = UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
-retry.Text = if phone then `Заново\n−{Config.RetryCost} с` else `R: на старт\n−{Config.RetryCost} с`
+local function retryText()
+	local cost = Level.retryCost()
+	setText(retry, if phone then `Заново\n−{cost} с` elseif Level.rewind then `R: перемотка\n−{cost} с` else `R: на старт\n−{cost} с`)
+end
+retryText()
 if phone then
 	-- Внизу лежат пальцы: случайное касание стоило бы двух секунд.
 	retry.AnchorPoint, retry.Size = Vector2.zero, UDim2.fromOffset(92, 44)
@@ -317,6 +322,7 @@ function Ui.update(view: View)
 	end
 	askFirst = view.race or view.routeIndex > 1 and view.state ~= "over" or view.state == "drive"
 	setText(leave, if os.clock() < sureUntil then "Точно?" else "В меню")
+	retryText()
 	local shift = view.shift
 	starsBox.Visible = shift ~= nil and view.state ~= "over"
 	if shift then
@@ -347,9 +353,9 @@ function Ui.update(view: View)
 		words = (if view.battery > 0 then "Смена закончена" else "Батарея села")
 			.. (if touch then "\nКоснись: ещё раз" elseif Pad.using then "\nY: ещё раз" else "\nR: ещё раз")
 	elseif view.state == "cheer" then
-		words = "Доставлено!"
+		words = if view.said then `{view.name}\n{view.said}` else "Доставлено!"
 	elseif view.state == "boom" then
-		words = `Взрыв! Заново, −{Config.RetryCost} с`
+		words = `Взрыв! Заново, −{Level.retryCost()} с`
 	else
 		words = `{view.name} · {view.routeIndex}/{view.routeCount}`
 		if view.crashes > 0 then

@@ -58,6 +58,7 @@ jobs:
           luau tests/motion.luau
           luau tests/doorstep.luau
           luau tests/friends.luau
+          luau tests/dock.luau
           luau tests/remarks.luau
           luau tests/face.luau
           luau tests/pace.luau

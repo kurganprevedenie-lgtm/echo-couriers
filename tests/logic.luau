@@ -29,7 +29,7 @@ local function routesOk()
 	-- У каждого персонажа своё имя файла и фраза для сцены.
 	local ids = {}
 	for _, r in Level.routes do
-		assert(r.id and not ids[r.id], r.name .. ": id повторяется или его нет")
+		assert(r.id and (not ids[r.id] or Level.id == "dock"), r.name .. ": id повторяется или его нет") -- на «Доке 7» персонажи возвращаются
 		assert(r.after and r.after ~= "", r.name .. ": нет фразы для сцены")
 		assert(Riders.has(r.id), r.name .. ": нет в Riders.luau, как он ездит")
 		ids[r.id] = true
@@ -119,7 +119,8 @@ local function cellsOk()
 		assert(not Level.blocked(r.cx, r.cz, Config.Radius + 1), r.name .. ": кружок в стене")
 		local first, second = dist(r.sx, r.sz, r.cx, r.cz), dist(r.cx, r.cz, r.gx, r.gz)
 		assert(first > 15 and second > 15, r.name .. ": кружок слишком близко к старту или финишу")
-		assert(first + second < dist(r.sx, r.sz, r.gx, r.gz) * 1.4, r.name .. ": слишком большой крюк за кружком")
+		assert(first + second < dist(r.sx, r.sz, r.gx, r.gz) * (if Level.bonus > Config.CellBonus then 1.6 else 1.4), -- больше секунд, больше крюк
+			 r.name .. ": слишком большой крюк за кружком")
 		assert(Level.blocked(r.cx, r.cz, 6), r.name .. ": кружок должен быть у стены")
 	end
 end
@@ -295,7 +296,7 @@ local function shiftOk()
 			end
 			if not cellTaken and math.sqrt((r.cx - car.x) ^ 2 + (r.cz - car.z) ^ 2) < Config.CellRadius then
 				cellTaken = true
-				battery += Config.CellBonus
+				battery += Level.bonus
 			end
 			clock += dt
 			Recording.add(rec, clock, car.x, car.z, car.yaw)

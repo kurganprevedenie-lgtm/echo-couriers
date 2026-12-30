@@ -38,24 +38,30 @@ local walls: { Wall } = {
 	{ x = 0, z = 0, w = 16, d = 16 },
 }
 
--- Точки доставки: сначала близко, у диспетчерской, потом у ворот складов на другом конце дока.
--- cx, cz: кружок с секундами у стены, в стороне от прямого пути, виден только в своей поездке.
+-- Дороги нарочно пересекаются: старты со всех сторон, твои прошлые поездки едут навстречу. Места подобраны перебором, встречи проверяет tests/dock.luau.
+-- Персонажи возвращаются: это одна история про коробку, которая мурлычет.
+-- cx, cz: кружок с секундами. До него крюк, в среднем две с половиной секунды.
 -- yaw = 0 смотрит в сторону -Z
 local routes: { Route } = {
-	{ id = "bip3", name = "Бип-3", line = "Лампочки для оранжереи. Не трясти!", after = "Довёз! Ни одна лампочка не лопнула. Почти.", sx = 0, sz = 88, yaw = 0, gx = 0, gz = 20, cx = -19, cz = 50 },
-	{ id = "gaika", name = "Тётя Гайка", line = "Суп для ремонтной бригады. Ещё горячий.", after = "Суп ещё горячий. Крышку, правда, потеряла.", sx = -88, sz = 0, yaw = -math.pi / 2, gx = 0, gz = -20, cx = -60, cz = 22 },
-	{ id = "kvant", name = "Модуль Квант", line = "Коробка с надписью «не открывать». Она мурлычет.", after = "Коробка больше не мурлычет. Теперь она храпит.", sx = 88, sz = -86, yaw = math.pi / 2, gx = 45, gz = 20, cx = 95, cz = -20 },
-	{ id = "polkilo", name = "Полкило", line = "Самый маленький робот везёт самый большой болт.", after = "Болт на месте. Можно я теперь прилягу?", sx = -88, sz = -86, yaw = -math.pi / 2, gx = 45, gz = -20, cx = -40, cz = -95 },
-	-- Дальше путь длиннее и идёт мимо тех, кто уже доехал.
-	{ id = "shpulya", name = "Шпуля", line = "Сорок метров кабеля. Уже запутался.", after = "Сорок метров кабеля. Тридцать девять на мне.", sx = 0, sz = -88, yaw = math.pi, gx = -45, gz = 20, cx = 19, cz = -45 },
-	{ id = "foton", name = "Фотон Петрович", line = "Вчерашняя газета. Новости летели долго.", after = "Газета вчерашняя, зато новости хорошие.", sx = 88, sz = 0, yaw = math.pi / 2, gx = -45, gz = -20, cx = 60, cz = 22 },
-	{ id = "rezistor", name = "Бабуля Резистор", line = "Кактус для капитана. Обнимать нельзя.", after = "Кактус доехал. Обняла один раз. Зря.", sx = -88, sz = 86, yaw = -math.pi / 2, gx = 45, gz = -66, cx = -95, cz = 20 },
-	{ id = "nol", name = "Стажёр Ноль", line = "Первый рабочий день. Груз: собственная инструкция.", after = "Инструкцию доставил! Надо было сначала прочитать.", sx = 88, sz = 86, yaw = math.pi / 2, gx = -45, gz = -66, cx = 95, cz = -40 },
+	{ id = "bip3", name = "Бип-3", line = "Лампочки для оранжереи. Не трясти!", after = "Ни одна не лопнула. Почти!", sx = 0, sz = 90, yaw = 0, gx = 0, gz = -91, cx = 70, cz = -60 },
+	{ id = "gaika", name = "Тётя Гайка", line = "Суп для ремонтной бригады. Ещё горячий.", after = "Суп горячий! А где крышка?", sx = 88, sz = -86, yaw = math.pi / 2, gx = -45, gz = 64, cx = -15, cz = 95 },
+	{ id = "kvant", name = "Модуль Квант", line = "Коробка с надписью «не открывать». Она мурлычет.", after = "Она мурлычет. Не к добру.", sx = 90, sz = 0, yaw = math.pi / 2, gx = -73, gz = 42, cx = -95, cz = 50 },
+	{ id = "polkilo", name = "Полкило", line = "Самый маленький робот везёт самый большой болт.", after = "Болт на месте. Я прилягу?", sx = -18, sz = 90, yaw = 0, gx = 73, gz = -42, cx = 95, cz = -35 },
+	{ id = "shpulya", name = "Шпуля", line = "Сорок метров кабеля. Уже запутался.", after = "Кабель весь на мне. Помоги!", sx = -90, sz = 0, yaw = -math.pi / 2, gx = 73, gz = 42, cx = 95, cz = 50 },
+	{ id = "foton", name = "Фотон Петрович", line = "Вчерашняя газета. Новости летели долго.", after = "Пишут: пропал котёнок!", sx = 18, sz = 90, yaw = 0, gx = -17, gz = -42, cx = -70, cz = 25 },
+	{ id = "rezistor", name = "Бабуля Резистор", line = "Кактус для капитана. Обнимать нельзя.", after = "Обняла кактус. Зря.", sx = 90, sz = -14, yaw = math.pi / 2, gx = -91, gz = 30, cx = -50, cz = 95 },
+	{ id = "nol", name = "Стажёр Ноль", line = "Первый рабочий день. Груз: собственная инструкция.", after = "Прочитал! Я всё делал не так.", sx = 18, sz = -90, yaw = math.pi, gx = 45, gz = 20, cx = 95, cz = -65 },
+	{ id = "gaika", name = "Тётя Гайка", line = "Нашлась крышка от супа. Вся в шерсти.", after = "Крышка! Кто её облизал?", sx = 90, sz = 14, yaw = math.pi / 2, gx = -45, gz = -20, cx = 20, cz = -60 },
+	{ id = "polkilo", name = "Полкило", line = "Подушка. Он всё-таки прилёг.", after = "Тише. На мне кто-то спит.", sx = -90, sz = -14, yaw = -math.pi / 2, gx = 91, gz = 70, cx = -95, cz = 15 },
+	{ id = "kvant", name = "Модуль Квант", line = "Молоко. Коробка очень просила.", after = "Открыл. Это котёнок!", sx = -88, sz = -86, yaw = -math.pi / 2, gx = 45, gz = 64, cx = 50, cz = 95 },
+	{ id = "bip3", name = "Бип-3", line = "Котёнок. Просто держи крепче.", after = "Нашёлся! Лампочкам конец.", sx = -18, sz = -90, yaw = math.pi, gx = 91, gz = 30, cx = 95, cz = 5 },
 }
 
 -- battery: чтобы у робота-водителя в конце смены оставалось хотя бы 10 секунд, иначе ребёнку слишком трудно.
+-- bonus: секунд в кружке. rewind: «R» возвращает время к началу поездки и берёт столько секунд. pause: столько секунд между поездками, большая сцена одна, в конце смены.
+-- version: маршруты стали другими, старый рекорд времени на карте больше не сравнить.
 local maps: { [string]: any } = {
-	dock = { name = "Док 7", badge = "ДОК 7", walls = walls, routes = routes },
+	dock = { name = "Док 7", badge = "ДОК 7", battery = 40, walls = walls, routes = routes, bonus = 10, rewind = 1, pause = 2, version = 2 },
 	moscow = { name = "Москва", badge = "МОСКВА", battery = 40, walls = Moscow.walls, routes = Moscow.routes, firstRider = Moscow.firstRider },
 	garden = { name = "Садовый квартал", badge = "САД", battery = 36, walls = {}, routes = Garden.routes, curves = Garden.curves, rim = Garden.rim, firstRider = "sputnik" },
 	abyss = { name = "Abyss 8", badge = "ABYSS 8", battery = 38, walls = Abyss.walls, routes = Abyss.routes, firstRider = "krot" },
@@ -75,7 +81,7 @@ local maps: { [string]: any } = {
 }
 
 local NONE: { Wall } = {}
-local Level = { twist = nil :: string?, moving = NONE, clock = 0, icy = false, id = "dock", badge = maps.dock.badge, ids = { "dock", "moscow", "garden", "abyss", "village", "kitchen", "attic", "mine", "aul", "iceport", "volcano", "airport", "lunapark" }, size = 204, battery = Config.Battery, walls = walls, routes = routes, curves = {} :: { Curve }, rim = nil :: number?, firstRider = nil :: string? }
+local Level = { bonus = maps.dock.bonus :: number, rewind = maps.dock.rewind :: number?, pause = maps.dock.pause :: number?, twist = nil :: string?, moving = NONE, clock = 0, icy = false, id = "dock", badge = maps.dock.badge, ids = { "dock", "moscow", "garden", "abyss", "village", "kitchen", "attic", "mine", "aul", "iceport", "volcano", "airport", "lunapark" }, size = 204, battery = maps.dock.battery, walls = walls, routes = routes, curves = {} :: { Curve }, rim = nil :: number?, firstRider = nil :: string? }
 
 -- Все персонажи со всех карт: по этому списку Cutscene проверяет имена моделей.
 Level.couriers = { village_courier = true } :: { [string]: boolean }
@@ -94,6 +100,7 @@ function Level.select(id: string)
 	Level.firstRider = map.firstRider
 	Level.size, Level.battery = Level.sizeOf(id), Level.batteryOf(id)
 	Level.icy = map.terrainAt ~= nil
+	Level.bonus, Level.rewind, Level.pause = Level.bonusOf(id), map.rewind, map.pause
 	Level.twist = nil -- правило «Смены дня» (Twist.luau) ставит Main после выбора карты
 	Level.tick(0)
 end
@@ -114,6 +121,19 @@ function Level.batteryOf(id: string): number
 	return maps[id].battery or Config.Battery
 end
 
+function Level.bonusOf(id: string): number
+	return maps[id].bonus or Config.CellBonus
+end
+
+-- Сколько секунд стоит вернуться на старт поездки.
+function Level.retryCost(): number
+	return Level.rewind or Config.RetryCost
+end
+
+function Level.versionOf(id: string): number
+	return maps[id].version or 1
+end
+
 function Level.nameOf(id: string): string
 	return maps[id].name
 end
@@ -121,6 +141,18 @@ end
 -- Маршруты любой карты, не переключая текущую: нужны серверу.
 function Level.routesOf(id: string): { Route }
 	return maps[id].routes
+end
+
+-- Персонажи карты по одному разу: на «Доке 7» некоторые получают две посылки.
+function Level.peopleOf(id: string): { Route }
+	local list, seen = {}, {}
+	for _, route in maps[id].routes do
+		if not seen[route.id] then
+			seen[route.id] = true
+			table.insert(list, route)
+		end
+	end
+	return list
 end
 
 -- Кто за рулём в этой поездке: тот, кому доставили посылку в прошлой.

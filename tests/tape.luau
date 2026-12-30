@@ -53,7 +53,7 @@ for _ = 1, 400 do
 	passed += if Tape.read("dock", copy) then 1 else 0
 end
 assert(passed < 40, "мусор принимается: " .. passed)
-local short = trips("dock") short[8] = nil
+local short = trips("dock") short[#short] = nil
 assert(Tape.write("dock", short) == nil, "неполная смена")
 local jump = trips("dock") for k = 30, 45 do jump[2][k].x += 60 end
 assert(Tape.read("dock", Tape.write("dock", jump)) == nil, "телепорт")

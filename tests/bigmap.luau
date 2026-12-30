@@ -10,10 +10,10 @@ local Items = require("../src/shared/Items")
 
 -- Старые карты прежние.
 for _, id in Level.ids do
-	local big = ({ iceport = { 268, 40, 8 }, volcano = { 306, 75, 9 }, airport = { 388, 80, 10 }, lunapark = { 408, 70, 12 } } :: any)[id]
+	local big = ({ dock = { 204, 40, 12 }, iceport = { 268, 40, 8 }, volcano = { 306, 75, 9 }, airport = { 388, 80, 10 }, lunapark = { 408, 70, 12 } } :: any)[id]
 	if big then
 		assert(Level.sizeOf(id) == big[1] and Level.batteryOf(id) == big[2] and #Level.routesOf(id) == big[3])
-		assert(Stars.limit(id) == big[2] + big[3] * Config.CellBonus)
+		assert(Stars.limit(id) == big[2] + big[3] * Level.bonusOf(id))
 		continue
 	end
 	assert(Level.sizeOf(id) == 204 and Level.batteryOf(id) == (EXTRA[id] or Config.Battery) and #Level.routesOf(id) == 8, id)
@@ -54,5 +54,5 @@ end
 assert(Parade.plan(trips).time < 12)
 
 Level.select("dock")
-assert(Level.size == 204 and Level.battery == Config.Battery, "размер остался от большой карты")
+assert(Level.size == 204 and Level.battery == Level.batteryOf("dock"), "размер остался от большой карты")
 print("OK: большие карты")
