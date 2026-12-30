@@ -22,8 +22,10 @@ local Theme = require(Shared:WaitForChild("Theme"))
 local ChaseDroneView = require(script.Parent:WaitForChild("ChaseDroneView"))
 local ChaseGadgets = require(script.Parent:WaitForChild("ChaseGadgets"))
 local ChaseHud = require(script.Parent:WaitForChild("ChaseHud"))
+local ChasePad = require(script.Parent:WaitForChild("ChasePad"))
 local ChaseParcels = require(script.Parent:WaitForChild("ChaseParcels"))
 local ChasePlacesView = require(script.Parent:WaitForChild("ChasePlacesView"))
+local ChaseScreen = require(script.Parent:WaitForChild("ChaseScreen"))
 local ChaseView = require(script.Parent:WaitForChild("ChaseView"))
 local Effects = require(script.Parent:WaitForChild("Effects"))
 local ItemsView = require(script.Parent:WaitForChild("ItemsView"))
@@ -57,7 +59,8 @@ function ChaseMode.run()
 	ChaseView.city(world)
 	local showDelivered = ChaseView.depot(world, PARCELS)
 	local showStack = ChaseParcels.stack(world, CARRY)
-	local showArrow = ChaseView.arrow(world)
+	local showArrow = ChaseView.arrow(world, 1, 7.5)
+	local showNearest = ChaseView.arrow(world, 0.65, 5.5)
 
 	local spots = Places.new()
 	local showPlaces = ChasePlacesView.new(world)
@@ -167,7 +170,13 @@ function ChaseMode.run()
 		l.Parent = gui
 		return l
 	end
-	local status, active, message = text(56, 24), text(108, 18), text(150, 26)
+	local status, active, message = text(58, 20), text(148, 16), text(172, 26)
+	-- Карточка сверху: сдано, груз, жизни.
+	status.Size = UDim2.fromOffset(430, 32)
+	status.BackgroundColor3, status.BackgroundTransparency = rgb(23, 30, 50), 0.12
+	local rounded = Instance.new("UICorner")
+	rounded.CornerRadius = UDim.new(0, 12)
+	rounded.Parent = status
 	active.TextColor3 = rgb(255, 225, 120)
 	message.Size = UDim2.new(0.8, 0, 0, 100)
 	message.TextYAlignment = Enum.TextYAlignment.Top
@@ -189,6 +198,9 @@ function ChaseMode.run()
 	map.Size = UDim2.fromOffset(MAP, MAP)
 	map.BackgroundColor3, map.BackgroundTransparency, map.BorderSizePixel = rgb(16, 20, 34), 0.15, 0
 	map.Parent = gui
+	local mapCorner = Instance.new("UICorner")
+	mapCorner.CornerRadius = UDim.new(0, 10)
+	mapCorner.Parent = map
 	local unit = MAP / Chase.N
 	local function dot(size: number, color: Color3, z: number): Frame
 		local f = Instance.new("Frame")
@@ -198,6 +210,9 @@ function ChaseMode.run()
 		f.Parent = map
 		return f
 	end
+	-- Район с двойными очками мягко светится на карте.
+	local zone = dot(1, rgb(255, 206, 78), 1)
+	zone.AnchorPoint, zone.Size, zone.BackgroundTransparency, zone.Visible = Vector2.zero, UDim2.fromScale(0.5, 0.5), 0.6, false
 	for _, run in runs do
 		local f = dot(1, ChaseView.districts[run[4]].line:Lerp(rgb(16, 20, 34), 0.45), 1)
 		f.AnchorPoint = Vector2.zero
@@ -223,7 +238,8 @@ function ChaseMode.run()
 	local parcelDots, droneDots, itemDots = {}, {}, {}
 
 	-- Состояние игры.
-	local state = "ready" -- ready | drive | over
+	local state = "ready" -- ready | count | drive | pause | over
+	local countdown = 0
 	local body: Driving.Body = { x = 0, z = 0, yaw = 0, speed = 0 }
 	local effects: { [string]: number } = {}
 	local chosen = 2 -- сложность: номер в Rules.LEVELS
@@ -254,6 +270,25 @@ function ChaseMode.run()
 	local showResult = ChaseHud.result(gui, function()
 		restart()
 	end)
+
+	local showLoad = ChaseScreen.slots(gui, CARRY)
+	local showDanger = ChaseScreen.danger(gui)
+	local showCount = ChaseScreen.count(gui)
+	local function togglePause()
+		if state == "drive" then
+			state = "pause"
+		elseif state == "pause" then
+			state = "drive"
+		end
+	end
+	local showPause = ChaseScreen.pause(gui, togglePause)
+	-- Подсказка новичку, один раз.
+	local function tip(key: string)
+		local words = ChaseScreen.hint(Players.LocalPlayer, key)
+		if words then
+			say(words, 4)
+		end
+	end
 
 	local function respawn()
 		body = { x = 0, z = 0, yaw = 0, speed = 0 }
@@ -376,6 +411,7 @@ function ChaseMode.run()
 		if #carried == CARRY then
 			say("Больше не поместится: вези на склад!")
 		end
+		tip("carry")
 	end
 
 	-- Груз рассыпается: посылки снова лежат на дороге рядом.
@@ -394,6 +430,7 @@ function ChaseMode.run()
 		local before = Chase.alert(delivered)
 		delivered += #carried
 		local earned = Rules.sell(score, carried :: any, clock, rate())
+		ChaseScreen.fly(world, Vector3.new(body.x, 5, body.z), "+" .. Rules.write(earned), rgb(255, 206, 78))
 		say(if score.streak > 1 then `+{Rules.write(earned)}! Серия {score.streak}` else `+{Rules.write(earned)}!`)
 		table.clear(carried)
 		showDelivered(delivered)
@@ -404,6 +441,9 @@ function ChaseMode.run()
 		elseif Chase.alert(delivered) > before then
 			Sounds.start()
 			say(`Тревога {Chase.alert(delivered)}! {if Chase.alert(delivered) == 5 then "Все дроны едут за тобой" else "Дроны быстрее, и их больше"}`, 3)
+			tip("alert")
+		else
+			tip("sold")
 		end
 	end
 
@@ -617,8 +657,9 @@ function ChaseMode.run()
 
 	local touches: { [InputObject]: number } = {}
 	local usesTouch = UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
+	local pad: ChasePad.Pad
 	local function gas(): boolean
-		return UserInputService:IsKeyDown(Enum.KeyCode.W) or UserInputService:IsKeyDown(Enum.KeyCode.Up)
+		return pad.gas or UserInputService:IsKeyDown(Enum.KeyCode.W) or UserInputService:IsKeyDown(Enum.KeyCode.Up)
 	end
 	-- Рывок: W два раза, на телефоне кнопка.
 	local function dash(now: number)
@@ -648,6 +689,8 @@ function ChaseMode.run()
 		end
 	end)
 
+	local fit = ChaseScreen.fit(gui, map, { dashButton })
+
 	-- Выход в меню: все скрипты игрока запускаются заново, как при входе в игру.
 	local leave = button("В меню", Vector2.new(1, 0), UDim2.new(1, -12, 0, 60), UDim2.fromOffset(110, 38), rgb(255, 241, 202))
 	local sure = 0
@@ -675,6 +718,31 @@ function ChaseMode.run()
 	end)
 
 	local LEVEL_KEYS = { [Enum.KeyCode.One] = 1, [Enum.KeyCode.Two] = 2, [Enum.KeyCode.Three] = 3 }
+	local function begin()
+		state, countdown = "count", 2.1
+		note = ""
+	end
+	pad = ChasePad.new(connections, {
+		pocket = usePocket,
+		dash = function() -- на геймпаде рывок по одному нажатию
+			local now = os.clock()
+			if now >= (body.dashReadyAt or 0) then
+				body.dashTap = now
+				dash(now)
+			end
+		end,
+		pause = togglePause,
+		go = function()
+			if state == "ready" then
+				begin()
+			elseif state == "over" then
+				restart()
+			end
+		end,
+		level = function(side)
+			choose(math.clamp(chosen + side, 1, #Rules.LEVELS))
+		end,
+	})
 	table.insert(connections, UserInputService.InputBegan:Connect(function(input, processed)
 		if processed then
 			return
@@ -690,8 +758,9 @@ function ChaseMode.run()
 		elseif state == "ready" and LEVEL_KEYS[input.KeyCode] then
 			choose(LEVEL_KEYS[input.KeyCode])
 		elseif state == "ready" and (usesTouch or gas()) then
-			state = "drive"
-			say("Беги!", 2)
+			begin()
+		elseif input.KeyCode == Enum.KeyCode.P then
+			togglePause()
 		elseif input.KeyCode == Enum.KeyCode.Space or input.KeyCode == Enum.KeyCode.E then
 			usePocket()
 		elseif input.KeyCode == Enum.KeyCode.W or input.KeyCode == Enum.KeyCode.Up then
@@ -719,7 +788,8 @@ function ChaseMode.run()
 		end
 		local brake = (left and right) or UserInputService:IsKeyDown(Enum.KeyCode.S) or UserInputService:IsKeyDown(Enum.KeyCode.Down)
 
-		turn = math.clamp(turn, -1, 1)
+		turn = math.clamp(turn + pad.turn, -1, 1)
+		brake = brake or pad.brake
 		if has("glitch") then
 			turn = -turn
 		end
@@ -781,6 +851,7 @@ function ChaseMode.run()
 					Sounds.pickup()
 					Effects.burst(world, Vector3.new(body.x, 3, body.z), { Color = ItemsView.COLORS[item.kind], Material = Enum.Material.Neon }, 7)
 					say(`{Chase.ITEMS[item.kind].name}: в кармане`)
+					tip("pocket")
 				else
 					use(item.kind)
 				end
@@ -863,7 +934,8 @@ function ChaseMode.run()
 			if d.close and gap > Rules.NEAR_GAP + 3 then
 				d.close = false
 				if hunted and not has("freeze") then
-					say(`На волоске! +{Rules.near(score, rate())}`, 1.2)
+					local earned = Rules.near(score, rate())
+					ChaseScreen.fly(world, Vector3.new(body.x, 5, body.z), `На волоске +{earned}`, rgb(150, 230, 255))
 				end
 			elseif gap > 0 and gap < Rules.NEAR_GAP and hunted and d.wait <= 0 and d.stun <= 0 and not has("freeze") and not has("jammer") then
 				d.close = true
@@ -876,7 +948,7 @@ function ChaseMode.run()
 					Drones.stun(d)
 					Sounds.crash()
 					Effects.burst(world, Vector3.new(d.x, 3, d.z), { Color = rgb(255, 230, 120), Material = Enum.Material.Neon }, 6)
-					say(`Рывок в спину! +{Rules.stun(score, rate())}`, 1.2)
+					ChaseScreen.fly(world, Vector3.new(d.x, 6, d.z), `Рывок в спину +{Rules.stun(score, rate())}`, rgb(255, 230, 120))
 				elseif has("shield") then
 					effects.shield = 0
 					Drones.sendHome(d, 3)
@@ -939,9 +1011,49 @@ function ChaseMode.run()
 		gadgets.pulse()
 		gadgets.smoke(if has("smoke") then robot.Position else nil)
 		gadgets.helper(errand and errand.x, errand and errand.z, if errand and errand.loaded then errand.parcel.kind else nil)
+		if state == "count" then
+			countdown -= dt
+			if countdown <= 0 then
+				state = "drive"
+				say("Беги!", 1.5)
+				tip("drive")
+			end
+		end
+		showCount(if state == "count" then math.max(countdown / 0.7, 0.01) else nil)
+		showPause(state == "pause", state == "drive")
+		showLoad(carried :: any, clock)
+		fit(workspace.CurrentCamera.ViewportSize, usesTouch)
+		zone.Visible = spots.event ~= nil and spots.event.kind == "double"
+		if spots.event then
+			zone.Position = UDim2.fromScale(if spots.event.district % 2 == 1 then 0 else 0.5, if spots.event.district <= 2 then 0 else 0.5)
+		end
+		-- Опасность: ближний дрон, который гонится. 60 studs ещё спокойно, 12 уже страшно.
+		local danger = 0
+		if state == "drive" and not has("freeze") then
+			for _, d in drones do
+				if d.mood == "chase" then
+					local far = math.sqrt((d.x - body.x) ^ 2 + (d.z - body.z) ^ 2)
+					danger = math.max(danger, (60 - far) / 48)
+					if far < 60 then
+						tip("seen")
+					end
+				end
+			end
+		end
+		showDanger(danger, dt)
+		local target, targetFar = nil :: Thing?, math.huge
+		if #carried < CARRY then
+			for _, parcel in parcels do
+				local far = (parcel.x - body.x) ^ 2 + (parcel.z - body.z) ^ 2
+				if parcel.back == 0 and far < targetFar then
+					target, targetFar = parcel, far
+				end
+			end
+		end
+		showNearest(target ~= nil and state ~= "over", body.x, body.z, if target then target.x else 0, if target then target.z else 0, target and ChaseParcels.COLORS[target.kind])
 		showScore(score, clock)
 		showLevels(state == "ready", chosen)
-		showArrow(#carried > 0 and state ~= "over", body.x, body.z)
+		showArrow(#carried > 0 and state ~= "over", body.x, body.z, 0, 0)
 		dashButton.Visible = usesTouch and state == "drive"
 		dashButton.BackgroundTransparency = if os.clock() >= (body.dashReadyAt or 0) then 0 else 0.6
 		robot.Transparency = if has("phantom") or inBush or (state == "drive" and clock < safe) then 0.5 else 0

@@ -198,19 +198,28 @@ function ChaseView.depot(world: Instance, total: number): (number) -> ()
 end
 
 -- Стрелка у робота: показывает, где склад.
-function ChaseView.arrow(world: Instance): (boolean, number, number) -> ()
+-- Вторая стрелка, поменьше, ведёт к ближайшей посылке и красится в её цвет.
+function ChaseView.arrow(world: Instance, size: number, away: number): (boolean, number, number, number, number, Color3?) -> ()
 	local model = Instance.new("Model")
-	local stem = box(model, Vector3.new(0.9, 0.3, 2.6), 0, 0, 0.6, GOLD, M.Neon)
+	local stem = box(model, Vector3.new(0.9, 0.3, 2.6) * size, 0, 0, 0.6 * size, GOLD, M.Neon)
 	for _, s in { -1, 1 } do
-		new(model, Enum.PartType.Block, Vector3.new(0.9, 0.3, 2.6), CFrame.new(s * 0.75, 0, -0.7) * CFrame.Angles(0, s * 0.8, 0), GOLD, M.Neon)
+		new(model, Enum.PartType.Block, Vector3.new(0.9, 0.3, 2.6) * size, CFrame.new(s * 0.75 * size, 0, -0.7 * size) * CFrame.Angles(0, s * 0.8, 0), GOLD, M.Neon)
 	end
 	stem.PivotOffset = stem.CFrame:Inverse()
 	model.PrimaryPart = stem
-	return function(visible: boolean, x: number, z: number)
+	local painted: Color3 = GOLD
+	return function(visible: boolean, x: number, z: number, tx: number, tz: number, color: Color3?)
+		visible = visible and (tx - x) ^ 2 + (tz - z) ^ 2 > (away + 3) ^ 2 -- вплотную стрелка уже не нужна
 		model.Parent = if visible then world else nil
 		if visible then
-			local side = CFrame.lookAt(Vector3.new(x, 0.8, z), Vector3.new(0, 0.8, 0))
-			model:PivotTo(side * CFrame.new(0, 0, -7.5))
+			if color and color ~= painted then
+				painted = color
+				for _, p in model:GetChildren() do
+					(p :: Part).Color = color
+				end
+			end
+			local side = CFrame.lookAt(Vector3.new(x, 0.8, z), Vector3.new(tx, 0.8, tz))
+			model:PivotTo(side * CFrame.new(0, 0, -away))
 		end
 	end
 end
