@@ -21,6 +21,12 @@ local TOUCH: { [string]: Hint } = {
 	brake = { text = "Два пальца сразу: тормоз", sides = true },
 }
 
+local PAD: { [string]: Hint } = {
+	go = { keys = { "A" }, text = "Держи газ!" },
+	turn = { text = "Левый стик: поворот" },
+	dash = { keys = { "X" }, text = "Рывок!" },
+}
+
 local gui = Instance.new("ScreenGui")
 gui.Name = "HintUi"
 gui.ResetOnSpawn = false
@@ -109,14 +115,14 @@ local function draw(hint: Hint)
 end
 
 -- Каждый кадр: подсказка или nil. Клавиши слегка нажимаются, чтобы было понятно без чтения.
-function UiHint.update(step: string?, touch: boolean, now: number)
-	local hint = if step then (if touch then TOUCH[step] else nil) or HINTS[step] else nil
+function UiHint.update(step: string?, touch: boolean, now: number, pad: boolean?)
+	local hint = if step then (if touch then TOUCH[step] elseif pad then PAD[step] else nil) or HINTS[step] else nil
 	gui.Enabled = hint ~= nil
 	if not hint then
 		shown = ""
 		return
 	end
-	local key = step .. (if touch then "+" else "")
+	local key = step .. (if touch then "+" elseif pad then "p" else "")
 	if key ~= shown then
 		shown = key
 		draw(hint)

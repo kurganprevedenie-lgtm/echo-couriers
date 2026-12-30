@@ -152,6 +152,7 @@ function Menu.show(bag: Frame, panel): (boolean, string, number?)
 	race.Parent.Size = UDim2.fromOffset(105, 23)
 	chase.Parent.Size = UDim2.fromOffset(105, 23)
 	chase.Parent.Position = UDim2.fromOffset(124, 96)
+	chase.Selectable = false -- с геймпада «Облава» пока не управляется
 	local help = button("Help", "Как играть", 122, slate, cream)
 	-- Кому неприятны тряска камеры и вспышки, тот их выключает. Сервер запомнит.
 	local calm = button("Calm", "Тряска и вспышки: есть", 98, slate, cream)

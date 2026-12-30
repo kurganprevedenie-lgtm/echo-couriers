@@ -36,6 +36,7 @@ jobs:
           luau tests/photo.luau
           luau tests/tape.luau
           luau tests/garage.luau
+          luau tests/pad.luau
           luau tests/stars.luau
           luau tests/bigmap.luau
           luau tests/iceport.luau

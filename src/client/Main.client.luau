@@ -52,6 +52,7 @@ local UiParade = require(script.Parent:WaitForChild("UiParade"))
 local Photo = require(Shared:WaitForChild("Photo"))
 local UiPhoto = require(script.Parent:WaitForChild("UiPhoto"))
 local FriendGhost = require(script.Parent:WaitForChild("FriendGhost"))
+local Pad = require(script.Parent:WaitForChild("Pad"))
 local UiInvite = require(script.Parent:WaitForChild("UiInvite"))
 
 type Look = { Color: Color3, Material: Enum.Material }
@@ -231,11 +232,11 @@ local function restartShift()
 end
 
 local function gas(): boolean
-	return UserInputService:IsKeyDown(Enum.KeyCode.W) or UserInputService:IsKeyDown(Enum.KeyCode.Up)
+	return UserInputService:IsKeyDown(Enum.KeyCode.W) or UserInputService:IsKeyDown(Enum.KeyCode.Up) or Pad.gas()
 end
 
 local function steering(): number
-	local turn = 0
+	local turn = Pad.turn()
 	if UserInputService:IsKeyDown(Enum.KeyCode.A) or UserInputService:IsKeyDown(Enum.KeyCode.Left) then
 		turn += 1
 	end
@@ -257,12 +258,14 @@ UserInputService.InputBegan:Connect(function(input, processed)
 	if input.UserInputType == Enum.UserInputType.Touch then
 		local camera = workspace.CurrentCamera
 		touches[input] = if input.Position.X < camera.ViewportSize.X / 2 then 1 else -1
-	elseif input.UserInputType ~= Enum.UserInputType.Keyboard then
+	elseif input.UserInputType ~= Enum.UserInputType.Keyboard and not Pad.is(input) then
 		return
 	end
 	usesTouch = input.UserInputType == Enum.UserInputType.Touch
 	if state == "cheer" or state == "boom" or state == "grid" or state == "photo" or Continue.busy or UiPets.open or UiInvite.open then
 		return
+	elseif Pad.is(input) and (state == "scene" or state == "travel" or state == "parade") and not Pad.isSkip(input) then
+		return -- стик и курки сцену не пропускают
 	elseif state == "scene" then
 		-- Небольшая пауза, чтобы не пропустить сцену случайно.
 		if sceneTime > 0.5 then
@@ -276,7 +279,7 @@ UserInputService.InputBegan:Connect(function(input, processed)
 		if paradeTime > 0.7 and paradePlan then
 			paradeTime = paradePlan.time
 		end
-	elseif input.KeyCode == Enum.KeyCode.R then
+	elseif input.KeyCode == Enum.KeyCode.R or input.KeyCode == Enum.KeyCode.ButtonY then
 		if state == "over" and not Race.active then
 			restartShift()
 		elseif state == "drive" then
@@ -284,13 +287,23 @@ UserInputService.InputBegan:Connect(function(input, processed)
 		end
 	elseif state == "ready" then
 		-- Время идёт только после нажатия газа.
-		if input.UserInputType == Enum.UserInputType.Touch or gas() then
+		if input.UserInputType == Enum.UserInputType.Touch or gas() or Pad.isGas(input) then
 			state = "drive"
+		elseif input.KeyCode == Enum.KeyCode.DPadUp and not Race.active then
+			UiPets.show()
 		end
 	elseif state == "over" and overTime > 1.5 and not Race.active and input.UserInputType == Enum.UserInputType.Touch then
 		restartShift()
 	end
 
+	if input.KeyCode == Enum.KeyCode.ButtonX and state == "drive" then
+		-- На геймпаде рывок одной кнопкой: это те же два нажатия W.
+		body.dashTap = nil
+		Driving.pressDash(body, os.clock())
+		if Driving.pressDash(body, os.clock()) then
+			Effects.burst(world, Vector3.new(body.x + math.sin(body.yaw) * 2, 0.45, body.z + math.cos(body.yaw) * 2), dashDust, 6)
+		end
+	end
 	if input.KeyCode == Enum.KeyCode.W and not wHeld then
 		wHeld = true
 		local braking = UserInputService:IsKeyDown(Enum.KeyCode.S)
@@ -386,6 +399,7 @@ local function drive(dt: number)
 	local brake = (left and right)
 		or UserInputService:IsKeyDown(Enum.KeyCode.S)
 		or UserInputService:IsKeyDown(Enum.KeyCode.Down)
+		or Pad.brake()
 	turn, brake = Items.controls(effects, clock, turn, brake)
 	body.power = Items.power(effects, clock)
 	if Driving.step(body, turn, brake, dt, not usesTouch and not gas()) then
@@ -684,6 +698,8 @@ end
 
 local function photoCamera(dt: number)
 	local view = UiPhoto.view :: Photo.View
+	local lookX, lookY = Pad.look()
+	Photo.drag(view, -lookX * dt * 600, lookY * dt * 400, 720)
 	local x, z = tripAt(view.car)
 	local ex, ey, ez = Photo.eye(view)
 	local wanted = Vector3.new(x, Photo.FOCUS + Level.lift(x, z), z)
@@ -839,7 +855,7 @@ RunService.RenderStepped:Connect(function(dt)
 		state = state, route = routeIndex, race = Race.active, touch = usesTouch,
 		turning = steering() ~= 0 or next(touches) ~= nil, dashing = (body.dashRemaining or 0) > 0, hit = clock < hitUntil,
 	}, dt)
-	UiHint.update(hint, usesTouch, os.clock())
+	UiHint.update(hint, usesTouch, os.clock(), Pad.using)
 	local surface = Level.terrainAt(body.x, body.z)
 	Ui.update({
 		surface = surface,

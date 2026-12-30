@@ -22,6 +22,7 @@ local PetRoom = require(script.Parent:WaitForChild("PetRoom"))
 local PetSounds = require(script.Parent:WaitForChild("PetSounds"))
 local Sounds = require(script.Parent:WaitForChild("Sounds"))
 local UiGarage = require(script.Parent:WaitForChild("UiGarage"))
+local Pad = require(script.Parent:WaitForChild("Pad"))
 
 local rgb, V2 = Color3.fromRGB, Vector2.new
 local INK, NIGHT, SLATE, CREAM = rgb(23, 30, 50), rgb(32, 40, 70), rgb(56, 74, 105), rgb(255, 241, 202)
@@ -997,9 +998,10 @@ local showTry = button(showcase, 442, 314, 232, 48, "Примерить: 1 по�
 		UiPets.try({ skin = if item.skins then item.skins[1] else nil, pet = if item.pets then item.pets[1] else nil, trail = if item.trails then item.trails[1] else nil })
 	end
 end)
-button(showcase, 442, 376, 232, 48, "Назад", 16, SLATE, function()
+local showBack = button(showcase, 442, 376, 232, 48, "Назад", 16, SLATE, function()
 	showcase.Visible, shownItem = false, nil
-end).TextColor3 = CREAM
+end)
+showBack.TextColor3 = CREAM
 
 local function refreshShowcase()
 	local item, view = shownItem, PetData.view
@@ -1054,6 +1056,7 @@ function UiPets.showcase(item: Shop.Item)
 	v.CurrentCamera = new("Camera", v, { FieldOfView = 40, CFrame = CFrame.lookAt(Vector3.new(0, 10, -17), Vector3.new(0, 1.4, 0)) })
 	showTurn = -0.7
 	showcase.Visible = true
+	Pad.focus(showBack)
 	refreshShowcase()
 end
 
@@ -1478,11 +1481,22 @@ todo.Activated:Connect(function()
 end)
 
 UserInputService.InputBegan:Connect(function(input, processed)
+	-- Геймпад: B закрывает верхнее окно.
+	if UiPets.open and not busy and input.KeyCode == Enum.KeyCode.ButtonB then
+		if showcase.Visible then
+			showcase.Visible, shownItem = false, nil
+		elseif UiGarage.open then
+			UiGarage.hide()
+		else
+			UiPets.hide()
+		end
+		return
+	end
 	if not UiPets.open or not busy or result.Visible then
 		return
 	end
 	local kind = input.UserInputType
-	if kind == Enum.UserInputType.Touch or kind == Enum.UserInputType.MouseButton1 or (kind == Enum.UserInputType.Keyboard and not processed) then
+	if kind == Enum.UserInputType.Touch or kind == Enum.UserInputType.MouseButton1 or (kind == Enum.UserInputType.Keyboard and not processed) or Pad.is(input) and Pad.isSkip(input) then
 		if strip.Visible then
 			skipped = true
 		else

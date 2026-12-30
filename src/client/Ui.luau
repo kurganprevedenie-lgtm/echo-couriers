@@ -9,6 +9,7 @@ local Config = require(Shared:WaitForChild("Config"))
 local Level = require(Shared:WaitForChild("Level"))
 local Sounds = require(script.Parent:WaitForChild("Sounds"))
 local setText = require(script.Parent:WaitForChild("SetText"))
+local Pad = require(script.Parent:WaitForChild("Pad")) -- раньше меню: в нём тоже можно выбирать с геймпада
 
 export type View = {
 	state: string, -- ready | drive | cheer | scene | boom | grid | parade | photo | over
@@ -254,7 +255,7 @@ function Ui.update(view: View)
 		words = (if view.battery > 0 then "Финиш!" else "Батарея села") .. "\nЖдём остальных"
 	elseif view.state == "over" then
 		words = (if view.battery > 0 then "Смена закончена" else "Батарея села")
-			.. (if touch then "\nКоснись: ещё раз" else "\nR: ещё раз")
+			.. (if touch then "\nКоснись: ещё раз" elseif Pad.using then "\nY: ещё раз" else "\nR: ещё раз")
 	elseif view.state == "cheer" then
 		words = "Доставлено!"
 	elseif view.state == "boom" then
@@ -265,7 +266,7 @@ function Ui.update(view: View)
 			words ..= `\nУдары: {view.crashes}/{Config.MaxCrashes}`
 		end
 		if view.state == "ready" and not view.hint then
-			words ..= if touch then "\nКоснись: поехали" else "\nW: газ · A/D: поворот · S: тормоз"
+			words ..= if touch then "\nКоснись: поехали" elseif Pad.using then "\nA: газ · B: тормоз · X: рывок" else "\nW: газ · A/D: поворот · S: тормоз"
 		end
 	end
 	setText(label, words)

@@ -5,6 +5,7 @@ local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local Garage = require(Shared:WaitForChild("Garage"))
 local PetModel = require(Shared:WaitForChild("PetModel"))
 local SkinModel = require(Shared:WaitForChild("SkinModel"))
+local Pad = require(script.Parent:WaitForChild("Pad"))
 local PetData = require(script.Parent:WaitForChild("PetData"))
 local Sounds = require(script.Parent:WaitForChild("Sounds"))
 
@@ -21,6 +22,7 @@ local box: Frame
 local title: TextLabel
 local facts: TextLabel
 local heart: TextButton
+local back: TextButton
 local arrows: { TextButton } = {}
 
 local owner: Player = me
@@ -200,7 +202,7 @@ function UiGarage.build(page: Instance, kit: any)
 	arrows[2] = kit.button(panel, 688, 8, 64, 50, "›", 34, MINT, function()
 		UiGarage.visit(1)
 	end)
-	kit.button(panel, 12, 8, 120, 50, "Назад", 18, CREAM, UiGarage.hide)
+	back = kit.button(panel, 12, 8, 120, 50, "Назад", 18, CREAM, UiGarage.hide)
 	heart = kit.button(panel, 846, 8, 70, 50, "🤍", 26, PINK, function()
 		UiGarage.like()
 	end)
@@ -230,6 +232,7 @@ function UiGarage.show()
 		return
 	end
 	UiGarage.open, panel.Visible = true, true
+	Pad.focus(back)
 	visit(me)
 end
 
