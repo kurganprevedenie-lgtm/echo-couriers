@@ -2,6 +2,7 @@ local Input = game:GetService("UserInputService")
 local StarterGui = game:GetService("StarterGui")
 local Players = game:GetService("Players")
 local TweenService = game:GetService("TweenService")
+local RunService = game:GetService("RunService")
 local Sounds = require(script.Parent:WaitForChild("Sounds"))
 local UiPets = require(script.Parent:WaitForChild("UiPets"))
 local PetData = require(script.Parent:WaitForChild("PetData"))
@@ -224,12 +225,12 @@ function Menu.show(bag: Frame, panel): (boolean, string, number?)
 
 	local cards = {}
 	local pictures = false
-	local function drawPictures() -- модели строим, только когда игрок открыл уровни
+	local function drawPictures() -- модели строим, только когда игрок открыл уровни, по одной за кадр
 		if pictures then
 			return
 		end
 		pictures = true
-		for i, level in list do
+		local function draw(i: number, level: any)
 			local view = Instance.new("ViewportFrame")
 			view.BackgroundTransparency = 1
 			view.Size = UDim2.new(1, 0, 1, -52)
@@ -252,6 +253,16 @@ function Menu.show(bag: Frame, panel): (boolean, string, number?)
 			view.CurrentCamera = camera
 			view.Parent = cards[i].button
 		end
+		local ready = 0
+		local link: RBXScriptConnection
+		link = RunService.RenderStepped:Connect(function()
+			ready += 1
+			if ready > #list or not gui.Parent then -- всё готово или меню уже закрыли
+				link:Disconnect()
+				return
+			end
+			draw(ready, list[ready])
+		end)
 	end
 	for i, level in list do
 		local card = Instance.new("TextButton")

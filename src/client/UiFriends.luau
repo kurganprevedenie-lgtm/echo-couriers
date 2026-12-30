@@ -1,4 +1,5 @@
 -- Лист знакомых в меню «Уровни»: все персонажи карты. Кому уже привёз посылку, тот виден, остальные пока тени.
+local RunService = game:GetService("RunService")
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local Level = require(Shared:WaitForChild("Level"))
 local Friends = require(Shared:WaitForChild("Friends"))
@@ -58,12 +59,31 @@ function UiFriends.show(gui: Instance, onBack: () -> ())
 	local count = label(page, 150, 34, 260, 24, 17, MINT)
 
 	local link: RBXScriptConnection? = nil
+	-- Персонажей собираем по одному за кадр, чтобы листание не дёргалось.
+	local waiting: { () -> () } = {}
+	local builder: RBXScriptConnection? = nil
+	local function stop()
+		table.clear(waiting)
+		if builder then
+			builder:Disconnect()
+			builder = nil
+		end
+	end
+	local function work()
+		local job = table.remove(waiting, 1)
+		if job then
+			job()
+		else
+			stop()
+		end
+	end
 	local index = 1
 	local function fit()
 		local now = (gui :: any).AbsoluteSize
 		scale.Scale = math.min(now.X / (width + 24), now.Y / (74 + rows * 238 + 114), 1.6)
 	end
 	local function draw()
+		stop()
 		cards:ClearAllChildren()
 		local id = Level.ids[index]
 		local many = #Level.routesOf(id)
@@ -108,30 +128,32 @@ function UiFriends.show(gui: Instance, onBack: () -> ())
 			card.Position = UDim2.fromOffset(left + (i - 1) % columns * 238, (i - 1) // columns * 238)
 			card.Size, card.BackgroundColor3, card.BorderSizePixel = UDim2.fromOffset(230, 230), if times then rgb(64, 104, 168) else INK, 0
 			corner(card, 18)
-			local view = Instance.new("ViewportFrame")
-			view.BackgroundTransparency, view.Size = 1, UDim2.new(1, 0, 1, -56)
-			view.Ambient, view.LightColor, view.LightDirection = rgb(195, 195, 210), rgb(255, 250, 240), Vector3.new(0.4, -1, 1)
-			local actor = Cutscene.actor(route.id, i, 5, 5.6)
-			if not times then -- незнакомец: только тень
-				for _, p in actor:GetDescendants() do
-					if p:IsA("SurfaceAppearance") then
-						p:Destroy()
-					elseif p:IsA("BasePart") then
-						p.Color, p.Material = SHADE, Enum.Material.SmoothPlastic
-						if p:IsA("MeshPart") then
-							p.TextureID = ""
+			table.insert(waiting, function()
+				local view = Instance.new("ViewportFrame")
+				view.BackgroundTransparency, view.Size, view.ZIndex = 1, UDim2.new(1, 0, 1, -56), 0 -- сердечки и имя сверху
+				view.Ambient, view.LightColor, view.LightDirection = rgb(195, 195, 210), rgb(255, 250, 240), Vector3.new(0.4, -1, 1)
+				local actor = Cutscene.actor(route.id, i, 5, 5.6)
+				if not times then -- незнакомец: только тень
+					for _, p in actor:GetDescendants() do
+						if p:IsA("SurfaceAppearance") then
+							p:Destroy()
+						elseif p:IsA("BasePart") then
+							p.Color, p.Material = SHADE, Enum.Material.SmoothPlastic
+							if p:IsA("MeshPart") then
+								p.TextureID = ""
+							end
 						end
 					end
+					view.Ambient, view.LightColor = Color3.new(1, 1, 1), Color3.new()
 				end
-				view.Ambient, view.LightColor = Color3.new(1, 1, 1), Color3.new()
-			end
-			actor.Parent = view
-			local camera = Instance.new("Camera")
-			camera.FieldOfView = 34
-			camera.CFrame = CFrame.lookAt(Vector3.new(-2.5, 4, -10.5), Vector3.new(0, 2.4, 0))
-			camera.Parent = view
-			view.CurrentCamera = camera
-			view.Parent = card
+				actor.Parent = view
+				local camera = Instance.new("Camera")
+				camera.FieldOfView = 34
+				camera.CFrame = CFrame.lookAt(Vector3.new(-2.5, 4, -10.5), Vector3.new(0, 2.4, 0))
+				camera.Parent = view
+				view.CurrentCamera = camera
+				view.Parent = card
+			end)
 			-- Дружба: сердечки, у лучшего друга золотая рамка и наклейка с тем, что ему возили.
 			local level = Friends.level(times)
 			if times then
@@ -163,6 +185,7 @@ function UiFriends.show(gui: Instance, onBack: () -> ())
 			label(card, 8, 199, 214, 22, 15, MINT).Text = if times then `Посылок: {times}` else "Ждёт посылку"
 			card.Parent = cards
 		end
+		builder = RunService.RenderStepped:Connect(work)
 	end
 	local function turn(by: number)
 		index = (index - 1 + by) % #Level.ids + 1
@@ -172,6 +195,7 @@ function UiFriends.show(gui: Instance, onBack: () -> ())
 		if link then
 			link:Disconnect()
 		end
+		stop()
 		page:Destroy()
 		onBack()
 	end)
