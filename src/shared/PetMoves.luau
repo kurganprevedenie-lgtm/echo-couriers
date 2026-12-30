@@ -105,5 +105,12 @@ function pattern.eruption(i, n, t)
 	local r = (1.4 + (i % 5) * 1.1) * p
 	return cos(a) * r * 1.5, 1 + 26 * p * (1 - p) + (i % 5) * 0.3, 3 + sin(a) * r * 0.6, min(p * 5, (1 - p) * 3, 1)
 end
+-- Эскадрилья: самолётики летят по большой восьмёрке за спиной, пятёрками, крыло к крылу.
+function pattern.squadron(i, n, t)
+	local team, place = i % 5, i // 5
+	local a = t * 1.3 - place / math.ceil(n / 5) * 2 * pi
+	local side = team - 2
+	return sin(a) * 6.6 + side * 0.5 * cos(a), 5 + sin(a * 2) * 2.6 + side * 0.55, 3 + cos(a) * 1.4 + abs(side) * 0.3, min(t * 0.8, 1) * 0.9
+end
 
 return { enter = enter, act = act, pattern = pattern }

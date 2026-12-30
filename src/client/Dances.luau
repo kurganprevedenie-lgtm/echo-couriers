@@ -284,6 +284,7 @@ local byLevel: { [string]: { [string]: Show } } = {
 	attic = require(script.Parent:WaitForChild("AtticDances"))(kit),
 	iceport = require(script.Parent:WaitForChild("PortDances"))(kit),
 	volcano = require(script.Parent:WaitForChild("VolcanoDances"))(kit),
+	airport = require(script.Parent:WaitForChild("AirportDances"))(kit),
 }
 
 function Dances.get(id: string): Show

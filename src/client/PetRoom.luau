@@ -23,7 +23,7 @@ PetRoom.COLORS = {
 	common = rgb(150, 205, 235), rare = rgb(80, 150, 255), epic = rgb(190, 100, 255), legendary = rgb(255, 200, 60), shop = rgb(255, 110, 170),
 }
 -- У каждого легендарного свой цвет лучей, молний и комнаты.
-local LEGEND = { zvezdoryk = rgb(150, 110, 255), zharptica = rgb(255, 130, 30), cvetorog = rgb(255, 130, 200), leviafan = rgb(40, 220, 230), tortozavr = rgb(255, 130, 190), grifon = rgb(150, 140, 255), avrora = rgb(90, 240, 200), vulkasha = rgb(255, 110, 50), gorynych = rgb(255, 70, 40) }
+local LEGEND = { zvezdoryk = rgb(150, 110, 255), zharptica = rgb(255, 130, 30), cvetorog = rgb(255, 130, 200), leviafan = rgb(40, 220, 230), tortozavr = rgb(255, 130, 190), grifon = rgb(150, 140, 255), avrora = rgb(90, 240, 200), vulkasha = rgb(255, 110, 50), turbin = rgb(80, 180, 255), gorynych = rgb(255, 70, 40) }
 -- Сколько секунд сундук трясётся перед открытием, и сколько предметов летает вокруг.
 local WAIT = { common = 1.1, rare = 1.7, epic = 2.6, legendary = 5.4, shop = 1.1 }
 local COUNT = { common = 14, rare = 18, epic = 26, legendary = 48, shop = 24 }
@@ -227,6 +227,12 @@ local PROPS: { [string]: (any, number) -> () } = {
 	banana = function(k)
 		for j = -1, 1 do k.egg(j * 0.32, math.abs(j) * 0.16, 0, 0.48, 0.32, 0.32, rgb(255, 220, 70), turn(0, 0, j * 0.5)) end
 		k.egg(0.62, 0.3, 0, 0.14, 0.2, 0.14, rgb(110, 80, 50))
+	end,
+	plane = function(k, i) -- бумажный самолётик
+		local c = pick(i, { WHITE, rgb(140, 210, 255), rgb(255, 190, 110) })
+		k.box(-0.22, 0.1, 0, 0.5, 0.06, 1.05, c, turn(0, 0.22, 0.35))
+		k.box(0.22, 0.1, 0, 0.5, 0.06, 1.05, c, turn(0, -0.22, -0.35))
+		k.box(0, -0.08, 0.05, 0.06, 0.34, 0.95, c:Lerp(rgb(90, 110, 160), 0.25))
 	end,
 	leaf = single("egg", 0.45, 0.85, 0.1, { rgb(110, 200, 90), rgb(240, 150, 50), rgb(230, 80, 60) }),
 	drop = function(k)
@@ -565,6 +571,53 @@ function FINALES.vulkasha(parent)
 			local k = ((t - 2.4) * 0.55 + i * 0.618) % 1
 			local a = i * 2.4
 			p.CFrame = if open then BASE * at(math.cos(a) * k * 9, 8.6 + 22 * k * (1 - k) - k * 7, 9 - math.abs(math.sin(a)) * k * 2) else BASE * at(0, -80, 0)
+		end
+	end
+end
+-- Орёл Турбин: за спиной зажигаются две взлётные полосы, по ним одна за другой взлетают машины и рисуют в небе разноцветные петли.
+function FINALES.turbin(parent)
+	local lights, planes, trails, rings = {}, {}, {}, {}
+	for i = 1, 20 do lights[i] = part(parent, "ball", V(0.5, 0.5, 0.5), BASE, if i % 2 == 0 then rgb(120, 240, 200) else rgb(255, 214, 110), true) end
+	local colors = { rgb(255, 90, 90), rgb(255, 200, 80), rgb(90, 210, 255) }
+	for i, c in colors do
+		planes[i] = { part(parent, "box", V(0.7, 0.7, 2.6), BASE, WHITE), part(parent, "box", V(3.4, 0.16, 0.8), BASE, c), part(parent, "box", V(0.14, 0.9, 0.6), BASE, c), part(parent, "ball", V(0.6, 0.6, 0.6), BASE, c, true) }
+		trails[i] = {}
+		for j = 1, 16 do trails[i][j] = part(parent, "ball", V(0.6, 0.6, 0.6), BASE, c, true, 0.2) end
+	end
+	for i = 1, 8 do rings[i] = part(parent, "ball", V(3, 3, 3), BASE, WHITE, false, 0.15) end
+	-- Путь: разбег по полосе, потом мёртвая петля
+	local function path(t: number, i: number): Vector3
+		local a = t * 2.1 - i * 0.75
+		local x = (i - 2) * 4.4
+		return V(x * 0.5 + math.sin(a) * 6.4 * (if i == 2 then -1 else 1), 7.4 - math.cos(a) * 4.6, 8 + i * 0.8)
+	end
+	return function(t)
+		for i, p in lights do -- огни разбегаются от орла вдаль
+			local side, far = (if i % 2 == 0 then 1 else -1), (i - 1) // 2
+			local on = math.clamp(t * 3 - far * 0.35, 0, 1)
+			local blink = if (t * 9 - far) % 5 < 1 then 1.7 else 1
+			p.Size = V(0.5, 0.5, 0.5) * math.max(on * blink, 0.05)
+			p.CFrame = BASE * at(side * (5.4 - far * 0.28), 0.1 + far * 0.12, far * 1.5 - 2)
+		end
+		for i, plane in planes do
+			local start = 0.9 + i * 0.35
+			local k = t - start
+			local here, ahead = path(k, i), path(k + 0.03, i)
+			local base = if k > 0 then CFrame.lookAt((BASE * at(here)).Position, (BASE * at(ahead)).Position) else BASE * at(0, -80, 0)
+			plane[1].CFrame = base
+			plane[2].CFrame = base * at(0, 0, 0.1)
+			plane[3].CFrame = base * at(0, 0.5, 1.1)
+			plane[4].CFrame = base * at(0, 0, -1.4)
+			for j, p in trails[i] do
+				local back = k - j * 0.085
+				p.CFrame = if back > 0 then BASE * at(path(back, i)) else BASE * at(0, -80, 0)
+				p.Transparency = 0.15 + j * 0.05
+			end
+		end
+		for i, p in rings do -- пушистые облака внизу расходятся
+			local a = i * pi / 4
+			local r = 3 + math.clamp(t * 1.2, 0, 1) * 5
+			p.CFrame = BASE * at(math.cos(a) * r, -0.7 + math.sin(t * 1.3 + i) * 0.2, 4.5 + math.sin(a) * r * 0.45)
 		end
 	end
 end

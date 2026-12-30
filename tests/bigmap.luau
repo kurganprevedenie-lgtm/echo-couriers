@@ -9,7 +9,7 @@ local Items = require("../src/shared/Items")
 
 -- Старые карты прежние.
 for _, id in Level.ids do
-	local big = ({ iceport = { 268, 40, 8 }, volcano = { 306, 75, 9 } } :: any)[id]
+	local big = ({ iceport = { 268, 40, 8 }, volcano = { 306, 75, 9 }, airport = { 388, 80, 10 } } :: any)[id]
 	if big then
 		assert(Level.sizeOf(id) == big[1] and Level.batteryOf(id) == big[2] and #Level.routesOf(id) == big[3])
 		assert(Stars.limit(id) == big[2] + big[3] * Config.CellBonus)

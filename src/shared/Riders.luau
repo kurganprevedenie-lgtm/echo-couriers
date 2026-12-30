@@ -99,6 +99,17 @@ local rides: { [string]: Ride } = {
 	kapi = usual,
 	dinya = heavy,
 	tumba = heavy,
+	-- «Птичий аэропорт»
+	pelikan = heavy,
+	kolibri = bolt,
+	strizh = bolt,
+	straus = quick,
+	pavlin = usual,
+	aist = usual,
+	kivi = quick,
+	flamingo = usual,
+	dodo = slow,
+	kondor = heavy,
 }
 
 function Riders.get(id: string?): Ride

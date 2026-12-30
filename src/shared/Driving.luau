@@ -106,12 +106,27 @@ local function shoved(body: Body, dt: number): boolean
 	return true
 end
 
+-- Пол едет сам: лента везёт, круг крутит. В стену пол не толкает.
+local function carried(body: Body, dt: number)
+	local vx, vz, spin = Level.carry(body.x, body.z)
+	if spin ~= 0 then
+		body.yaw += spin * dt
+	end
+	if vx ~= 0 and not Level.blocked(body.x + vx * dt, body.z, Config.Radius) then
+		body.x += vx * dt
+	end
+	if vz ~= 0 and not Level.blocked(body.x, body.z + vz * dt, Config.Radius) then
+		body.z += vz * dt
+	end
+end
+
 -- Возвращает true, если робот врезался в стену в лоб: удары считает вызывающий код в body.crashes, с каждым робот медленнее.
 -- turn: от -1 (вправо) до 1 (влево). coast: газ отпущен, робот катится до остановки. Меняет body на месте.
 function Driving.step(body: Body, turn: number, brake: boolean, dt: number, coast: boolean?): boolean
 	if shoved(body, dt) then
 		return false
 	end
+	carried(body, dt)
 	local ride = body.ride or Riders.get(nil) -- у каждого персонажа своя езда
 	local top = speedLimit(body) * VillageTerrain.speedFactor(Level, body.x, body.z) -- в деревне грязь и ямы
 	-- Гейзер подбросил: дальше машину немного несёт, как после рывка.

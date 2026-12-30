@@ -3,6 +3,7 @@
 -- «Док 7» здесь, круглый «Садовый квартал» в Garden.luau, «Москва» целиком в Moscow.luau, «Abyss 8» в Abyss.luau.
 local Config = require("./Config")
 local Abyss = require("./Abyss")
+local Airport = require("./Airport")
 local Attic = require("./Attic")
 local Garden = require("./Garden")
 local IcePort = require("./IcePort")
@@ -61,10 +62,12 @@ local maps: { [string]: any } = {
 		terrainAt = IcePort.terrainAt, moving = IcePort.moving, crossing = IcePort.crossing },
 	volcano = { name = "Остров Вулкан", badge = "ВУЛКАН", size = Volcano.size, battery = Volcano.battery, walls = Volcano.walls, routes = Volcano.routes, firstRider = "aisberg",
 		moving = Volcano.moving, crossing = Volcano.crossing, lift = Volcano.lift },
+	airport = { name = "Птичий аэропорт", badge = "АЭРОПОРТ", size = Airport.size, battery = Airport.battery, walls = Airport.walls, routes = Airport.routes, firstRider = "tumba",
+		moving = Airport.moving, crossing = Airport.crossing, carry = Airport.carry },
 }
 
 local NONE: { Wall } = {}
-local Level = { moving = NONE, clock = 0, icy = false, id = "dock", badge = maps.dock.badge, ids = { "dock", "moscow", "garden", "abyss", "village", "kitchen", "attic", "iceport", "volcano" }, size = 204, battery = Config.Battery, walls = walls, routes = routes, curves = {} :: { Curve }, rim = nil :: number?, firstRider = nil :: string? }
+local Level = { moving = NONE, clock = 0, icy = false, id = "dock", badge = maps.dock.badge, ids = { "dock", "moscow", "garden", "abyss", "village", "kitchen", "attic", "iceport", "volcano", "airport" }, size = 204, battery = Config.Battery, walls = walls, routes = routes, curves = {} :: { Curve }, rim = nil :: number?, firstRider = nil :: string? }
 
 -- Все персонажи со всех карт: по этому списку Cutscene проверяет имена моделей.
 Level.couriers = { village_courier = true } :: { [string]: boolean }
@@ -199,6 +202,15 @@ end
 function Level.lift(x: number, z: number): number
 	local lift = maps[Level.id].lift
 	return if lift then lift(x, z, Level.clock) else 0
+end
+
+-- Багажная лента или поворотный круг под машиной: сдвиг по x и z в секунду и поворот. На остальных картах нули.
+function Level.carry(x: number, z: number): (number, number, number)
+	local carry = maps[Level.id].carry
+	if carry then
+		return carry(x, z)
+	end
+	return 0, 0, 0
 end
 
 -- Движущаяся стена, которая задела точку.

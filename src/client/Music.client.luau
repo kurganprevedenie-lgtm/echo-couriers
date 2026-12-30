@@ -20,6 +20,7 @@ local TRACKS: { [string]: { Track } } = {
 	attic = { { id = 9039416842, gain = 2.05 }, { id = 89526375621825, gain = 0.96 } }, -- Sneaky Sneaky, Lazy Swing: временно те же, что у «Облавы» и Москвы
 	iceport = { { id = 1846656403, gain = 1.07 }, { id = 9042294264, gain = 0.8 } }, -- Calm Underwater Life, Cool Touch: временно те же, что у Abyss 8 и «Дока 7»
 	volcano = { { id = 9039994116, gain = 1.71 }, { id = 9042294499, gain = 0.75 } }, -- Good Times Ahead, Round About Now: временно те же, что у Сада и «Дока 7»
+	airport = { { id = 89526375621825, gain = 0.96 }, { id = 9042294499, gain = 0.75 } }, -- Lazy Swing, Round About Now: временно те же, что у Москвы и «Дока 7»
 	chase = { { id = 9039416842, gain = 2.05 }, { id = 9043067611, gain = 1.19 } }, -- Sneaky Sneaky, Jester Day
 }
 

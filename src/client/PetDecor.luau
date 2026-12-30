@@ -201,6 +201,24 @@ function rooms.volcano(k)
 	end)
 	k.disc(at(0, 14.5, 28), 8, rgb(255, 190, 110), M.Neon) -- закат
 end
+function rooms.airport(k)
+	local white, blue, red, yellow = rgb(250, 250, 252), rgb(84, 156, 232), rgb(232, 88, 80), rgb(255, 208, 84)
+	k.both(function(s)
+		k.up(s * 19, FLOOR + 5, 21, 11, 4, white) -- башни диспетчеров
+		for i = 0, 2 do k.up(s * 19, FLOOR + 2 + i * 3, 21, 1, 4.2, if i % 2 == 0 then red else yellow) end
+		k.up(s * 19, FLOOR + 12, 21, 3.4, 6.6, rgb(160, 226, 250), M.Neon)
+		k.egg(at(s * 19, FLOOR + 14.4, 21), V(8, 3.6, 8), if s < 0 then red else blue)
+		for i, c in { red, yellow, blue } do -- чемоданы
+			k.box(at(s * (13 + i % 2), FLOOR + 1 + (i - 1) * 1.7, 11.5) * turn(0, i * 0.3, 0), V(4 - i * 0.5, 1.6, 2), c)
+			k.box(at(s * (13 + i % 2), FLOOR + 1 + (i - 1) * 1.7, 11.5) * turn(0, i * 0.3, 0), V(4.1 - i * 0.5, 0.3, 2.1), white)
+		end
+		for i = -1, 1 do k.egg(at(s * 9 + i * 2.2, 15.5 - math.abs(i) * 0.6, 27), V(4, 2.8, 1.6), white) end
+	end)
+	k.egg(at(0, 13, 28), V(12, 3.4, 3), rgb(120, 190, 240)) -- самолёт-птица вдали
+	k.egg(at(-1, 13, 26.6) * turn(0, 0, 0.12), V(3, 1, 7), blue)
+	k.egg(at(-5.4, 14.8, 28) * turn(0, 0, 0.5), V(1.4, 3.6, 1), red)
+	k.egg(at(6.4, 12.8, 28), V(2.4, 1, 1.4), rgb(255, 154, 72))
+end
 function rooms.gold(k)
 	local gold, deep = rgb(255, 205, 80), rgb(224, 150, 50)
 	k.both(function(s)

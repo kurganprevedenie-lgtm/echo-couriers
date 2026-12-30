@@ -348,6 +348,61 @@ return function(part, BASE: CFrame): ({ [string]: (Instance) -> (number) -> () }
 			end
 		end
 	end
+	-- Самолётик Ас: дымом рисует в небе большое сердце и пролетает сквозь него.
+	function F.samolet(parent)
+		local puffs = {}
+		for i = 1, 26 do puffs[i] = part(parent, "ball", V(1.1, 1.1, 1.1), AWAY, if i % 2 == 0 then rgb(255, 140, 160) else rgb(255, 250, 250), false, 0.05) end
+		local body = { part(parent, "box", V(2.6, 0.8, 0.8), AWAY, rgb(255, 208, 84)), part(parent, "box", V(0.8, 0.16, 3.4), AWAY, rgb(232, 88, 80)), part(parent, "box", V(0.5, 1, 0.14), AWAY, rgb(232, 88, 80)) }
+		local function heart(k: number): Vector3
+			local a = k * 2 * pi
+			return V(16 * sin(a) ^ 3 * 0.42, 5.4 + (13 * cos(a) - 5 * cos(2 * a) - 2 * cos(3 * a) - cos(4 * a)) * 0.34, 6)
+		end
+		return function(t)
+			local k = math.min(t * 0.55, 1)
+			for i, p in puffs do
+				local mine = i / 26
+				local beat = 1 + math.max(sin(t * 5), 0) * 0.12 * (if k >= 1 then 1 else 0)
+				p.Size = V(1.1, 1.1, 1.1) * beat
+				p.CFrame = if mine <= k then BASE * at(heart(mine)) else AWAY
+			end
+			local here, ahead
+			if k < 1 then here, ahead = heart(k), heart(k + 0.01) else
+				local u = (t * 0.4) % 1
+				here = V(-13 + u * 26, 5 + sin(u * pi) * 1.4, 4.6)
+				ahead = here + V(1, cos(u * pi) * 0.3, 0)
+			end
+			local base = BASE * at(here) * turn(0, 0, math.atan2(ahead.Y - here.Y, ahead.X - here.X))
+			body[1].CFrame, body[2].CFrame, body[3].CFrame = base, base * at(0.2, 0, 0), base * at(-1.1, 0.6, 0)
+		end
+	end
+	-- Тучка Грозик: идёт дождик, потом выходит радуга с облаками по краям.
+	function F.grozik(parent)
+		local bows, drops, clouds = {}, {}, {}
+		local colors = { rgb(255, 100, 100), rgb(255, 180, 80), rgb(255, 232, 110), rgb(120, 220, 140), rgb(110, 180, 255) }
+		for i, c in colors do
+			bows[i] = {}
+			for j = 1, 11 do bows[i][j] = part(parent, "box", V(2.5 - i * 0.2, 0.62, 0.4), AWAY, c) end
+		end
+		for i = 1, 14 do drops[i] = part(parent, "ball", V(0.34, 0.34, 0.34), AWAY, rgb(120, 200, 255), true) end
+		for i = 1, 6 do clouds[i] = part(parent, "ball", V(3, 3, 3) * (if i % 3 == 0 then 1.2 else 0.9), AWAY, rgb(250, 252, 255)) end
+		return function(t)
+			for i, bow in bows do
+				for j, p in bow do
+					local a = pi - (j - 0.5) / 11 * pi
+					local r = 8.4 - i * 0.62
+					p.CFrame = if t > 0.4 + j * 0.09 then BASE * at(cos(a) * r, sin(a) * r - 0.2, 7 + i * 0.05) * turn(0, 0, a + pi / 2) else AWAY
+				end
+			end
+			for i, p in drops do
+				local k = (t * 0.9 + i * 0.618) % 1
+				p.CFrame = BASE * at((i * 0.382 % 1 - 0.5) * 13, 9 * (1 - k), 4.6 + i % 3 * 0.5)
+			end
+			for i, p in clouds do
+				local side = if i > 3 then 1 else -1
+				p.CFrame = BASE * at(side * 7.6 + (i % 3 - 1) * 1.7, 0.2 + (if i % 3 == 0 then 0.8 else 0) + sin(t * 2 + i) * 0.15, 6) 
+			end
+		end
+	end
 
 	-- Добавки к концовкам легендарных
 	local L = {}
@@ -539,6 +594,25 @@ return function(part, BASE: CFrame): ({ [string]: (Instance) -> (number) -> () }
 				local base = BASE * at(side * 8.4, -1, 4.5) * turn(0, 0, sway - side * 0.08)
 				for j, trunk in p.trunk do trunk.CFrame = if up > 0.05 then base * at(0, (j * 1.6 - 0.8) * up, 0) * UP else AWAY end
 				for j, leaf in p.leaves do leaf.CFrame = if up > 0.05 then base * at(0, 6.6 * up, 0) * turn(0, j * pi / 3, 0) * turn(-0.4, 0, 0) * at(0, 0.1, -1.6) else AWAY end
+			end
+		end
+	end
+	-- Орёл Турбин: по небу шарят два прожектора, вверх уходят воздушные шарики.
+	function L.turbin(parent)
+		local beams, balloons = {}, {}
+		for i = 1, 2 do beams[i] = { part(parent, "box", V(0.9, 17, 0.2), AWAY, rgb(200, 236, 255), true, 0.72), part(parent, "tube", V(1, 1.8, 1.8), AWAY, rgb(70, 84, 130)) } end
+		for i = 1, 9 do balloons[i] = { part(parent, "ball", V(1.3, 1.3, 1.3), AWAY, ({ rgb(255, 100, 100), rgb(255, 210, 90), rgb(100, 200, 255) })[i % 3 + 1]), part(parent, "box", V(0.06, 1.3, 0.06), AWAY, rgb(250, 250, 255)) } end
+		return function(t)
+			for i, b in beams do
+				local side = i * 2 - 3
+				local spot = BASE * at(side * 8.6, 0.2, 9.6) * turn(0, 0, sin(t * 1.3 + i * 2) * 0.35 - side * -0.18)
+				b[1].CFrame, b[2].CFrame = spot * at(0, 9, 0), spot * UP
+			end
+			for i, b in balloons do
+				local k = (t * 0.16 + i * 0.618) % 1
+				local side = if i % 2 == 0 then 1 else -1
+				local spot = BASE * at(side * (6 + i % 4) + sin(t * 1.4 + i) * 0.4, k * 15 - 1, 3 + i % 3)
+				b[1].CFrame, b[2].CFrame = spot, spot * at(0, -1.2, 0)
 			end
 		end
 	end

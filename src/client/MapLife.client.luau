@@ -1,6 +1,6 @@
 -- Живые мелочи карт: корабли, рыбы, бабочки, куры, снег. Только украшение: не твёрдое, на дорогу не ложится.
 -- Карту собираем один раз при первом заходе. Двигаем только то, что рядом с камерой: телефону легче.
--- Новой карте: своя функция в LIFE. Сами карты делают City, Moscow, Garden, Abyss, Village, Kitchen, Attic, IcePort и Volcano.
+-- Новой карте: своя функция в LIFE. Сами карты делают City, Moscow, Garden, Abyss, Village, Kitchen, Attic, IcePort, Volcano и Airport.
 local RunService = game:GetService("RunService")
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local Level = require(Shared:WaitForChild("Level"))
@@ -972,6 +972,68 @@ function LIFE.volcano()
 	for _, at in { V(-88, 1, -10), V(88, 1, -10), V(0, 1, 88), V(0, 34, -10), V(-32, 1, -10), V(32, 1, -10) } do
 		emitter(at, SPARKLE, { Rate = 5, Lifetime = NumberRange.new(1.5, 2.6), Speed = NumberRange.new(4, 8), Size = NumberSequence.new(0.6, 0), Color = ColorSequence.new(rgb(255, 210, 90), rgb(255, 90, 40)), LightEmission = 1, SpreadAngle = Vector2.new(50, 50) })
 	end
+end
+
+function LIFE.airport()
+	-- Воробьи-пассажиры стоят у стен с чемоданами и машут платком.
+	for i = 1, 10 do
+		neighbour(0.9, function(k)
+			local c = ({ rgb(190, 146, 108), rgb(130, 160, 210), rgb(236, 170, 120) })[i % 3 + 1]
+			local bag = ({ rgb(232, 88, 80), rgb(110, 206, 178), rgb(255, 208, 84) })[i % 3 + 1]
+			k.both(function(s) k.egg(s * 0.35, 0.12, -0.15, 0.4, 0.24, 0.7, rgb(255, 160, 80)) end)
+			k.egg(0, 1.2, 0, 1.7, 1.9, 1.6, c)
+			k.egg(0, 1.1, -0.32, 1.25, 1.5, 1.1, rgb(252, 244, 230))
+			k.box(1.5, 0.6, 0.1, 0.6, 1.1, 1.4, bag)
+			k.box(1.5, 0.6, 0.1, 0.64, 1.14, 0.2, rgb(252, 250, 246))
+			k.g("head")
+			k.egg(0, 2.55, 0, 1.6, 1.45, 1.45, c)
+			k.eyes(0.36, 2.68, -0.62, 0.4)
+			k.egg(0, 2.42, -0.86, 0.42, 0.3, 0.5, rgb(255, 160, 80))
+			k.egg(0, 3.25, 0.05, 1.3, 0.5, 1.3, bag)
+			k.egg(0, 3.1, -0.6, 1, 0.14, 0.6, bag)
+			k.both(function(s)
+				k.g(if s < 0 then "armL" else "armR")
+				k.egg(s * 0.95, 1.4, 0, 0.35, 1.2, 0.9, c)
+				if s > 0 then k.egg(1.15, 0.8, -0.35, 0.7, 0.5, 0.12, rgb(255, 255, 255)) end
+			end)
+		end)
+	end
+	-- Клин журавлей высоко над полем.
+	local flock = {}
+	for i = 1, 7 do
+		flock[i] = creature(1.5, WINGS, function(k)
+			k.egg(0, 0, 0, 0.7, 0.6, 1.9, rgb(226, 232, 244))
+			k.egg(0, 0.1, -1.3, 0.3, 0.3, 1.1, rgb(226, 232, 244))
+			k.egg(0, 0.12, -2, 0.34, 0.34, 0.5, rgb(232, 88, 80))
+			k.egg(0, 0, 1.4, 0.2, 0.14, 1.1, rgb(80, 90, 120))
+			k.both(function(s)
+				k.g(if s < 0 then "wingL" else "wingR")
+				k.egg(s * 1.2, 0.1, 0, 2.2, 0.12, 0.9, rgb(206, 216, 236))
+				k.egg(s * 2.2, 0.1, 0.1, 0.8, 0.1, 0.7, rgb(80, 90, 120))
+			end)
+		end)
+	end
+	add(V(0, 0, 0), nil, function(_, t: number)
+		local a = t * 0.12
+		local base = move(math.cos(a) * 120, 34, math.sin(a) * 120) * turn(0, facing(-math.sin(a), math.cos(a)), 0)
+		for i, bird in flock do
+			local row, side = i // 2, if i % 2 == 0 then -1 else 1
+			local wing = math.sin(t * 5 - row * 0.6) * 0.5
+			PetModel.place(bird, base * move(side * row * 3.6, math.sin(t + i) * 0.4, row * 3.6), { wingL = turn(0, 0, -wing), wingR = turn(0, 0, wing) })
+		end
+	end)
+	-- Бумажные самолётики кружат у зданий, одуванчиковый пух летит по ветру.
+	for i = 1, 9 do
+		local x, z = free(3)
+		local c = ({ rgb(255, 255, 255), rgb(150, 210, 255), rgb(255, 214, 140) })[i % 3 + 1]
+		flutter(V(x, random:NextNumber(8, 13), z), creature(1.6, WINGS, function(k)
+			k.box(-0.22, 0.1, 0, 0.5, 0.06, 1.05, c, turn(0, 0.22, 0.35))
+			k.box(0.22, 0.1, 0, 0.5, 0.06, 1.05, c, turn(0, -0.22, -0.35))
+			k.box(0, -0.08, 0.05, 0.06, 0.34, 0.95, c:Lerp(rgb(90, 110, 160), 0.25))
+		end), random:NextNumber(8, 14), random:NextNumber(0.35, 0.6), 0)
+	end
+	-- Пар над чашкой кафе
+	emitter(V(136, 14, -10), SMOKE, { Rate = 3, Lifetime = NumberRange.new(2, 3), Speed = NumberRange.new(2, 3), Size = NumberSequence.new(1.2, 3.6), Transparency = NumberSequence.new(0.7, 1), Color = ColorSequence.new(rgb(255, 255, 255)) })
 end
 
 local lives: { [string]: Life } = {}

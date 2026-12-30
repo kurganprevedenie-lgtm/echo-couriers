@@ -127,6 +127,22 @@ function DOORS.volcano(k)
 	k.egg(0, 2.6, -0.48, 1, 1, 0.1, rgb(255, 208, 86))
 	for i = 0, 7 do k.box(math.cos(i * pi / 4) * 0.78, 2.6 + math.sin(i * pi / 4) * 0.78, -0.48, 0.36, 0.14, 0.08, rgb(255, 208, 86), turn(0, 0, i * pi / 4)) end
 end
+-- Люк самолёта: круглый проём, трап, иллюминатор и крылья
+function DOORS.airport(k)
+	local white, blue, orange = rgb(250, 250, 252), rgb(84, 156, 232), rgb(255, 154, 72)
+	basic(k, { frame = white, door = blue, mat = rgb(232, 88, 80), inside = rgb(255, 236, 170) })
+	k.egg(0, 4.7, 0.1, 3.8, 1.8, 0.8, white)
+	k.box(0, 4.75, -0.2, 4.4, 0.4, 0.5, orange)
+	k.both(function(s)
+		for i = 0, 2 do k.egg(s * (2.5 + i * 0.5), 3.9 - i * 0.5, 0.1, 2 - i * 0.3, 0.6, 0.4, if i % 2 == 0 then white else rgb(190, 224, 250), turn(0, 0, s * (0.5 - i * 0.2))) end
+		k.up(s * 1.75, 1, -2, 1.9, 0.16, rgb(170, 184, 208))
+		k.egg(s * 1.75, 2.1, -2, 0.4, 0.4, 0.4, orange, nil, M.Neon)
+	end)
+	k.g("door")
+	k.tube(0, 2.9, -0.44, 0.14, 1.3, 1.3, white, turn(0, pi / 2, 0))
+	k.tube(0, 2.9, -0.48, 0.14, 0.95, 0.95, rgb(170, 230, 255), turn(0, pi / 2, 0), M.Neon)
+	k.box(0, 1.2, -0.47, 2.6, 0.35, 0.06, white)
+end
 
 local DoorModel = {}
 

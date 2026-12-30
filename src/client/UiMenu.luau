@@ -29,6 +29,7 @@ local LEVELS = {
 	{ id = "attic", name = "Чердак после полуночи", ready = true, pet = "grifon", ground = Color3.fromRGB(142, 101, 92), sky = { sky2(30, 32, 84, 150, 105, 160) } },
 	{ id = "iceport", name = "Ледяной порт", ready = true, pet = "avrora", ground = Color3.fromRGB(205, 224, 244), sky = { sky2(46, 60, 128, 235, 165, 195) } },
 	{ id = "volcano", name = "Остров Вулкан", ready = true, pet = "vulkasha", ground = Color3.fromRGB(226, 192, 132), sky = { sky2(150, 80, 140, 255, 170, 100) } },
+	{ id = "airport", name = "Птичий аэропорт", ready = true, pet = "turbin", ground = Color3.fromRGB(166, 178, 196), sky = { sky2(84, 152, 226, 196, 232, 252) } },
 }
 
 local function gradient(frame, top, bottom)

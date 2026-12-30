@@ -44,6 +44,10 @@
 
 Персонажи карты `src/shared/Volcano.luau`: `zharik` Саламандра Жарик, `perchik` Попугай Перчик, `pemza` Черепаха Пемза, `kokos` Краб Кокос, `tihonya` Ленивец Тихоня, `magma` Профессор Магма, `kapi` Капибара Нега, `dinya` Динозаврик Диня, `tumba` Идол Тумба. Их детали лежат в `src/shared/VolcanoCharacter.luau`.
 
+## Птичий аэропорт
+
+Персонажи карты `src/shared/Airport.luau`: `pelikan` Пеликан Багаж, `kolibri` Стюардесса Колибри, `strizh` Диспетчер Стриж, `straus` Страус Разбег, `pavlin` Павлин Паспорт, `aist` Капитан Аист, `kivi` Механик Киви, `flamingo` Фламинго Йога, `dodo` Турист Додо, `kondor` Кондор Громила. Их детали лежат в `src/shared/AirportCharacter.luau`.
+
 ## Езда
 
 У каждого персонажа своя скорость, разгон, поворот и рост: `src/shared/Riders.luau`. Нового персонажа нужно вписать и туда.

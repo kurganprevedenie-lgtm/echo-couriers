@@ -11,7 +11,7 @@ local ChestModel = {}
 -- Главный цвет сундука: им светится комната.
 ChestModel.glow = {
 	dock = rgb(90, 220, 255), moscow = rgb(255, 90, 90), garden = rgb(130, 235, 120),
-	abyss = rgb(60, 230, 210), village = rgb(255, 190, 110), kitchen = rgb(255, 160, 200), attic = rgb(170, 150, 255), iceport = rgb(140, 230, 255), volcano = rgb(255, 140, 60), gold = rgb(255, 214, 80),
+	abyss = rgb(60, 230, 210), village = rgb(255, 190, 110), kitchen = rgb(255, 160, 200), attic = rgb(170, 150, 255), iceport = rgb(140, 230, 255), volcano = rgb(255, 140, 60), airport = rgb(120, 200, 255), gold = rgb(255, 214, 80),
 }
 
 -- Ящик с крышкой. Передняя стенка смотрит в -Z.
@@ -186,6 +186,23 @@ function builds.volcano(k)
 		k.egg(x, 0.3, -1.4, 1, 0.8, 0.9, rgb(122, 104, 112))
 		k.egg(x * 1.12, 0.35, -0.4, 0.8, 0.7, 0.8, rock)
 	end
+end
+-- Чемодан путешественника: наклейки из разных мест, ручка, крылышки по бокам
+function builds.airport(k)
+	local blue, trim = rgb(74, 146, 224), rgb(250, 236, 204)
+	box(k, { color = blue, trim = trim, light = rgb(190, 236, 255) })
+	k.tube(0, 4.35, 0, 1.7, 0.36, 0.36, rgb(170, 110, 70))
+	k.both(function(s) k.box(s * 0.75, 4.05, 0, 0.3, 0.7, 0.36, rgb(170, 110, 70)) end)
+	k.tube(0, 3.55, -0.92, 0.12, 0.95, 0.95, rgb(255, 208, 84), turn(0, math.pi / 2, 0) * turn(0, 0, 0.7))
+	k.g("body")
+	k.tube(-1, 1.15, -1.52, 0.1, 1.05, 1.05, rgb(255, 154, 72), turn(0, math.pi / 2, 0)) -- наклейки
+	k.egg(-1, 1.15, -1.6, 0.6, 0.2, 0.08, WHITE, turn(0, 0, 0.5))
+	k.box(1, 1.3, -1.53, 1.1, 0.75, 0.08, rgb(110, 206, 150), turn(0, 0, 0.2))
+	k.egg(1, 1.3, -1.6, 0.4, 0.4, 0.08, rgb(232, 88, 80))
+	k.both(function(s)
+		for i = 0, 2 do k.egg(s * (2.7 + i * 0.35), 1.5 + i * 0.35, 0.2, 0.5, 0.42, 2 - i * 0.4, WHITE, turn(0.3, 0, s * (0.5 + i * 0.2))) end
+		k.egg(s * 1.6, -0.02, -1.2, 0.6, 0.5, 0.6, rgb(60, 66, 90))
+	end)
 end
 function builds.gold(k)
 	box(k, { color = GOLD, trim = rgb(214, 130, 40), light = rgb(255, 255, 210), material = M.Metal, trimMaterial = M.Metal })
