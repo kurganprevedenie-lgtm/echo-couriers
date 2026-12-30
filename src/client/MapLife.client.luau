@@ -1161,6 +1161,20 @@ end
 world:GetAttributeChangedSignal("Level"):Connect(refresh)
 refresh()
 
+-- Машина игрока. Эхо тоже зовутся Robot, а после взрыва машина стоит в списке за ними, поэтому смотрим на метку.
+local driver: BasePart? = nil
+local function mine(): BasePart?
+	if not driver or driver.Parent ~= world then
+		driver = nil
+		for _, child in world:GetChildren() do
+			if child.Name == "Robot" and child:IsA("BasePart") and not child:GetAttribute("Echo") then
+				driver = child
+			end
+		end
+	end
+	return driver
+end
+
 local clock = 0
 RunService.RenderStepped:Connect(function(dt)
 	local life = current
@@ -1192,8 +1206,8 @@ RunService.RenderStepped:Connect(function(dt)
 	if math.abs(focus.X) > 300 or math.abs(focus.Z) > 300 then
 		return
 	end
-	local robot = world:FindFirstChild("Robot")
-	local car = if robot and robot:IsA("BasePart") then robot.Position else V(0, 500, 0)
+	local robot = mine()
+	local car = if robot then robot.Position else V(0, 500, 0)
 	for _, thing in life.things do
 		local near = thing.near
 		if not near or ((thing.at - focus) * V(1, 0, 1)).Magnitude < (if weak then near * 0.55 else near) or not life.placed then
