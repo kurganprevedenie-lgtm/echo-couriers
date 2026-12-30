@@ -83,7 +83,7 @@ motion.OnServerEvent:Connect(function(player, x, z, yaw, crashes)
 	if not isRacer(player.UserId) then
 		return
 	end
-	local edge = Level.sizeOf(state.map) / 2
+	local edge = Level.sizeOf(state.map) / 2 + 30 -- в «Москве» дороги начинаются за краем карты
 	if within(x, edge) and within(z, edge) and within(yaw, 1e6) and within(crashes, Config.MaxCrashes) then
 		spots[player.UserId] = { player.UserId, x, z, yaw, crashes }
 	end

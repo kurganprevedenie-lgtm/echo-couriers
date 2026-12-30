@@ -18,6 +18,7 @@ local Shop = require(Shared:WaitForChild("Shop"))
 local Stars = require(Shared:WaitForChild("Stars"))
 local Quests = require(Shared:WaitForChild("Quests"))
 local Twist = require(Shared:WaitForChild("Twist"))
+local Tape = require(Shared:WaitForChild("Tape"))
 local Postcards = require(Shared:WaitForChild("Postcards"))
 local BigParcel = require(Shared:WaitForChild("BigParcel"))
 local Purchases = require(script.Parent:WaitForChild("Purchases"))
@@ -34,6 +35,7 @@ local SAVE_EVERY = 60
 type Session = {
 	profile: PetRules.Profile, saves: boolean, paid: boolean, passes: { [string]: boolean },
 	freeAt: number, tripAt: number, routes: { [number]: boolean }, map: string, time: number, crashes: number, honest: boolean, twist: number?, calls: number, callsAt: number, busy: boolean, closed: boolean, since: number, trips: number,
+	fresh: { map: string, time: number }?, tapes: { [string]: buffer }, -- только что засчитанная смена и записи лучших смен для друзей
 }
 local sessions: { [Player]: Session } = {}
 
@@ -220,6 +222,7 @@ local function join(player: Player)
 	local session: Session = {
 		profile = profile or PetRules.new(), saves = profile ~= nil, paid = paid, passes = passes,
 		freeAt = os.clock() + PetRules.FREE_TIME, tripAt = 0, routes = {}, map = "", time = 0, crashes = 0, honest = false, calls = 0, callsAt = 0, busy = false, closed = false, since = os.clock(), trips = 0,
+		fresh = nil, tapes = {},
 	}
 	sessions[player] = session
 	Quests.roll(session.profile.quests, today())
@@ -323,6 +326,37 @@ function actions.card(player, session, map, index)
 	return nil
 end
 
+-- Запись засчитанной смены: её увидят друзья, пока игрок на сервере. В сохранение не пишем, наград за неё нет.
+function actions.tape(player, session, map, data)
+	local fresh = session.fresh
+	session.fresh = nil -- одна запись на смену, вторую не разбираем
+	if not fresh or fresh.map ~= map then
+		return nil
+	end
+	local before = player:GetAttribute("Tape_" .. map)
+	local trips = if not before or fresh.time < before then Tape.read(map, data) else nil
+	if trips then
+		local sum = 0
+		for _, trip in trips do
+			sum += Tape.length(trip)
+		end
+		if sum <= fresh.time + 1 then
+			session.tapes[map] = data
+			player:SetAttribute("Tape_" .. map, fresh.time)
+		end
+	end
+	return nil
+end
+
+function actions.tapeOf(_, _, id, map)
+	for owner, session in sessions do
+		if owner.UserId == id and type(map) == "string" then
+			return session.tapes[map]
+		end
+	end
+	return nil
+end
+
 function actions.trail(player, session, id)
 	if type(id) == "string" and PetRules.useTrail(session.profile, id) then
 		announce(player, session)
@@ -406,6 +440,7 @@ function actions.trip(player, session, map, route, report)
 					record = result.record, before = result.before, fresh = 0, coins = 0, twist = result }
 			else
 				shift = Stars.finish(session.profile.maps, map, session.time, session.crashes)
+				session.fresh = { map = map, time = shift.time }
 			end
 			table.insert(happened, { "stars", shift.stars })
 			session.profile.coins += shift.coins -- за новую звезду, один раз и сверх дневного предела

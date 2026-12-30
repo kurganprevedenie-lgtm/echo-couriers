@@ -51,6 +51,7 @@ local Parade = require(Shared:WaitForChild("Parade"))
 local UiParade = require(script.Parent:WaitForChild("UiParade"))
 local Photo = require(Shared:WaitForChild("Photo"))
 local UiPhoto = require(script.Parent:WaitForChild("UiPhoto"))
+local FriendGhost = require(script.Parent:WaitForChild("FriendGhost"))
 local UiInvite = require(script.Parent:WaitForChild("UiInvite"))
 
 type Look = { Color: Color3, Material: Enum.Material }
@@ -188,6 +189,7 @@ local function startRoute()
 		local x, z, yaw = Twist.sample(Level.twist, echo.frames, 0)
 		place(echo.robot, x, z, yaw, nil, true)
 	end
+	FriendGhost.start(not Race.active and not Ui.wantsRace and Level.twist == nil) -- рядом едет лучшая смена друга
 	state = "ready"
 end
 
@@ -221,6 +223,7 @@ local function restartShift()
 	shiftTricks = 0
 	legTime, legCrashes = 0, 0
 	UiStars.clear()
+	FriendGhost.restart()
 	canContinue = false
 	startRoute()
 end
@@ -456,6 +459,9 @@ local function drive(dt: number)
 			UiReceipt.expect(route.name, tricks.count, legCrashes)
 		end
 		Race.delivered(routeIndex)
+		if not Race.active and Level.twist == nil then
+			FriendGhost.delivered(routeIndex, frames, player)
+		end
 		Lesson.delivered(lesson)
 		shiftTricks += tricks.count
 		PetData.trip(Level.id, routeIndex, { tricks = tricks.points, count = tricks.count, time = if Race.active then nil else legTime, crashes = legCrashes, twist = Level.twist ~= nil }) -- монеты и звёзды считает сервер
@@ -820,6 +826,7 @@ RunService.RenderStepped:Connect(function(dt)
 	ItemsView.update(player, effects, clock)
 	Silly.update(player.CFrame, os.clock())
 	Doorstep.update(dt, focus, state == "cheer")
+	FriendGhost.update(routeIndex, clock, body.x, body.z, state == "drive" and not Race.active)
 	Checkpoint.update(Vector3.new(body.x, 0, body.z), state == "ready" or state == "drive" or state == "grid", if state == "drive" then 24 else 300)
 	Continue.update(state == "over" and canContinue)
 	local _, nextName = Level.next()
