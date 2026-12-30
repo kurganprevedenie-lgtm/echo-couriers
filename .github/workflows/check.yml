@@ -97,6 +97,8 @@ jobs:
           luau tests/decor.luau
           luau tests/wild.luau
           luau tests/traffic.luau
+          luau tests/bossshow.luau
+          luau tests/pettrip.luau
           python3 tests/startup.py
           python3 tests/layers.py
           python3 tests/lang.py

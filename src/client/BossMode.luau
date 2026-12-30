@@ -22,6 +22,8 @@ local Sound = require(script.Parent:WaitForChild("BossSounds"))
 local Effects = require(script.Parent:WaitForChild("Effects"))
 local Fireworks = require(script.Parent:WaitForChild("Fireworks"))
 local Pad = require(script.Parent:WaitForChild("Pad"))
+local Extras = require(script.Parent:WaitForChild("BossExtras"))
+local Show = require(Shared:WaitForChild("BossShow"))
 local calm = require(script.Parent:WaitForChild("ChaseCalm"))
 
 local V, C, A = Vector3.new, CFrame.new, CFrame.Angles
@@ -106,6 +108,7 @@ function BossMode.start(given: any)
 		windTo = 0, windAt = 0, jawTo = 0, angle = side, flying = {}, helped = 0, bumpAt = 0, tipUntil = 0,
 		root = C(arena.x, -120, arena.z), pace = Pace.new(), weak = false,
 	}
+	r.extras = Extras.new(r)
 	r.things = Things.new(r.fx, arena, Ways.secret[Level.id] == true)
 	run = r
 	BossMode.active, BossMode.state = true, "intro"
@@ -392,6 +395,7 @@ local learned: { [string]: boolean } = {} -- подсказку про кажд�
 function BossMode.events(r: any)
 	local f = r.fight
 	for _, e in f.events do
+		r.extras.event(e)
 		if e.kind == "attack" then
 			r.fx.attack(e.attack)
 			if e.attack.kind ~= r.lastKind or r.time > r.windAt then
@@ -621,10 +625,11 @@ local function finale(r: any, dt: number)
 	end
 	r.root = base * Gifts.dance(Level.id, math.max(t - 6.2, 0), p.happy)
 	-- камера спереди, медленно объезжает
-	local a = r.side + sin(t * 0.3) * 0.35
+	local close = Show.close(t) -- победный кадр: лицо крупно, камера сбоку от подарка
+	local a = r.side + sin(t * 0.3) * 0.35 + close * 0.6
 	local out = V(sin(r.yaw + pi + a - r.side), 0, cos(r.yaw + pi + a - r.side))
-	local near = 1 - 0.15 * smooth((t - 2) / 2)
-	camera(r, V(r.arena.x, 17, r.arena.z) + out * 45 * near, V(r.arena.x, 13, r.arena.z), 3, dt)
+	local near = 1 - 0.15 * smooth((t - 2) / 2) - 0.27 * close
+	camera(r, V(r.arena.x, 17 + close * 2, r.arena.z) + out * 45 * near, V(r.arena.x, 13 + close * 2, r.arena.z), 3, dt)
 	return t >= WIN or r.skip
 end
 
@@ -821,6 +826,7 @@ function BossMode.update(dt: number)
 	if p.tense > 0 and not calm() then
 		root *= C(sin(r.time * 53) * 0.07 * p.tense, 0, cos(r.time * 47) * 0.07 * p.tense)
 	end
+	root *= r.extras.update(dt) -- поза ожидания, погода, следы
 	-- Слабый телефон: большую модель двигаем через кадр, мелочь и тени босса прячем.
 	if Pace.feed(r.pace, dt) ~= r.weak then
 		r.weak = not r.weak
