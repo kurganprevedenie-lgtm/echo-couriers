@@ -15,7 +15,7 @@ export type Group = {
 	name: string, parent: Group?, pivot: CFrame, link: CFrame, rest: { Anim }, armor: number?,
 	parts: { BasePart }, offsets: { CFrame }, now: CFrame, extra: CFrame, gone: boolean,
 }
-export type Rig = { model: Model, groups: { Group }, by: { [string]: Group }, eyes: { BasePart }, glow: { BasePart }, list: { BasePart }, frames: { CFrame }, count: number }
+export type Rig = { model: Model, groups: { Group }, by: { [string]: Group }, eyes: { BasePart }, glow: { BasePart }, list: { BasePart }, frames: { CFrame }, count: number, brows: { any } }
 
 function BossKit.rgb(r: number, g: number, b: number): Color3
 	return Color3.fromRGB(r, g, b)
@@ -24,7 +24,7 @@ end
 function BossKit.build(name: string, make: (any) -> ()): Rig
 	local model = Instance.new("Model")
 	model.Name = name
-	local rig: Rig = { model = model, groups = {}, by = {}, eyes = {}, glow = {}, list = {}, frames = {}, count = 0 }
+	local rig: Rig = { model = model, groups = {}, by = {}, eyes = {}, glow = {}, list = {}, frames = {}, count = 0, brows = {} }
 	local k: any = { M = M, rgb = Color3.fromRGB }
 	local current: Group
 
@@ -149,6 +149,8 @@ function BossKit.build(name: string, make: (any) -> ()): Rig
 		k.ball(x - side * size * 0.08 + size * 0.12, y + size * 0.14, z - size * 0.35, size * 0.15, Color3.fromRGB(255, 255, 255), M.Neon)
 		if brow then
 			k.box(x, y + size * 0.62, z - size * 0.14, size * 1.25, size * 0.3, size * 0.42, brow, nil, 0, 0, side * (tilt or 20))
+			-- добрая бровь: выше и домиком, встаёт на место, когда помехи прошли
+			table.insert(rig.brows, { group = current, index = #current.offsets, kind = current.pivot:Inverse() * turned(x, y + size * 0.86, z - size * 0.14, 0, 0, -side * 14) })
 		end
 	end
 	-- Светящаяся деталь: в ярости горит ярче, у доброго босса зеленеет.
@@ -217,6 +219,9 @@ function BossKit.mood(rig: Rig, phase: number)
 		p.Color = color
 	end
 	if phase == 0 then
+		for _, b in rig.brows do
+			b.group.offsets[b.index] = b.kind
+		end
 		for _, p in rig.glow do
 			p.Color = KIND
 		end

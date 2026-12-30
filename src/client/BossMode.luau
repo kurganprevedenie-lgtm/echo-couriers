@@ -14,6 +14,7 @@ local Kit = require(Shared:WaitForChild("BossKit"))
 local Entry = require(script.Parent:WaitForChild("BossEntry"))
 local Fx = require(script.Parent:WaitForChild("BossFx"))
 local Things = require(script.Parent:WaitForChild("BossThings"))
+local Gifts = require(script.Parent:WaitForChild("BossGifts"))
 local Hud = require(script.Parent:WaitForChild("BossHud"))
 local Sound = require(script.Parent:WaitForChild("BossSounds"))
 local Effects = require(script.Parent:WaitForChild("Effects"))
@@ -549,6 +550,8 @@ local function finale(r: any, dt: number)
 		Kit.pose(r.box, C(at) * A(0, r.yaw + (1 - u) * 7, 0), { t = 0, jaw = 0, wind = 0, look = 0, nod = 0, dizzy = 0, happy = 0, tense = 0, speed = 1 })
 		if t > 5.5 and not r.opened then
 			r.opened = true
+			r.gift = Gifts.get(Level.id)
+			r.gift.model.Parent = r.fx.folder
 			Sound.cue("victory", 0.5, 1, 3)
 			Effects.pop(r.fx.folder, front + V(0, 4, 0), Color3.fromRGB(255, 206, 78))
 			for i = 1, 3 do
@@ -562,10 +565,15 @@ local function finale(r: any, dt: number)
 			end
 		end
 	end
+	if r.gift then -- подарок поднимается из коробки и медленно крутится
+		local u = smooth((t - 5.5) / 0.8)
+		local face = math.atan2(r.eye.X - front.X, r.eye.Z - front.Z) + pi
+		Kit.pose(r.gift, C(front + V(0, 3 + u * 5.5 + sin(t * 2.5) * 0.4, 0)) * A(0, face + (1 - u) * 6 + sin(t * 1.6) * 0.5, 0), { t = 0, jaw = 0, wind = 0, look = 0, nod = 0, dizzy = 0, happy = 0, tense = 0, speed = 1 })
+	end
 	if r.salute then
 		r.salute(t - r.saluteAt)
 	end
-	r.root = base * C(0, math.abs(sin(t * 6)) * 2.2 * p.happy, 0)
+	r.root = base * Gifts.dance(Level.id, math.max(t - 6.2, 0), p.happy)
 	-- камера спереди, медленно объезжает
 	local a = r.side + sin(t * 0.3) * 0.35
 	local out = V(sin(r.yaw + pi + a - r.side), 0, cos(r.yaw + pi + a - r.side))
@@ -729,8 +737,7 @@ function BossMode.update(dt: number)
 			p.tense = (f.phase - 1) * 0.3
 		end
 		p.speed = 1 + (f.phase - 1) * 0.35
-		local lean = r.fx.flinch * 0.22
-		r.root = C(r.arena.x, 0, r.arena.z) * A(0, r.yaw, 0) * A(lean, 0, sin(r.time * 30) * lean * 0.4)
+		r.root = C(r.arena.x, 0, r.arena.z) * A(0, r.yaw, 0) * Gifts.hit(Level.id, r.fx.flinch, r.time)
 		r.dance = math.max((r.dance or 0) - dt, 0)
 		if r.dance > 0 then -- Дэв пляшет под барабан
 			r.root *= C(sin(r.time * 9) * 1.2, math.abs(sin(r.time * 9)) * 1.8, 0) * A(0, sin(r.time * 4.5) * 0.5, sin(r.time * 9) * 0.12)
