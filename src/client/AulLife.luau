@@ -297,7 +297,7 @@ local function gate(kit: MapKit.Kit)
 	end
 	for n = -3, 3 do
 		local a = n / 3 * 1.1
-		kit.make("Block", V(3.6, 2.6, 3.4), at(math.sin(a) * 8.6, 6.4 + math.cos(a) * 4.8, 97) * turn(0, 0, -a), if n % 2 == 0 then STONE else rgb(190, 164, 130), M.Brick)
+		kit.make("Block", V(3.6, 2.6, 3.4 + n % 2 * 0.1), at(math.sin(a) * 8.6, 6.4 + math.cos(a) * 4.8, 97) * turn(0, 0, -a), if n % 2 == 0 then STONE else rgb(190, 164, 130), M.Brick)
 	end
 	kit.make("Block", V(16, 0.6, 22), at(0, -0.3, 106), rgb(204, 186, 154), M.Cobblestone)
 	local doors = {}

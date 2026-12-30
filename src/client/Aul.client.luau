@@ -73,7 +73,8 @@ MapKit.map("aul", "Aul", function(kit)
 		else
 			for i = 1, #lane.points - 1 do -- скала под горной дорогой
 				local p, q = lane.points[i], lane.points[i + 1]
-				local a, b = V(p[1], -31, p[2]), V(q[1], -31, q[2])
+				local low = -31 - i % 5 * 0.05
+				local a, b = V(p[1], low, p[2]), V(q[1], low, q[2])
 				make("Block", V(lane.width - 3, 58, (b - a).Magnitude + 4), CFrame.lookAt((a + b) / 2, b), ROCK[i % 2 + 1], M.Slate)
 			end
 		end
@@ -97,6 +98,7 @@ MapKit.map("aul", "Aul", function(kit)
 		road(path, 6.4, 0.5, rgb(214, 198, 160))
 	end
 
+	-- Соседние камни чуть разной высоты: верхушки в одной плоскости мерцали бы.
 	-- Край: камни-ограда сверху, обрыв уступами вниз. У мостов только ограда.
 	local function onBridge(x: number, z: number): boolean
 		for _, lane in Edge.lanes do
@@ -117,16 +119,16 @@ MapKit.map("aul", "Aul", function(kit)
 		local place = at(e[1], 0, e[2]) * turn(0, e[3], 0) -- z вперёд: в пропасть
 		local mix = n * 7 % 5
 		if e[2] < 94 or math.abs(e[1]) > 8 then -- у ворот ограды нет
-			make("Block", V(3.3, 1.3 + mix % 3 * 0.16, 0.9), place * at(0, 0.6, 0.5) * turn(0, (mix - 2) * 0.03, 0), STONE[n % 3 + 1], M.Slate)
+			make("Block", V(3.3, 1.3 + mix % 3 * 0.16 + n % 2 * 0.08, 0.9), place * at(0, 0.6, 0.5) * turn(0, (mix - 2) * 0.03, 0), STONE[n % 3 + 1], M.Slate)
 			if n % 4 == 0 then
 				make("Block", V(1.3, 2.2, 1.3), place * at(0, 1, 0.5), STONE[2], M.Slate)
 				make("Block", V(1.6, 0.3, 1.6), place * at(0, 2.2, 0.5), CAP, M.Slate)
 			end
 		end
 		if not onBridge(e[1], e[2]) then
-			make("Block", V(3.6, 12 + mix, 4), place * at(0, -6.4 - mix / 2, -0.8) * turn(0, (mix - 2) * 0.07, 0), ROCK[n % 4 + 1], M.Slate)
+			make("Block", V(3.6, 12 + mix, 4), place * at(0, -6.4 - mix / 2 - n % 3 * 0.05, -0.8) * turn(0, (mix - 2) * 0.07, 0), ROCK[n % 4 + 1], M.Slate)
 			if n % 2 == 0 then
-				local top = -5 - mix * 1.1
+				local top = -5 - mix * 1.1 - n % 8 * 0.04
 				make("Block", V(6.4, 46, 5), place * at(0, top - 23, 1.4 + mix * 0.3) * turn(0, (mix - 2) * 0.1, 0), ROCK[(n // 2) % 4 + 1]:Lerp(rgb(110, 116, 150), 0.18), M.Slate)
 				if n % 6 == 0 then -- трава на уступе
 					make("Block", V(5.6, 0.5, 4), place * at(0, top + 0.2, 1.8 + mix * 0.3) * turn(0, (mix - 2) * 0.1, 0), GRASS, M.Grass)
@@ -160,8 +162,8 @@ MapKit.map("aul", "Aul", function(kit)
 		make("Block", V(h.w + 0.8, 0.6, h.d + 0.8), base * at(0, tall + 0.2, 0), CAP, M.Slate)
 		make("Block", V(h.w - 1, 0.3, h.d - 1), base * at(0, tall + 0.45, 0), rgb(196, 160, 118), M.Ground)
 		for _, s in { -1, 1 } do
-			make("Block", V(h.w + 0.8, 0.8, 0.6), base * at(0, tall + 0.8, s * (h.d / 2 + 0.1)), color, M.Slate)
-			make("Block", V(0.6, 0.8, h.d - 0.4), base * at(s * (h.w / 2 + 0.1), tall + 0.8, 0), color, M.Slate)
+			make("Block", V(h.w + 0.9, 0.8, 0.6), base * at(0, tall + 0.8, s * (h.d / 2 + 0.15)), color, M.Slate)
+			make("Block", V(0.6, 0.8, h.d - 0.4), base * at(s * (h.w / 2 + 0.15), tall + 0.8, 0), color, M.Slate)
 		end
 		-- Дверь и окна со стороны камеры
 		local face = base * at(0, 0, deep / 2 + 0.05)
@@ -214,7 +216,7 @@ MapKit.map("aul", "Aul", function(kit)
 				make("Cylinder", V(0.8, 3, 3), base * at(wide / 2 - 3, tall + 1 + k * 0.8, 2) * UP, rgb(48, 46, 54), M.Rubber)
 			end
 			make("Block", V(4.6, 1.8, 2.4), base * at(-1, tall + 1.6, 0), rgb(214, 74, 56), M.Metal)
-			make("Block", V(1.8, 2.4, 2.4), base * at(1.4, tall + 2.6, 0), rgb(236, 104, 70), M.Metal)
+			make("Block", V(1.8, 2.4, 2.45), base * at(1.4, tall + 2.6, 0), rgb(236, 104, 70), M.Metal)
 			make("Block", V(1.2, 1.1, 2.5), base * at(1.4, tall + 3, 0), rgb(150, 210, 230))
 		elseif h.kind == "home" then -- лесенка и копна
 			make("Egg", V(3, 2.2, 3), base * at(wide / 2 - 2.4, tall + 1, 1), rgb(232, 196, 96), M.Grass)
@@ -293,7 +295,7 @@ MapKit.map("aul", "Aul", function(kit)
 	end
 
 	-- Ущелье за центром: зелёный уступ, по нему бежит речка. Воду ставит AulLife.
-	make("Block", V(50, 40, 72), at(0, -32, -50), ROCK[4], M.Slate)
+	make("Block", V(49.8, 40, 71.8), at(0, -32, -50), ROCK[4], M.Slate)
 	make("Block", V(50, 1, 72), at(0, -11.8, -50), rgb(104, 146, 88), M.Grass)
 	for n, p in { { -19, -24 }, { 19, -30 }, { -20, -42 }, { 21, -76 }, { -19, -74 }, { 17, -44 } } do
 		local tall = 7 + n % 3 * 2 -- ёлки
