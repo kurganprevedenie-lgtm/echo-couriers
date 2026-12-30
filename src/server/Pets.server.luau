@@ -151,6 +151,19 @@ local function ownsPass(player: Player, item: Shop.Item): boolean
 	return ok and owns
 end
 
+-- Вышел, пока игра загружалась: отпускаем запись, иначе следующий вход ждал бы до двух минут.
+local function free(player: Player, profile: PetRules.Profile?)
+	if profile and store then
+		pcall(store.UpdateAsync, store, keyOf(player), function(saved)
+			if not saved or not saved.lock or saved.lock.server ~= SERVER then
+				return nil
+			end
+			saved.lock = nil
+			return saved
+		end)
+	end
+end
+
 local function join(player: Player)
 	if sessions[player] then
 		return
@@ -181,6 +194,7 @@ local function join(player: Player)
 		task.wait(if busy then 6 else fails * 2)
 	end
 	if not player.Parent then
+		free(player, profile)
 		return
 	end
 	-- Где нельзя узнать правила страны, считаем, что платные сундуки запрещены.
@@ -196,6 +210,7 @@ local function join(player: Player)
 		end
 	end
 	if not player.Parent then
+		free(player, profile)
 		return
 	end
 	local session: Session = {
@@ -208,9 +223,11 @@ local function join(player: Player)
 	announce(player, session, { gift = gift, streak = session.profile.streak, sets = Collections.collect(session.profile.pets, session.profile.trails) })
 end
 
+local leaving = 0 -- сколько прощальных сохранений ещё идёт
 local function leave(player: Player)
 	local session = sessions[player]
 	if session then
+		leaving += 1
 		sessions[player] = nil
 		session.closed = true
 		-- На какой карте ушёл и сколько минут играл.
@@ -222,6 +239,7 @@ local function leave(player: Player)
 			end
 			task.wait(try)
 		end
+		leaving -= 1
 	end
 end
 
@@ -491,17 +509,13 @@ task.spawn(function()
 	end
 end)
 
+-- Сервер закрывается: ждём все сохранения, и тех, кто уже вышел сам.
 game:BindToClose(function()
-	local left = 0
 	for _, player in Players:GetPlayers() do
-		left += 1
-		task.spawn(function()
-			leave(player)
-			left -= 1
-		end)
+		task.spawn(leave, player)
 	end
-	local stop = os.clock() + 20
-	while left > 0 and os.clock() < stop do
+	local stop = os.clock() + 25
+	while leaving > 0 and os.clock() < stop do
 		task.wait(0.1)
 	end
 end)

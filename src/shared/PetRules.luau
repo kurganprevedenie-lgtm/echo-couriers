@@ -54,6 +54,18 @@ function PetRules.repair(saved: any): Profile
 			end
 		end
 	end
+	-- Испорченные числа и питомцы, которых в игре больше нет, не должны ломать вход и выдачу монет.
+	for _, key in { "coins", "free", "keys", "trips", "opened", "today" } do
+		local n = fresh[key]
+		fresh[key] = if n == n and n >= 0 and n < 1e12 then math.floor(n) else 0
+	end
+	local worn = {}
+	for _, id in fresh.worn do
+		if type(id) == "string" and Pets.byId[id] and fresh.pets[id] then
+			table.insert(worn, id)
+		end
+	end
+	fresh.worn = worn
 	fresh.maps = Stars.repair(fresh.maps)
 	fresh.quests = Quests.repair(fresh.quests)
 	fresh.season = Season.repair(fresh.season)

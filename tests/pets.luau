@@ -109,4 +109,7 @@ for _, item in Shop.items do
 end
 local old = Rules.repair({ coins = 77, pets = { boltik = 2 }, keys = "взлом" })
 assert(old.coins == 77 and old.pets.boltik == 2 and old.keys == 0 and old.free == 0)
+old = Rules.repair({ coins = 0 / 0, free = -5, keys = 2.7, pets = { boltik = 1, ghost = 2 }, worn = { "ghost", 5, "boltik", "kot" } })
+assert(old.coins == 0 and old.free == 0 and old.keys == 2 and #old.worn == 1 and old.worn[1] == "boltik", "испорченное сохранение")
+assert(Rules.earn(old, 20, false) >= 20)
 print("OK: " .. #Pets.list .. " питомцев, " .. #Pets.chests .. " сундуков, шансы, гарантия, спины, покупки")
