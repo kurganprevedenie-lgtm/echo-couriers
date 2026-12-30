@@ -2,7 +2,6 @@
 -- Только картинка. Как машина наклоняется, считает CarMotion.luau, двигает детали SkinFollow.client.luau.
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local CarMotion = require(Shared:WaitForChild("CarMotion"))
-local Theme = require(Shared:WaitForChild("Theme"))
 
 local CarLook = {}
 local rgb = Color3.fromRGB
@@ -64,9 +63,9 @@ function CarLook.shade(parent: Instance, size: number): Part
 	return p
 end
 
--- Эхо видно издалека: под ним мягкий голубой круг.
+-- Под эхом такая же тень, как под своей машиной.
 function CarLook.echo(root: BasePart)
-	under(root, disc(6, Theme.Echo.Color, Enum.Material.Neon, 0.84))
+	under(root, disc(5.8, SHADE, Enum.Material.SmoothPlastic, 0.62))
 end
 
 -- Мягкая полоса света на полу. Ось X крепления смотрит вперёд, ось Y вбок: по ней идёт ширина полосы.

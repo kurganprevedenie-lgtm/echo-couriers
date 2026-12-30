@@ -263,7 +263,7 @@ function Details.build(parent,level)
 		if safeGrass(x,z,1.2) and safeGrass(x+2.5,z,.5) and safeGrass(x-2.5,z,.5) and safeGrass(x,z+2.5,.5) and safeGrass(x,z-2.5,.5) then
 			flowerClusters+=1
 			local yellow=flowerClusters%3~=0
-			disk("Трава цветущей поляны",x,.076+flowerClusters%7*.002,z,2.65,2.00,if yellow then C(144,165,72) else C(116,150,76),GRASS)
+			disk("Трава цветущей поляны",x,.076+flowerClusters%13*.002,z,2.65,2.00,if yellow then C(144,165,72) else C(116,150,76),GRASS)
 			for k=1,7 do
 				local a=k*math.pi*2/7
 				local px,pz=x+math.cos(a)*rand(.45,2.12),z+math.sin(a)*rand(.35,1.56)

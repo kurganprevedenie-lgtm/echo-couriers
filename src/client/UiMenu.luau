@@ -1,13 +1,16 @@
 local Input = game:GetService("UserInputService")
-local StarterGui = game:GetService("StarterGui")
 local Players = game:GetService("Players")
+local StarterGui = game:GetService("StarterGui")
 local TweenService = game:GetService("TweenService")
 local RunService = game:GetService("RunService")
 local Sounds = require(script.Parent:WaitForChild("Sounds"))
 local UiPets = require(script.Parent:WaitForChild("UiPets"))
 local PetData = require(script.Parent:WaitForChild("PetData"))
+local UiGuide = require(script.Parent:WaitForChild("UiGuide"))
 local UiFriends = require(script.Parent:WaitForChild("UiFriends"))
+local UiRating = require(script.Parent:WaitForChild("UiRating"))
 local MenuScene = require(script.Parent:WaitForChild("MenuScene"))
+local Language = require(script.Parent:WaitForChild("Language"))
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local DoorModel = require(Shared:WaitForChild("DoorModel"))
 local Lesson = require(Shared:WaitForChild("Lesson"))
@@ -111,22 +114,9 @@ function Menu.show(bag: Frame, panel, again: boolean?): (boolean, string, number
 	title.Size = UDim2.new(1, 0, 0, 46)
 	title.Font = Enum.Font.GothamBlack
 	title.TextColor3 = cream
-	title.TextSize = 26
+	title.TextSize = 24
 	title.Text = "ЭХО-КУРЬЕРЫ"
 	title.Parent = pocket
-
-	local rules = Instance.new("TextLabel")
-	rules.Name = "Rules"
-	rules.BackgroundTransparency = 1
-	rules.Position = UDim2.fromOffset(9, 24)
-	rules.Size = UDim2.fromOffset(226, 74)
-	rules.Font = Enum.Font.GothamMedium
-	rules.TextSize = 9
-	rules.TextColor3 = cream
-	rules.TextWrapped = true
-	rules.Text = "Вези посылку по зелёной стрелке.\nТвои прошлые поездки едут рядом и мешают.\nКружок на полу даёт секунды, удар об эхо отнимает.\nПять ударов, и машина взорвётся.\nПроехал впритирку к эху и не задел: монеты.\nW: газ, W × 2: рывок, S: тормоз, A/D: поворот, R: на старт\nТелефон: зажми край экрана"
-	rules.Visible = false
-	rules.Parent = pocket
 
 	local function button(name, caption, y, color, textColor)
 		local base = panel(pocket, name, 15, y, 214, 23, color:Lerp(ink, 0.45), 8)
@@ -157,19 +147,25 @@ function Menu.show(bag: Frame, panel, again: boolean?): (boolean, string, number
 	chase.Parent.Size = UDim2.fromOffset(105, 23)
 	chase.Parent.Position = UDim2.fromOffset(124, 96)
 	chase.Selectable = false -- с геймпада «Облава» пока не управляется
-	local help = button("Help", "Как играть", 122, slate, cream)
-	-- Кому неприятны тряска камеры и вспышки, тот их выключает. Сервер запомнит.
-	local calm = button("Calm", "Тряска и вспышки: есть", 98, slate, cream)
-	calm.Parent.Visible = false
-	local function drawCalm()
-		calm.Text = if Players.LocalPlayer:GetAttribute("Calm") then "Тряска и вспышки: нет" else "Тряска и вспышки: есть"
+	-- Рейтинг всех игроков и своя статистика.
+	local rating = button("Rating", "Рейтинг", 122, Color3.fromRGB(190, 150, 255), ink)
+	local mine = button("Stats", "Статистика", 122, slate, cream)
+	rating.Parent.Size = UDim2.fromOffset(105, 23)
+	mine.Parent.Size = UDim2.fromOffset(105, 23)
+	mine.Parent.Position = UDim2.fromOffset(124, 122)
+	-- По бокам от названия: слева памятка «Как играть», справа язык.
+	local help = button("Help", "?", 11, slate, cream)
+	help.Parent.Position, help.Parent.Size, help.TextSize = UDim2.fromOffset(8, 11), UDim2.fromOffset(34, 24), 16
+	local language = button("Language", "", 11, slate, cream)
+	language.Parent.Position, language.Parent.Size, language.TextSize = UDim2.fromOffset(202, 11), UDim2.fromOffset(34, 24), 12
+	local function drawLanguage()
+		language.Text = if Language.english() then "EN" else "RU"
 	end
-	drawCalm()
-	calm.Activated:Connect(function()
-		local on = not Players.LocalPlayer:GetAttribute("Calm")
-		Players.LocalPlayer:SetAttribute("Calm", on)
-		drawCalm()
-		task.spawn(PetData.ask, "calm", on)
+	drawLanguage()
+	local languageLink = Players.LocalPlayer:GetAttributeChangedSignal("Lang"):Connect(drawLanguage)
+	language.Activated:Connect(function()
+		Language.switch()
+		Sounds.menu(true)
 	end)
 	local started = Instance.new("BindableEvent")
 
@@ -336,18 +332,27 @@ function Menu.show(bag: Frame, panel, again: boolean?): (boolean, string, number
 	drawStars()
 	local starsLink = PetData.changed:Connect(drawStars)
 
-	-- Экраны меню: main, rules и levels. Нижняя кнопка на двух последних возвращает назад.
+	-- Экраны меню: сумка, памятка по управлению и уровни.
 	local screen = "main"
-	local function open(name: string)
+	local open: (string) -> ()
+	local closePage: (() -> ())? = nil -- рейтинг или статистика поверх меню
+	local guide = UiGuide.create(gui, function()
+		open("main")
+	end)
+	open = function(name: string)
 		screen = name
+		if closePage then
+			closePage()
+			closePage = nil
+		end
+		if name == "rating" or name == "stats" then
+			closePage = (if name == "rating" then UiRating.board else UiRating.stats)(gui, function()
+				open("main")
+			end)
+		end
 		local main = name == "main"
 		Sounds.menu(not main)
-		rules.Visible, calm.Parent.Visible = name == "rules", name == "rules"
-		drawCalm()
-		for _, action in { start, levels, pets, race, chase } do
-			action.Parent.Visible = main
-		end
-		menu.Visible, page.Visible = name ~= "levels", name == "levels"
+		menu.Visible, page.Visible, guide.Visible = main, name == "levels", name == "rules"
 		if name == "levels" then
 			drawPictures()
 			fitCards()
@@ -355,10 +360,6 @@ function Menu.show(bag: Frame, panel, again: boolean?): (boolean, string, number
 			pageScale.Scale = full * 0.86
 			TweenService:Create(pageScale, TweenInfo.new(0.3, Enum.EasingStyle.Back), { Scale = full }):Play()
 		end
-		title.Text = if name == "rules" then "Как играть" else "ЭХО-КУРЬЕРЫ"
-		title.TextSize = if main then 26 else 17
-		title.Size = UDim2.new(1, 0, 0, if main then 46 elseif name == "rules" then 24 else 30)
-		help.Text = if main then "Как играть" else "Назад"
 	end
 	levels.Activated:Connect(function()
 		open("levels")
@@ -378,8 +379,14 @@ function Menu.show(bag: Frame, panel, again: boolean?): (boolean, string, number
 	chase.Activated:Connect(function()
 		started:Fire(false, "chase")
 	end)
+	rating.Activated:Connect(function()
+		open("rating")
+	end)
+	mine.Activated:Connect(function()
+		open("stats")
+	end)
 	help.Activated:Connect(function()
-		open(if screen == "main" then "rules" else "main")
+		open("rules")
 	end)
 	local keyboard = Input.InputEnded:Connect(function(input, processed)
 		if processed or UiPets.open or input.KeyCode ~= Enum.KeyCode.Return then
@@ -419,6 +426,10 @@ function Menu.show(bag: Frame, panel, again: boolean?): (boolean, string, number
 	Sounds.start()
 	keyboard:Disconnect()
 	starsLink:Disconnect()
+	languageLink:Disconnect()
+	if closePage then
+		closePage()
+	end
 	started:Destroy()
 	gui:Destroy()
 	StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.PlayerList, showPlayers)

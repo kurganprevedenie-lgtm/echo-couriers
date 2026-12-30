@@ -26,7 +26,7 @@ local SIDE = 3.5 -- насколько предмет сдвинут в стор
 local grids: { [string]: { [number]: boolean } } = {}
 
 -- Кратчайший путь по сетке от (ax, az) до (bx, bz): список точек {x, z}.
-local function path(ax: number, az: number, bx: number, bz: number): { { number } }
+function Items.path(ax: number, az: number, bx: number, bz: number): { { number } }
 	local half = Level.size / 2
 	local n = math.floor(Level.size / STEP) + 1
 	local blocked = grids[Level.id]
@@ -82,8 +82,8 @@ end
 -- Предметы одной поездки. Всегда на тех же местах, чтобы можно было выучить маршрут.
 function Items.place(routeIndex: number): { Item }
 	local route = Level.routes[routeIndex]
-	local way = path(route.sx, route.sz, route.cx, route.cz)
-	for _, point in path(route.cx, route.cz, route.gx, route.gz) do
+	local way = Items.path(route.sx, route.sz, route.cx, route.cz)
+	for _, point in Items.path(route.cx, route.cz, route.gx, route.gz) do
 		table.insert(way, point)
 	end
 

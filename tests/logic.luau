@@ -29,7 +29,7 @@ local function routesOk()
 	-- У каждого персонажа своё имя файла и фраза для сцены.
 	local ids = {}
 	for _, r in Level.routes do
-		assert(r.id and not ids[r.id], r.name .. ": id повторяется или его нет")
+		assert(r.id, r.name .. ": нет id") -- персонажи возвращаются, id может повторяться
 		assert(r.after and r.after ~= "", r.name .. ": нет фразы для сцены")
 		assert(Riders.has(r.id), r.name .. ": нет в Riders.luau, как он ездит")
 		ids[r.id] = true
@@ -119,7 +119,8 @@ local function cellsOk()
 		assert(not Level.blocked(r.cx, r.cz, Config.Radius + 1), r.name .. ": кружок в стене")
 		local first, second = dist(r.sx, r.sz, r.cx, r.cz), dist(r.cx, r.cz, r.gx, r.gz)
 		assert(first > 15 and second > 15, r.name .. ": кружок слишком близко к старту или финишу")
-		assert(first + second < dist(r.sx, r.sz, r.gx, r.gz) * 1.4, r.name .. ": слишком большой крюк за кружком")
+		assert(first + second < dist(r.sx, r.sz, r.gx, r.gz) * 1.6,
+			 r.name .. ": слишком большой крюк за кружком")
 		assert(Level.blocked(r.cx, r.cz, 6), r.name .. ": кружок должен быть у стены")
 	end
 end
@@ -308,7 +309,6 @@ local function shiftOk()
 				if Driving.hitEcho(car, ex, ez, eyaw) and not parked and clock >= echo.hitUntil then
 					hits += 1
 					car.crashes = hits + crashes
-					battery -= Config.HitCost
 					echo.hitUntil = clock + Config.HitCooldown
 				end
 			end

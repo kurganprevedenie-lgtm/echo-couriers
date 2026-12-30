@@ -43,10 +43,27 @@ function CarPaint.dress(car: SkinModel.Car, paint: string?, sticker: string?, sc
 	return p ~= nil
 end
 
--- Цвет эха: передать в SkinModel.ghost.
-function CarPaint.echo(paint: string?): Color3
-	local c = Paints.echo(paint)
-	return Color3.fromRGB(c[1], c[2], c[3])
+-- Тележка эха: такая же, как у игрока, но приклеена к роботу и ничего не считает на ходу. Возвращает высоту сиденья.
+function CarPaint.echo(root: BasePart, color: Color3, paint: string?, sticker: string?): number
+	local car = SkinModel.new("cart")
+	SkinModel.paint(car, color)
+	CarPaint.dress(car, paint, sticker)
+	SkinModel.pose(car, CFrame.identity, 0, 0)
+	for _, piece in car.body.pieces do
+		local p = piece.part
+		if string.sub(piece.group, 1, 4) == "hurt" then
+			p:Destroy() -- вмятин на эхе не видно, телефону легче
+			continue
+		end
+		p.Anchored, p.CanCollide, p.Massless, p.CastShadow = false, false, true, false
+		local weld = Instance.new("Weld")
+		weld.Part0, weld.Part1 = root, p
+		weld.C0 = CFrame.new(0, -1.5, 0) * p.CFrame
+		weld.Parent = p
+	end
+	car.body.model.Name = "EchoCart"
+	car.body.model.Parent = root
+	return car.seat
 end
 
 return CarPaint

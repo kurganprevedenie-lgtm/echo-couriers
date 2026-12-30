@@ -3,14 +3,14 @@
 local Config = require("./Config")
 local Level = require("./Level")
 
-export type Best = { stars: number, time: number } -- time 0: рекорда ещё нет
+export type Best = { stars: number, time: number, v: number? } -- time 0: рекорда ещё нет, v: для каких маршрутов карты он поставлен
 export type Report = { time: number, crashes: number } -- за одну доставку, вместе с повторами
 export type Shift = { map: string, stars: number, time: number, crashes: number, record: boolean, before: number, fresh: number, coins: number }
 
 local Stars = {
 	CRASHES = 5, -- столько аварий за смену можно на вторую звезду
-	-- Секунды на третью звезду. Робот-водитель из теста проезжает карту быстрее.
-	PAR = { dock = 54, moscow = 66, garden = 63, abyss = 60, village = 61, kitchen = 52, attic = 53, mine = 58, aul = 54, iceport = 66, volcano = 101, airport = 110, lunapark = 112 } :: { [string]: number },
+	-- Секунды на третью звезду: 0.95 от времени робота-водителя из теста. Он не объезжает эхо и ждёт у переездов.
+	PAR = { dock = 115, moscow = 101, garden = 99, abyss = 100, village = 114, kitchen = 105, attic = 99, mine = 103, aul = 119, iceport = 137, volcano = 126, airport = 149, lunapark = 141 } :: { [string]: number },
 	COINS = 100, -- за каждую новую звезду, один раз
 	FASTEST = 2.4, -- быстрее этого (во сколько раз от обычной скорости) не ездит никто: самый шустрый персонаж с турбо и двумя рывками подряд
 }
@@ -61,7 +61,7 @@ function Stars.finish(maps: { [string]: Best }, map: string, time: number, crash
 	local stars = Stars.count(map, time, crashes)
 	local fresh = math.max(stars - best.stars, 0)
 	local record = time <= Stars.limit(map) and (best.time == 0 or time < best.time)
-	maps[map] = { stars = math.max(stars, best.stars), time = if record then time else best.time }
+	maps[map] = { stars = math.max(stars, best.stars), time = if record then time else best.time, v = Level.versionOf(map) }
 	return { map = map, stars = stars, time = time, crashes = crashes, record = record, before = best.time, fresh = fresh, coins = fresh * Stars.COINS }
 end
 
@@ -79,7 +79,7 @@ function Stars.repair(saved: any): { [string]: Best }
 	for _, id in Level.ids do
 		local best = if type(saved) == "table" then saved[id] else nil
 		if type(best) == "table" and type(best.stars) == "number" and type(best.time) == "number" then
-			clean[id] = { stars = math.clamp(math.floor(best.stars), 0, 3), time = math.max(best.time, 0) }
+			clean[id] = { stars = math.clamp(math.floor(best.stars), 0, 3), time = if (best.v or 1) == Level.versionOf(id) then math.max(best.time, 0) else 0, v = Level.versionOf(id) }
 		end
 	end
 	return clean

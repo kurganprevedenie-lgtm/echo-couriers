@@ -69,11 +69,6 @@ for _, p in Paints.list do
 			end
 		end
 	end
-	-- Эхо в раскраске остаётся эхом: ближе к цвету эха, чем к самой машине.
-	local echo = Paints.echo(p.id)
-	for name, m in SIGHT do
-		assert(apart(echo, Paints.ECHO, m) < 30 and apart(echo, p.body, m) > 25, `{name}: эхо «{p.id}» {apart(echo, Paints.ECHO, m)} {apart(echo, p.body, m)}`)
-	end
 	plain[p.id] = #own
 end
 assert(#Paints.stickers == 8 and #Paints.rows(nil, nil) == 0 and #Paints.rows("нет", "нет") == 0)

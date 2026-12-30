@@ -15,7 +15,7 @@ local event = net:WaitForChild("Event") :: RemoteEvent
 local motion = net:WaitForChild("Motion") :: UnreliableRemoteEvent
 
 local me = Players.LocalPlayer.UserId
--- Свой робот оранжевый, эхо голубое, финиш зелёный: у соперников другие цвета.
+-- Свой робот оранжевый, финиш зелёный: у соперников другие цвета.
 local COLORS = { Color3.fromRGB(255, 215, 60), Color3.fromRGB(160, 90, 255), Color3.fromRGB(240, 240, 250), Color3.fromRGB(255, 130, 200) }
 
 type Rival = { robot: Part, smoke: ParticleEmitter, x: number, z: number, yaw: number, tx: number, tz: number, tyaw: number, done: number, glad: number } -- done, glad: сколько посылок довёз и когда обрадовался
