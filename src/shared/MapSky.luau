@@ -7,6 +7,7 @@ export type Sky = {
 	speed: number, wind: number, -- studs в секунду. speed меньше нуля: поднимается вверх
 	color: { { number } },
 	gloom: number, -- насколько тучи закрыли солнце, 0..1
+	storm: boolean?, -- вдали тихо сверкают зарницы
 	rainbow: boolean?, -- после неё до конца смены стоит радуга
 }
 
@@ -18,7 +19,7 @@ MapSky.maps = {
 	moscow = { { from = 0.15, to = 0.6, fall = "snow", drops = 40, speed = 8, wind = 6, color = { { 250, 252, 255 } }, gloom = 0.3 } }, -- снегопад: зима там и так
 	garden = { { from = 0.25, to = 0.6, fall = "rain", drops = 44, speed = 46, wind = 5, color = WATER, gloom = 0.7, rainbow = true } },
 	abyss = { { from = 0.2, to = 1, fall = "glint", drops = 26, speed = -5, wind = 1, color = { { 190, 245, 255 }, { 120, 250, 220 } }, gloom = 0 } },
-	village = { { from = 0.3, to = 0.65, fall = "rain", drops = 40, speed = 42, wind = -6, color = WATER, gloom = 0.6, rainbow = true } },
+	village = { { from = 0.3, to = 0.65, fall = "rain", drops = 40, speed = 42, wind = -6, color = WATER, gloom = 0.6, storm = true, rainbow = true } },
 	kitchen = { { from = 0.3, to = 0.7, fall = "snow", drops = 26, speed = 4, wind = 1, color = { { 255, 250, 238 } }, gloom = 0 } }, -- сахарная пудра
 	attic = { { from = 0, to = 1, fall = "glint", drops = 24, speed = 1.2, wind = 0.8, color = { { 255, 226, 170 } }, gloom = 0 } }, -- пылинки в луче
 	mine = { { from = 0.2, to = 1, fall = "glint", drops = 26, speed = 3, wind = 0.5, color = { { 190, 140, 250 }, { 110, 230, 170 }, { 255, 130, 150 } }, gloom = 0 } },
@@ -46,6 +47,22 @@ function MapSky.rainbow(id: string, part: number): boolean
 		end
 	end
 	return false
+end
+
+-- Порывы: ветер то стихает, то налетает. На сколько умножить снос.
+function MapSky.gust(t: number): number
+	local wave = math.sin(t * 0.55) * 0.6 + math.sin(t * 1.37 + 2) * 0.4
+	return 0.5 + 0.35 * (wave + 1) + 1.2 * math.max(wave, 0) ^ 2
+end
+
+-- Зарница: раз в 12 секунд, два мягких всплеска. В спокойном режиме её не показываем.
+function MapSky.flash(t: number): number
+	local at = t % 12 - 5 - (t // 12) % 4
+	if at < 0 or at > 0.9 then
+		return 0
+	end
+	local first, second = math.max(1 - math.abs(at - 0.15) / 0.15, 0), math.max(1 - math.abs(at - 0.55) / 0.35, 0)
+	return math.max(first * 0.6, second)
 end
 
 return MapSky

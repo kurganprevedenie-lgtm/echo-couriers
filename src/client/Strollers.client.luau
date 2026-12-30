@@ -1,5 +1,5 @@
 -- Жители гуляют по карте (klarik9107): ходят в стороне от дорог, стоят, машут машине и подпрыгивают, если она пронеслась рядом.
--- В дождь раскрывают зонтики, после каждой доставки все радуются.
+-- В дождь раскрывают зонтики, в снегопад на голове растёт сугроб, на морозе идёт пар. После каждой доставки все радуются.
 -- Гуляют те, кому посылку ещё не привезли. Только картинка, не твёрдые. Кто и где, решает src/shared/Strolls.luau.
 local RunService = game:GetService("RunService")
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
@@ -19,7 +19,8 @@ local move, turn, sin = CFrame.new, CFrame.Angles, math.sin
 local HEIGHT = 4.4 -- как у получателя у двери
 local SEEN = 62 -- дальше от камеры не двигаем: телефону легче
 
-type Person = { id: string, home: number, walker: Strolls.Walker, model: Model, face: FaceRig.Rig, pose: (t: number) -> any, lamp: PointLight, hello: number, tall: number, shade: Model?, open: number }
+type Person = { id: string, home: number, walker: Strolls.Walker, model: Model, face: FaceRig.Rig, pose: (t: number) -> any, lamp: PointLight, hello: number, tall: number, shade: Model?, open: number, cap: Part?, snow: number, crown: BasePart?, top: Vector3 }
+local COLD = { moscow = true, iceport = true } -- где изо рта идёт пар
 local people: { Person } = {}
 local homes: { Strolls.Home } = {}
 local map = "" -- для какой карты посчитаны места
@@ -123,7 +124,46 @@ local function shelter(p: Person, step: number)
 	end
 end
 
+-- Сугроб на голове: растёт, пока идёт снег. Подпрыгнул от испуга или радости, снег осыпался.
+local function snowcap(p: Person, step: number)
+	local fall = world:GetAttribute("Fall") == "snow"
+	local shaken = p.walker.mode == "scare" or party > 0
+	local cap = p.cap
+	if cap and shaken and p.snow > 0.2 then
+		(cap:FindFirstChildOfClass("ParticleEmitter") :: ParticleEmitter):Emit(10)
+	end
+	p.snow = if shaken then 0 else math.clamp(p.snow + (if fall then step / 14 else -step / 10), 0, 1)
+	if not cap then
+		if p.snow == 0 then
+			return
+		end
+		cap = Instance.new("Part")
+		assert(cap)
+		cap.Name, cap.Color, cap.Material = "Snowcap", Color3.fromRGB(250, 252, 255), Enum.Material.SmoothPlastic
+		cap.Anchored, cap.CanCollide, cap.CanQuery, cap.CanTouch, cap.CastShadow = true, false, false, false, false
+		local mesh = Instance.new("SpecialMesh")
+		mesh.MeshType = Enum.MeshType.Sphere
+		mesh.Parent = cap
+		local puff = Instance.new("ParticleEmitter")
+		puff.Texture = "rbxasset://textures/particles/smoke_main.dds"
+		puff.Color = ColorSequence.new(Color3.new(1, 1, 1))
+		puff.Size, puff.Transparency = NumberSequence.new(0.7, 0.2), NumberSequence.new(0.2, 1)
+		puff.Lifetime, puff.Speed, puff.Rate = NumberRange.new(0.4, 0.7), NumberRange.new(3, 6), 0
+		puff.SpreadAngle, puff.Acceleration = Vector2.new(80, 80), Vector3.new(0, -14, 0)
+		puff.Parent = cap
+		cap.Parent = p.model.Parent
+		p.cap = cap
+	end
+	assert(cap)
+	cap.Transparency = if p.snow > 0.03 then 0 else 1
+	cap.Size = Vector3.new(0.7 + 0.6 * p.snow, 0.1 + 0.6 * p.snow, 0.7 + 0.6 * p.snow)
+	cap.CFrame = if p.crown then p.crown.CFrame * move(p.top) else move(p.walker.x, p.tall, p.walker.z)
+end
+
 local function leave(i: number)
+	if people[i].cap then
+		(people[i].cap :: Part):Destroy()
+	end
 	if people[i].shade then
 		(people[i].shade :: Model):Destroy()
 	end
@@ -151,13 +191,39 @@ local function arrive(id: string, home: number)
 	end
 	local _, box = model:GetBoundingBox()
 	local tall = box.Y
+	-- Макушка: самая высокая видимая деталь не сбоку. На ней копится снег, вместе с ней качается.
+	local crown: BasePart?, high, top = nil, -math.huge, Vector3.zero
+	local middle = model:GetBoundingBox().Position
+	for _, d in model:GetDescendants() do
+		if d:IsA("BasePart") and d.Transparency < 0.9 and math.abs(d.Position.X - middle.X) < 0.6 and math.abs(d.Position.Z - middle.Z) < 0.9 then
+			local c = d.CFrame
+			local up = d.Position.Y + (math.abs(c.RightVector.Y) * d.Size.X + math.abs(c.UpVector.Y) * d.Size.Y + math.abs(c.LookVector.Y) * d.Size.Z) / 2
+			if up > high then
+				crown, high = d, up
+				top = c:PointToObjectSpace(Vector3.new(d.Position.X, up, d.Position.Z))
+			end
+		end
+	end
+	if COLD[map] and not weak then
+		local mouth = Instance.new("Attachment")
+		mouth.Position = Vector3.new(0, 0, -0.9)
+		local steam = Instance.new("ParticleEmitter")
+		steam.Texture = "rbxasset://textures/particles/smoke_main.dds"
+		steam.Color = ColorSequence.new(Color3.new(1, 1, 1))
+		steam.Size, steam.Transparency = NumberSequence.new(0.25, 0.9), NumberSequence.new(0.6, 1)
+		steam.Lifetime, steam.Speed, steam.Rate = NumberRange.new(0.8, 1.2), NumberRange.new(0.6, 1.1), 1.2
+		steam.EmissionDirection = Enum.NormalId.Front
+		steam.Parent = mouth
+		local head = model:FindFirstChild("Head", true)
+		mouth.Parent = if head and head:IsA("BasePart") then head else crown
+	end
 	local walker = Strolls.new(homes[home], home, 1 / math.max(size, 0.5) ^ 0.4)
 	local face = FaceRig.new(model)
 	local person: Person
 	local show: any = { beat = 1, sounds = {}, colors = {}, groups = Dances.get(id).groups, dance = function(t: number)
 		return posture(person, t)
 	end }
-	person = { id = id, home = home, walker = walker, model = model, face = face, pose = Dances.rig(model, show, CFrame.identity), lamp = lamp, hello = 0, tall = tall, shade = nil, open = 0 }
+	person = { id = id, home = home, walker = walker, model = model, face = face, pose = Dances.rig(model, show, CFrame.identity), lamp = lamp, hello = 0, tall = tall, shade = nil, open = 0, cap = nil, snow = 0, crown = crown, top = top }
 	person.pose(clock)
 	model.Parent = folder
 	table.insert(people, person)
@@ -271,6 +337,7 @@ RunService.RenderStepped:Connect(function(dt)
 			p.hello += ((if w.mode == "wave" then 1 else 0) - p.hello) * (1 - math.exp(-7 * step))
 			p.pose(clock)
 			shelter(p, step)
+			snowcap(p, step)
 			FaceRig.update(p.face, clock + w.seed, 1, if w.mode == "scare" or party > 0 then 1 else 0)
 		elseif p.shade and world:GetAttribute("Rain") ~= true then
 			shelter(p, 1) -- далеко от камеры: просто убираем

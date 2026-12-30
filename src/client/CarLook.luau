@@ -25,10 +25,15 @@ local DUST = {
 	airport = { SMOKE, rgb(236, 242, 250), 1.2, 2, 12 }, -- лёгкая дымка
 	lunapark = { SMOKE, rgb(222, 214, 246), 1.5, 4, 14 }, -- лунная пыль висит дольше
 }
+-- Непогода: брызги или снег вместо обычной пыли и какого цвета след от колёс
+local WEATHER = {
+	rain = { SPARKLE, rgb(205, 232, 255), 0.8, 7, 20, rgb(70, 92, 120) },
+	snow = { SMOKE, rgb(248, 251, 255), 1.9, 4, 24, rgb(138, 160, 200) },
+}
 local TIRE = { moscow = rgb(120, 145, 185), kitchen = rgb(120, 85, 60), village = rgb(95, 65, 45), attic = rgb(78, 58, 74), mine = rgb(70, 68, 96), aul = rgb(150, 128, 98), iceport = rgb(96, 130, 180), volcano = rgb(150, 112, 78), airport = rgb(96, 106, 130), lunapark = rgb(112, 102, 156) }
 
 type Lamps = { head: SpotLight, cone: Beam, tail: PointLight, trace: Beam }
-export type Look = { shade: Weld, up: number, tilted: boolean, dust: ParticleEmitter, sparks: ParticleEmitter, skids: { Trail }, dashes: { Trail }, pieces: { Instance }, map: string, run: number, skid: boolean, dash: boolean, hurt: boolean, lamps: Lamps, lit: number, stop: boolean }
+export type Look = { shade: Weld, up: number, tilted: boolean, dust: ParticleEmitter, sparks: ParticleEmitter, skids: { Trail }, tracks: { Trail }, rolling: boolean, dashes: { Trail }, pieces: { Instance }, map: string, run: number, skid: boolean, dash: boolean, hurt: boolean, lamps: Lamps, lit: number, stop: boolean }
 local motions: { [BasePart]: CarMotion.Motion } = setmetatable({}, { __mode = "k" }) :: any
 
 -- Плоский круг на полу: тень или свечение.
@@ -80,6 +85,32 @@ local function glow(a: Attachment, b: Attachment, wide0: number, wide1: number, 
 	return beam
 end
 
+-- Вечером у эхо тоже горят фары, слабее своих: издалека видно, кто едет навстречу. Только рисунок на дороге.
+local echoLamps: { [BasePart]: { beam: Beam, lit: number } } = setmetatable({}, { __mode = "k" }) :: any
+function CarLook.echoLights(root: BasePart, dark: number)
+	local lamp = echoLamps[root]
+	if not lamp then
+		local flat = CFrame.Angles(0, math.pi / 2, 0) * CFrame.Angles(math.pi / 2, 0, 0)
+		local ends = {}
+		for i, z in { -1.8, -11 } do
+			local a = Instance.new("Attachment")
+			a.CFrame = CFrame.new(0, GROUND + 0.05, z) * flat
+			a.Parent = root
+			ends[i] = a
+		end
+		local beam = glow(ends[1], ends[2], 2.4, 6.5, rgb(255, 214, 150))
+		beam.Parent = root
+		lamp = { beam = beam, lit = 0 }
+		echoLamps[root] = lamp
+	end
+	local lit = if dark < 0.3 then 0 else math.floor(dark * 10 + 0.5) / 10
+	if lit ~= lamp.lit then
+		lamp.lit = lit
+		lamp.beam.Enabled = lit > 0
+		lamp.beam.Transparency = NumberSequence.new(1 - 0.3 * lit, 1)
+	end
+end
+
 function CarLook.new(root: BasePart): Look
 	local shade = under(root, disc(5.8, SHADE, Enum.Material.SmoothPlastic, 0.62))
 	local pieces: { Instance } = { shade }
@@ -99,11 +130,14 @@ function CarLook.new(root: BasePart): Look
 		table.insert(pieces, t)
 		return t
 	end
-	local skids, dashes = {}, {}
+	local skids, tracks, dashes = {}, {}, {}
 	for i, s in { -1, 1 } do
 		local mark = trail(at(s * 1.5, GROUND + 0.03, 1.7), at(s * 2, GROUND + 0.03, 1.7), true, 1.1)
 		mark.Transparency = NumberSequence.new(0.45, 1)
 		skids[i] = mark
+		local track = trail(at(s * 1.45, GROUND + 0.02, 1.9), at(s * 1.85, GROUND + 0.02, 1.9), true, 2.6) -- колея на мокром и на снегу
+		track.Transparency = NumberSequence.new(0.55, 1)
+		tracks[i] = track
 		for j, y in { -0.4, 1.4 } do
 			local line = trail(at(s * (2.5 + j * 0.3), y, 1), at(s * (2.5 + j * 0.3), y + 0.22, 1), false, 0.28)
 			line.Color = ColorSequence.new(rgb(255, 255, 255), rgb(140, 225, 255))
@@ -152,7 +186,7 @@ function CarLook.new(root: BasePart): Look
 	trace.Parent = root
 	table.insert(pieces, cone)
 	table.insert(pieces, trace)
-	return { lamps = { head = head, cone = cone, tail = tail, trace = trace }, lit = -1, stop = false, shade = shade:FindFirstChildWhichIsA("Weld", true) :: Weld, up = 0, tilted = false, dust = dust, sparks = sparks, skids = skids, dashes = dashes, pieces = pieces, map = "", run = -1, skid = false, dash = false, hurt = false }
+	return { lamps = { head = head, cone = cone, tail = tail, trace = trace }, lit = -1, stop = false, shade = shade:FindFirstChildWhichIsA("Weld", true) :: Weld, up = 0, tilted = false, dust = dust, sparks = sparks, skids = skids, tracks = tracks, rolling = false, dashes = dashes, pieces = pieces, map = "", run = -1, skid = false, dash = false, hurt = false }
 end
 
 function CarLook.clear(look: Look)
@@ -183,10 +217,17 @@ function CarLook.lights(look: Look, motion: CarMotion.Motion, dark: number, weak
 end
 
 -- Свойства меняем только когда правда изменились: телефону легче.
-function CarLook.update(look: Look, motion: CarMotion.Motion, map: string)
-	local kind = DUST[map] or DUST.dock
-	if look.map ~= map then
-		look.map = map
+function CarLook.update(look: Look, motion: CarMotion.Motion, map: string, fall: string?)
+	local storm = if fall then WEATHER[fall] else nil
+	local kind = storm or DUST[map] or DUST.dock
+	if look.map ~= map .. (fall or "") then
+		look.map = map .. (fall or "")
+		look.run = -1 -- частицы теперь другие, сколько их, посчитаем заново
+		if storm then
+			for _, track in look.tracks do
+				track.Color = ColorSequence.new(storm[6])
+			end
+		end
 		look.dust.Texture = kind[1]
 		look.dust.Color = ColorSequence.new(kind[2])
 		look.dust.Size = NumberSequence.new(kind[3] * 0.4, kind[3])
@@ -212,6 +253,13 @@ function CarLook.update(look: Look, motion: CarMotion.Motion, map: string)
 	if run ~= look.run then
 		look.run = run
 		look.dust.Rate = kind[5] * run
+	end
+	local rolling = storm ~= nil and run > 0
+	if rolling ~= look.rolling then
+		look.rolling = rolling
+		for _, track in look.tracks do
+			track.Enabled = rolling
+		end
 	end
 	if skid ~= look.skid then
 		look.skid = skid

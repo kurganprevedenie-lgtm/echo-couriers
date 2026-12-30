@@ -26,6 +26,9 @@ local bowSeen = 0 -- насколько радуга проявилась
 local sky: MapSky.Sky? = nil
 local power, target = 0, 0 -- погода начинается и кончается плавно
 local clock, check, nextRing, ring = 0, 0, 0, 0
+local flash = Instance.new("ColorCorrectionEffect") -- зарница
+flash.Name, flash.Enabled = "MapFlash", false
+flash.Parent = game:GetService("Lighting")
 local pace, weak, odd = Pace.new(), false, false
 
 local function part(size: Vector3, color: { number }, alpha: number, material: Enum.Material, egg: boolean?): Part
@@ -125,6 +128,11 @@ local function scan()
 	if (world:GetAttribute("Rain") == true) ~= rain then
 		world:SetAttribute("Rain", rain)
 	end
+	-- Из-под колёс летят брызги или снег (CarLook.luau), у жителей на головах сугробы.
+	local fall = if now and (now.fall == "rain" or now.fall == "snow") then now.fall else nil
+	if world:GetAttribute("Fall") ~= fall then
+		world:SetAttribute("Fall", fall)
+	end
 end
 
 world:GetAttributeChangedSignal("Level"):Connect(function()
@@ -150,6 +158,11 @@ RunService.RenderStepped:Connect(function(dt)
 		end
 	end
 	local s = sky
+	local light = if s and s.storm and folder.Parent and target == 1 and not calm() then MapSky.flash(clock) else 0
+	if light > 0 or flash.Enabled then
+		flash.Enabled = light > 0
+		flash.Brightness = light * 0.1
+	end
 	if not s or not folder.Parent then
 		return
 	end
@@ -158,6 +171,7 @@ RunService.RenderStepped:Connect(function(dt)
 		return
 	end
 	local step = if weak then dt * 2 else dt
+	local wind = s.wind * MapSky.gust(clock)
 	local eye = workspace.CurrentCamera.CFrame
 	local look, focus = eye.LookVector, eye.Position
 	if look.Y < -0.1 then
@@ -172,7 +186,7 @@ RunService.RenderStepped:Connect(function(dt)
 			continue
 		end
 		d.y = (d.y - s.speed * step) % HIGH
-		d.x += s.wind * step
+		d.x += wind * step
 		if s.fall == "star" then
 			-- Звезда пролетает под картой, снаружи: на дорогу не ложится.
 			local t = (clock * 0.22 + d.seed) % 3
@@ -188,7 +202,7 @@ RunService.RenderStepped:Connect(function(dt)
 		d.part.Parent = folder
 		local x, z = Wrap(d.x, focus.X, WIDE), Wrap(d.z, focus.Z, DEEP)
 		if s.fall == "rain" then
-			d.part.CFrame = move(x, d.y + 1.3, z) * turn(0, 0, s.wind / s.speed)
+			d.part.CFrame = move(x, d.y + 1.3, z) * turn(0, 0, wind / s.speed)
 		elseif s.fall == "leaf" then
 			d.part.CFrame = move(x + sin(clock * 1.3 + d.seed) * 1.6, d.y, z) * turn(sin(clock * 2 + d.seed), clock + d.seed, 0.5)
 		else
