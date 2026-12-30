@@ -51,11 +51,12 @@ local routes: { Route } = {
 	{ id = "nol", name = "Стажёр Ноль", line = "Первый рабочий день. Груз: собственная инструкция.", after = "Инструкцию доставил! Надо было сначала прочитать.", sx = 88, sz = 86, yaw = math.pi / 2, gx = -45, gz = -66, cx = 95, cz = -40 },
 }
 
+-- battery: чтобы у робота-водителя в конце смены оставалось хотя бы 10 секунд, иначе ребёнку слишком трудно.
 local maps: { [string]: any } = {
 	dock = { name = "Док 7", badge = "ДОК 7", walls = walls, routes = routes },
-	moscow = { name = "Москва", badge = "МОСКВА", walls = Moscow.walls, routes = Moscow.routes, firstRider = Moscow.firstRider },
-	garden = { name = "Садовый квартал", badge = "САД", walls = {}, routes = Garden.routes, curves = Garden.curves, rim = Garden.rim, firstRider = "sputnik" },
-	abyss = { name = "Abyss 8", badge = "ABYSS 8", walls = Abyss.walls, routes = Abyss.routes, firstRider = "krot" },
+	moscow = { name = "Москва", badge = "МОСКВА", battery = 40, walls = Moscow.walls, routes = Moscow.routes, firstRider = Moscow.firstRider },
+	garden = { name = "Садовый квартал", badge = "САД", battery = 36, walls = {}, routes = Garden.routes, curves = Garden.curves, rim = Garden.rim, firstRider = "sputnik" },
+	abyss = { name = "Abyss 8", badge = "ABYSS 8", battery = 38, walls = Abyss.walls, routes = Abyss.routes, firstRider = "krot" },
 	village = { name = "Деревня", badge = "ДЕРЕВНЯ", walls = Village.walls, routes = Village.routes, firstRider = "village_courier" },
 	kitchen = { name = "Ночная кухня", badge = "КУХНЯ", walls = Kitchen.walls, routes = Kitchen.routes, firstRider = "village_rooster" },
 	attic = { name = "Чердак после полуночи", badge = "ЧЕРДАК", walls = Attic.walls, routes = Attic.routes, curves = Attic.curves, firstRider = "kit_mayak" },

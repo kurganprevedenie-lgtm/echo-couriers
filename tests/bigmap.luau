@@ -2,6 +2,7 @@
 local Level = require("../src/shared/Level")
 local Config = require("../src/shared/Config")
 local Stars = require("../src/shared/Stars")
+local EXTRA = { moscow = 40, garden = 36, abyss = 38 } -- тугие карты: заряда больше обычного
 local Rules = require("../src/shared/RaceRules")
 local Parade = require("../src/shared/Parade")
 local PetRules = require("../src/shared/PetRules")
@@ -15,8 +16,8 @@ for _, id in Level.ids do
 		assert(Stars.limit(id) == big[2] + big[3] * Config.CellBonus)
 		continue
 	end
-	assert(Level.sizeOf(id) == 204 and Level.batteryOf(id) == Config.Battery and #Level.routesOf(id) == 8, id)
-	assert(Stars.limit(id) == Config.Battery + 40, id)
+	assert(Level.sizeOf(id) == 204 and Level.batteryOf(id) == (EXTRA[id] or Config.Battery) and #Level.routesOf(id) == 8, id)
+	assert(Stars.limit(id) == (EXTRA[id] or Config.Battery) + 40, id)
 end
 
 local routes = {}
