@@ -80,7 +80,7 @@ return function(kit)
 			local shakeBox = ramp(t, 1.6, 1.8) * (1 - ramp(t, 3, 3.2))
 			local joy = ramp(t, 3.2, 3.4)
 			return {
-				root = move(14 * (1 - e), joy * hop(b) * 1.5 + (1 - ramp(t, 1.3, 1.5)) * hop(k * 5) * 0.2, 0)
+				root = move(14 * (1 - e), joy * hop(b) * 1.5 + (1 - ramp(t, 1.3, 1.5)) * (0.27 + hop(k * 5) * 0.2), 0)
 					* turn((1 - ramp(t, 1.3, 1.5)) * -0.2, (1 - ramp(t, 1.2, 1.5)) * PI / 2 + joy * ramp(t, 3.6, 4.4) * PI * 4, 0),
 				head = turn(0, (1 - ramp(t, 1.2, 1.5)) * math.sin(t * 6) * 0.5, shakeBox * 0.25),
 				armL = turn(joy * hop(b) * 1.8, 0, 0),
@@ -169,8 +169,8 @@ return function(kit)
 			local a = walk * PI * 2
 			local wave = ramp(t, 4.2, 4.5)
 			return {
-				root = move(-15 * (1 - e) + math.sin(a) * 2.6, hop(b) * 0.35 * math.min(live * 3, 1), (1 - math.cos(a)) * 1.3)
-					* turn(0, -a, 0) * move(0, 2.6, 0) * turn(0, 0, (1 - e) * PI * 4) * move(0, -2.6, 0),
+				root = move(-15 * (1 - e) + math.sin(a) * 2.6, hop(b) * 0.35 * math.min(live * 3, 1) + math.abs(math.sin((1 - e) * PI * 4)) * 1.2, (1 - math.cos(a)) * 1.3)
+					* turn(0, -a, 0) * move(0, 3, 0) * turn(0, 0, (1 - e) * PI * 4) * move(0, -3, 0),
 				head = turn(-0.15 * live, 0, wave * math.sin(b * PI) * 0.12),
 				armL = turn(math.sin(t * 8) * 0.6 * live, 0, 0),
 				armR = turn(-math.sin(t * 8) * 0.6 * live + wave * 2.4, 0, wave * math.sin(t * 8) * 0.35),
