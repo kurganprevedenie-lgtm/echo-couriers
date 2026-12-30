@@ -3,6 +3,7 @@ local setText = require(script.Parent:WaitForChild("SetText"))
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Items = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Items"))
+local ItemsFx = require(script.Parent:WaitForChild("ItemsFx"))
 
 local ItemsView = {}
 
@@ -11,7 +12,7 @@ local UP = CFrame.Angles(0, 0, math.pi / 2) -- цилиндр стоймя
 local folder = Instance.new("Folder")
 folder.Name = "Items"
 
-local shown: { { item: Items.Item, model: Model, base: CFrame } } = {}
+local shown: { { item: Items.Item, model: Model, base: CFrame, beam: { Part } } } = {}
 local label: TextLabel? = nil
 
 local function part(model: Model, shape: string, size: Vector3, at: CFrame, color: Color3, glow: boolean?, alpha: number?)
@@ -28,7 +29,14 @@ local function part(model: Model, shape: string, size: Vector3, at: CFrame, colo
 end
 
 local function ring(model: Model, color: Color3)
-	part(model, "Cylinder", Vector3.new(0.12, 4.4, 4.4), CFrame.new(0, 0.1, 0) * UP, color, true, 0.55)
+	if color.G > 0.5 then -- буст: ровный круг
+		part(model, "Cylinder", Vector3.new(0.12, 4.4, 4.4), CFrame.new(0, 0.1, 0) * UP, color, true, 0.55)
+		return
+	end
+	-- Помеха: звезда с зубцами. Видно и тому, кто не различает красный и зелёный.
+	for n = 0, 1 do
+		part(model, "Block", Vector3.new(3.7, 0.1, 3.7), CFrame.new(0, 0.1 + n * 0.01, 0) * CFrame.Angles(0, n * math.pi / 4, 0), color, true, 0.5)
+	end
 end
 
 local BUILD: { [string]: (Model) -> () } = {}
@@ -288,13 +296,19 @@ end
 function ItemsView.show(world: Instance, list: { Items.Item })
 	folder:ClearAllChildren()
 	folder.Parent = world
+	for _, entry in shown do
+		for _, beam in entry.beam do
+			beam:Destroy()
+		end
+	end
 	table.clear(shown)
+	ItemsFx.clear(world)
 	for _, item in list do
 		local model = ItemsView.build(item.kind)
 		local base = CFrame.new(item.x, 0, item.z)
 		model:PivotTo(base)
 		model.Parent = folder
-		table.insert(shown, { item = item, model = model, base = base })
+		table.insert(shown, { item = item, model = model, base = base, beam = if Items.KINDS[item.kind].good then ItemsFx.beam(item.kind, item.x, item.z) else {} })
 	end
 end
 
@@ -324,12 +338,19 @@ end
 function ItemsView.update(robot: BasePart, effects: Items.Effects, clock: number)
 	for _, entry in shown do
 		if entry.item.taken then
+			if entry.model.Parent then
+				ItemsFx.pop(entry.item.kind, entry.item.x, entry.item.z)
+				for _, beam in entry.beam do
+					beam.Parent = nil
+				end
+			end
 			entry.model.Parent = nil
 		elseif Items.KINDS[entry.item.kind].good then
 			local t = os.clock()
 			entry.model:PivotTo(entry.base * CFrame.new(0, 0.35 * math.sin(t * 3), 0) * CFrame.Angles(0, t * 1.6, 0))
 		end
 	end
+	ItemsFx.update(robot, effects, clock)
 	local words, color = {}, rgb(120, 255, 160)
 	for kind, info in Items.KINDS do
 		if Items.active(effects, kind, clock) then
