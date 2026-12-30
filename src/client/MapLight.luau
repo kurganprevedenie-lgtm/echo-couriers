@@ -70,6 +70,7 @@ world:GetAttributeChangedSignal("Level"):Connect(function()
 	first = false
 	apply()
 end)
+world:GetAttributeChangedSignal("Relight"):Connect(apply)
 
 function MapLight.add(id: string, look: { [string]: any })
 	looks[id] = look

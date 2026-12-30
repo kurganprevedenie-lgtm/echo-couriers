@@ -809,6 +809,9 @@ RunService.RenderStepped:Connect(function(dt)
 	if UiPets.open then
 		if Race.active then
 			UiPets.hide() -- гонка началась, пока открывался сундук: окно уйдёт, как только он откроется
+			if not UiPets.open then
+				world:SetAttribute("Relight", os.clock()) -- комната сундука вернула свет прошлой карты: MapLight.luau ставит нужный
+			end
 		end
 		return
 	end
