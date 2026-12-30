@@ -4,7 +4,7 @@
 
 | Раскраска | Откуда | Картинка |
 |---|---|---|
-| Аметист (`ametist`) | «Шахта самоцветов» | [ametist.png](ametist.png) |
+| Аметистовая грань (`ametist`) | «Шахта самоцветов» | [ametist.png](ametist.png) |
 | Горный ковёр (`kover`) | «Аул над облаками» | [kover.png](kover.png) |
 | Заводная игрушка (`zavod`) | «Чердак после полуночи» | [zavod.png](zavod.png) |
 | Дозорный (`dozor`) | «Облава» | [dozor.png](dozor.png) |

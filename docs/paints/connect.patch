@@ -66,7 +66,7 @@ index b30e9d2..5617e55 100644
  	["Общая посылка сервера"] = "The server's shared parcel",
  	["Довезли вместе: {}/{}"] = "Delivered together: {}/{}",
 +	-- Раскраски и наклейки
-+	["Аметист"] = "Amethyst", ["Горный ковёр"] = "Mountain carpet", ["Заводная игрушка"] = "Wind-up toy", ["Дозорный"] = "Watchman",
++	["Аметистовая грань"] = "Amethyst facet", ["Горный ковёр"] = "Mountain carpet", ["Заводная игрушка"] = "Wind-up toy", ["Дозорный"] = "Watchman",
 +	["Молния"] = "Lightning", ["Сердце"] = "Heart", ["Листик"] = "Leaf", ["Месяц"] = "Moon", ["Волна"] = "Wave", ["Шестерёнка"] = "Gear", ["Гриб"] = "Mushroom",
  } :: { [string]: string }
 diff --git a/src/shared/Paints.luau b/src/shared/Paints.luau
@@ -79,7 +79,7 @@ index 679e446..dc81325 100644
  
 +-- Названия для игрока. Перевод в LangEn.luau.
 +Paints.NAMES = {
-+	ametist = "Аметист", kover = "Горный ковёр", zavod = "Заводная игрушка", dozor = "Дозорный",
++	ametist = "Аметистовая грань", kover = "Горный ковёр", zavod = "Заводная игрушка", dozor = "Дозорный",
 +	bolt = "Молния", star = "Звезда", heart = "Сердце", leaf = "Листик", moon = "Месяц", wave = "Волна", gear = "Шестерёнка", mush = "Гриб",
 +} :: { [string]: string }
 +
