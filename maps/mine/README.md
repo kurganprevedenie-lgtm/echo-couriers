@@ -1,12 +1,9 @@
 # «Шахта самоцветов» (klarik9107)
 
 Готовая карта: двенадцать доставок, восемь персонажей, грот для сцен, танцы и поезд до следующего уровня.
-В меню её пока нет: файлы `Level.luau`, `UiMenu.luau`, `LangEn.luau` и другие принадлежат товарищам.
+Карта в `main` и в меню, стоит после «Чердака». Проверка: `luau tests/mine.luau`.
 
-## Как подключить
-`git apply --3way maps/mine/connect.patch`, потом все тесты из `.github/workflows/check.yml` и `luau tests/mine.luau`.
-
-Патч сделан к ветке `gameplay/night`. Он добавляет по нескольку строк:
+Где о ней написано в общих файлах:
 - `Level.luau`: карта `mine` после чердака;
 - `Cutscene.luau`, `Dances.luau`, `Travel.luau`: сцена, танцы, дорога;
 - `MapLight`, `Doorstep`, `CarLook`, `Music`: свет, осколки, пыль, музыка (мелодии пока чужих карт);

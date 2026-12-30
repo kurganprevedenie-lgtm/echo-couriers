@@ -7,14 +7,21 @@
 | «Аул над облаками» | [42](https://github.com/kurganprevedenie-lgtm/echo-couriers/pull/42) | `src/*/Aul*.luau`, `src/shared/AulCast/` | `maps/aul/README.md` |
 | Кухня и чердак | [43](https://github.com/kurganprevedenie-lgtm/echo-couriers/pull/43) | `KitchenCast/`, `KitchenDances`, `KitchenLife.client`, `AtticLife.client`, `ShiftClock` | описание в Pull Request |
 | Предметы на дороге | [44](https://github.com/kurganprevedenie-lgtm/echo-couriers/pull/44) | `src/client/ItemsFx.luau`, `ItemsView.luau` | описание в Pull Request |
-| Раскраски и наклейки | [45](https://github.com/kurganprevedenie-lgtm/echo-couriers/pull/45), в `gameplay/night` | `Paints.luau`, `CarPaint.luau` | `docs/paints/README.md` |
+| Раскраски и наклейки | [45](https://github.com/kurganprevedenie-lgtm/echo-couriers/pull/45) | `Paints.luau`, `CarPaint.luau` | `docs/paints/README.md` |
 
-Порядок: 41, потом 42, потом 43 (каждый следующий содержит предыдущий). 40 и 44 когда угодно.
+Всё это уже в `main` (30.12.2026).
 
-Как подключить всё сразу, когда ветки уже объединены:
-1. `git apply --3way maps/aul/connect.patch` (подключает и шахту, и аул), `docs/chase/connect.patch`, `docs/paints/connect.patch`. Порядок не важен.
-2. `python3 tests/lang.py` и `python3 tests/startup.py`: переводы на месте, игра не зависнет на старте.
-3. Собрать и нажать Play в Studio.
+## Готовые правки для чужих файлов
+Файлы не мои, поэтому это патчи. Владелец накладывает сам: `git apply docs/fixes/имя.patch`.
+| Патч | Файл | Зачем |
+|---|---|---|
+| `travel.patch` | `Main.client.luau` | Из «Луна-парка» (12 поездок) на «Док 7» (8 поездок) посреди переезда каждый кадр была ошибка |
+| `village-shadows.patch` | `Village.client.luau` | Деталей с тенью в деревне 231 вместо 3 170, телефону намного легче |
+
+## Проверка всей игры без Studio
+`python3 tests/stand/run.py drive`: бот проезжает все карты со сценами и жмёт «Следующий уровень». Две-три минуты.
+`python3 tests/stand/run.py weight`: сколько у карт деталей и теней.
+Стенд ловит ошибки и зависания, но не видит картинку. Нажать Play в Studio всё равно нужно.
 
 ## Правила для моих моделей
 - Персонажей рисует код: `python3 maps/characters/build.py`. Файлы в `*Cast/` руками не менять, менять `maps/characters/*.py`.

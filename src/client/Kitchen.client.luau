@@ -3,6 +3,7 @@
 -- Работает, только когда выбрана карта "kitchen". Карта меняется на ходу: Main ставит миру атрибут Level.
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local Level = require(Shared:WaitForChild("Level")) :: any
+local MapEase = require(Shared:WaitForChild("MapEase"))
 local Data = require(Shared:WaitForChild("KitchenData")) :: any
 local Room = require(Shared:WaitForChild("KitchenRoom")) :: any -- комната вокруг стола
 local world = workspace:WaitForChild("EchoCouriersWorld", math.huge)
@@ -34,7 +35,7 @@ local function make(shape: Enum.PartType, size: Vector3, place: CFrame, color: C
 	p.CanCollide = false
 	p.CanQuery = false
 	p.CanTouch = false
-	p.CastShadow = material ~= Enum.Material.Neon and math.max(size.X, size.Y, size.Z) > 3
+	p.CastShadow = MapEase.cast(size, place, material == Enum.Material.Neon, alpha)
 	p.Parent = station
 	count += 1
 	if count % BATCH == 0 then

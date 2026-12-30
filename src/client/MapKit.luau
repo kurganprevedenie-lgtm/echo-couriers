@@ -62,9 +62,7 @@ function MapKit.map(id: string, name: string, build: (Kit) -> ())
 				task.wait()
 			end
 			local p = MapKit.part(shape, size, place, color, material, alpha, parent or folder)
-			local at = place.Position
-			local tall = math.abs(place.RightVector.Y) * size.X + math.abs(place.UpVector.Y) * size.Y + math.abs(place.LookVector.Y) * size.Z
-			p.CastShadow = MapEase.shadow(at.X, at.Y, at.Z, tall, math.max(size.X, size.Y, size.Z), material == Enum.Material.Neon, alpha or 0)
+			p.CastShadow = MapEase.cast(size, place, material == Enum.Material.Neon, alpha or 0)
 			return p
 		end,
 		-- Детали из файлов convert.py: форма, материал, цвет, прозрачность, размер, место, поворот.
