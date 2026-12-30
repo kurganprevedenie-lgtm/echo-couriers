@@ -5,10 +5,12 @@ local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local Level = require(Shared:WaitForChild("Level")) :: any
 local Decor = require(Shared:WaitForChild("Decor"))
 local Festive = require(Shared:WaitForChild("Festive"))
+local Holiday = require(Shared:WaitForChild("Holiday"))
 local Daylight = require(Shared:WaitForChild("Daylight"))
 local PetModel = require(Shared:WaitForChild("PetModel"))
 local Pace = require(Shared:WaitForChild("Pace"))
 local Models = require(script.Parent:WaitForChild("DecorModels"))
+local HolidayModels = require(script.Parent:WaitForChild("HolidayModels"))
 local calm = require(script.Parent:WaitForChild("ChaseCalm"))
 
 local world = workspace:WaitForChild("EchoCouriersWorld", math.huge)
@@ -68,12 +70,14 @@ local function build()
 		end
 	end
 	local all = Decor.all(pause)
+	local fest = Holiday.of(workspace:GetServerTimeNow(), workspace:GetAttribute("Holiday")) -- часть мелочей сегодня праздничная
 	for kind, list in { road = all.roads, edge = all.edges } do
-		local draw = (Models :: any)[kind][id]
+		local usual = (Models :: any)[kind][id]
 		for _, s in list do
+			local draw = if fest and kind == "edge" and Holiday.edge(s.n) then HolidayModels.edge[fest] else usual
 			local body = PetModel.make("Decor", function(k)
 				draw(k, s.n)
-			end)
+			end, if draw == usual then 1 else 1.35)
 			PetModel.place(body, move(s.x, 0, s.z) * turn(0, s.yaw, 0), {})
 			keep(body, s.x, s.z, true)
 			made += 1
@@ -124,8 +128,9 @@ local function build()
 			end
 			table.insert(rooms, room)
 		else
-			local set = Models.wall[id]
-			local body = PetModel.make("Decor", set[s.n % #set + 1])
+			local special = fest ~= nil and Holiday.wall(s.n)
+			local set = if special then HolidayModels.wall[fest] else Models.wall[id]
+			local body = PetModel.make(if special then "Holiday" else "Decor", set[(if special then s.n // 2 else s.n) % #set + 1], if special then 1.3 else 1)
 			local spin: CFrame? = nil
 			for _, piece in body.pieces do
 				if piece.group == "spin" then

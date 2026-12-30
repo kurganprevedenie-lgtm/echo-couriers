@@ -22,6 +22,7 @@
   python3 tests/stand/run.py chests            комнаты сундуков: ожидание, выход питомцев, закрытие
   python3 tests/stand/run.py garage            гараж курьера: новичок и полная коллекция
   python3 tests/stand/run.py menu              меню: созвездие, прохожие, витрина, карточки, облака на старте
+  python3 tests/stand/run.py holiday           праздники и сезоны: мелочи карты и шапки жителей
   python3 tests/stand/run.py weight            сколько у карт деталей и теней
 Нужен luau (или путь к нему в переменной LUAU). Картинку, звук и настоящую скорость стенд не проверяет: Play в Studio всё равно нужен.
 """
@@ -64,7 +65,7 @@ def run(what, name, folder):
 
 def main():
     what = sys.argv[1] if len(sys.argv) > 1 else "drive"
-    assert what in ("drive", "weight", "boss", "guest", "people", "weather", "wet", "party", "car", "far", "water", "echo", "door", "cell", "scene", "travel", "decor", "wild", "traffic", "pets", "chests", "garage", "menu"), __doc__
+    assert what in ("drive", "weight", "boss", "guest", "people", "weather", "wet", "party", "car", "far", "water", "echo", "door", "cell", "scene", "travel", "decor", "wild", "traffic", "pets", "chests", "garage", "menu", "holiday"), __doc__
     names, bad = sys.argv[2:] or ids(), 0
     with tempfile.TemporaryDirectory() as folder, ThreadPoolExecutor(min(5, os.cpu_count() or 2)) as pool:
         for name, text in pool.map(lambda n: run(what, n, folder), names):

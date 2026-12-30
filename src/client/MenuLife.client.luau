@@ -6,6 +6,7 @@ local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local Gait = require(Shared:WaitForChild("Gait"))
 local Garage = require(Shared:WaitForChild("Garage"))
 local GarageShow = require(Shared:WaitForChild("GarageShow"))
+local Holiday = require(Shared:WaitForChild("Holiday"))
 local Level = require(Shared:WaitForChild("Level")) :: any
 local MapSky = require(Shared:WaitForChild("MapSky"))
 local MenuShow = require(Shared:WaitForChild("MenuShow"))
@@ -17,6 +18,7 @@ local Twist = require(Shared:WaitForChild("Twist"))
 local Client = script.Parent
 local Cutscene = require(Client:WaitForChild("Cutscene"))
 local Dances = require(Client:WaitForChild("Dances"))
+local HolidayModels = require(Client:WaitForChild("HolidayModels"))
 local PetData = require(Client:WaitForChild("PetData"))
 local calm = require(Client:WaitForChild("ChaseCalm"))
 
@@ -406,6 +408,16 @@ RunService.RenderStepped:Connect(function(dt)
 		side.Size, side.ZIndex = UDim2.fromScale(1, 1), 0
 		piece(side, V(120, 0.8, 5), rgb(74, 92, 146)).CFrame = move(0, -0.4, 7)
 		s.side = side
+		local fest = Holiday.of(workspace:GetServerTimeNow(), workspace:GetAttribute("Holiday"))
+		if fest then -- у дороги стоит праздник
+			local wide = 10.7 * size.X / math.max(size.Y, 1)
+			for i, x in { 0.86, 0.68, -0.86, -0.68 } do
+				local set = HolidayModels.wall[fest]
+				local body = PetModel.make("Holiday", set[(i - 1) % #set + 1], 1.5)
+				PetModel.place(body, move(x * wide, 0, 9.5), {})
+				body.model.Parent = side
+			end
+		end
 	end
 	local page = menu:FindFirstChild("LevelPage")
 	if page and page.Visible then

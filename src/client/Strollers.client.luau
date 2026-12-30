@@ -12,10 +12,12 @@ local Gait = require(Shared:WaitForChild("Gait"))
 local Chores = require(Shared:WaitForChild("Chores"))
 local PetModel = require(Shared:WaitForChild("PetModel"))
 local Pace = require(Shared:WaitForChild("Pace"))
+local Holiday = require(Shared:WaitForChild("Holiday"))
 local Cutscene = require(script.Parent:WaitForChild("Cutscene"))
 local Dances = require(script.Parent:WaitForChild("Dances"))
 local FaceRig = require(script.Parent:WaitForChild("FaceRig"))
 local ChoreProps = require(script.Parent:WaitForChild("ChoreProps"))
+local HolidayModels = require(script.Parent:WaitForChild("HolidayModels"))
 
 local world = workspace:WaitForChild("EchoCouriersWorld", math.huge)
 local goal = world:WaitForChild("Goal") :: BasePart
@@ -23,7 +25,7 @@ local move, turn, sin = CFrame.new, CFrame.Angles, math.sin
 local HEIGHT = 4.4 -- как у получателя у двери
 local SEEN = 62 -- дальше от камеры не двигаем: телефону легче
 
-type Person = { id: string, home: number, walker: Strolls.Walker, model: Model, face: FaceRig.Rig, pose: (t: number) -> any, lamp: PointLight, hello: number, tall: number, shade: Model?, open: number, cap: Part?, snow: number, crown: BasePart?, top: Vector3, act: string, prop: PetModel.Body, busy: number, kind: string, icon: PetModel.Body?, pop: number }
+type Person = { id: string, home: number, walker: Strolls.Walker, model: Model, face: FaceRig.Rig, pose: (t: number) -> any, lamp: PointLight, hello: number, tall: number, shade: Model?, open: number, cap: Part?, snow: number, crown: BasePart?, top: Vector3, act: string, prop: PetModel.Body, busy: number, kind: string, icon: PetModel.Body?, pop: number, hat: PetModel.Body? }
 local COLD = { moscow = true, iceport = true } -- где изо рта идёт пар
 local people: { Person } = {}
 local homes: { Strolls.Home } = {}
@@ -242,6 +244,9 @@ local function leave(i: number)
 	if people[i].icon then
 		(people[i].icon :: PetModel.Body).model:Destroy()
 	end
+	if people[i].hat then
+		(people[i].hat :: PetModel.Body).model:Destroy()
+	end
 	if people[i].cap then
 		(people[i].cap :: Part):Destroy()
 	end
@@ -307,6 +312,11 @@ local function arrive(id: string, home: number)
 	end }
 	person = { id = id, home = home, walker = walker, model = model, face = face, pose = Dances.rig(model, show, CFrame.identity), lamp = lamp, hello = 0, tall = tall, shade = nil, open = 0, cap = nil, snow = 0, crown = crown, top = top, act = act, prop = ChoreProps.new(act, home), busy = 0, kind = "", icon = nil, pop = 0 }
 	person.prop.model.Parent = nil
+	local fest = Holiday.of(workspace:GetServerTimeNow(), workspace:GetAttribute("Holiday"))
+	if fest and crown and home % 3 ~= 0 then -- в праздник двое из троих в шапках
+		person.hat = HolidayModels.new("cap", fest, math.clamp(tall / 4.4, 0.55, 1.15))
+		;(person.hat :: PetModel.Body).model.Parent = folder
+	end
 	person.pose(clock)
 	model.Parent = folder
 	table.insert(people, person)
@@ -438,6 +448,9 @@ RunService.RenderStepped:Connect(function(dt)
 			p.pose(clock)
 			shelter(p, step)
 			snowcap(p, step)
+			if p.hat and p.crown then
+				PetModel.place(p.hat, p.crown.CFrame * move(p.top), {})
+			end
 			things(p, step)
 			FaceRig.update(p.face, clock + w.seed, 1, if w.mode == "scare" or party > 0 then 1 else 0)
 		elseif p.shade and world:GetAttribute("Rain") ~= true then

@@ -4,6 +4,8 @@ local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local PetModel = require(Shared:WaitForChild("PetModel"))
 local Pets = require(Shared:WaitForChild("Pets")) :: any
 local Porch = require(Shared:WaitForChild("Porch"))
+local Holiday = require(Shared:WaitForChild("Holiday"))
+local HolidayModels = require(script.Parent:WaitForChild("HolidayModels"))
 
 local PorchView = {}
 
@@ -142,6 +144,12 @@ function PorchView.show(folder: Instance, id: string, index: number, name: strin
 		body.model.Parent = folder
 	end
 	PetModel.place(still, at, {})
+	local fest = Holiday.of(workspace:GetServerTimeNow(), workspace:GetAttribute("Holiday"))
+	if fest then -- венок над дверью, чуть наклонён к камере
+		local wreath = HolidayModels.new("wreath", fest, 0.95)
+		PetModel.place(wreath, at * move(0, 5.5, -0.9) * turn(0.5, 0, 0), {})
+		wreath.model.Parent = folder
+	end
 	-- Табличка над дверью, всегда лицом к камере: та смотрит с юга и сверху.
 	local board = Instance.new("Part")
 	board.Name, board.Size, board.Color, board.Material = "NamePlate", Vector3.new(5.6, 1.4, 0.16), o.trim:Lerp(rgb(30, 28, 50), 0.35), Enum.Material.SmoothPlastic

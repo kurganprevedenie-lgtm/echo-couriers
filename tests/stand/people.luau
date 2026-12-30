@@ -6,7 +6,7 @@ local function wait(s,x,z) for q=1,math.ceil(s*30) do cam.CFrame=R.CFrame.lookAt
 local function middle(m) local x,y,z,n=0,0,0,0 for _,p in m:GetDescendants() do if p.CFrame then for _,v in p.CFrame.c do assert(v==v,"не число") end assert(not p.CanCollide and p.Anchored,"твёрдый житель") x+=p.Position.X y+=p.Position.Y z+=p.Position.Z n+=1 end end return R.Vector3.new(x/n,y/n,z/n) end
 W:SetAttribute("Menu",nil)
 local homes=Strolls.homes(Strolls.COUNT) wait(4,homes[1].points[1].x,homes[1].points[1].z)
-local folder=assert(R.workspace:FindFirstChild("Strollers"),"никто не гуляет") local people={} for _,m in folder:GetChildren() do if m.ClassName=="Model" and m.Name~="Umbrella" then table.insert(people,m) end end -- без сугробов и зонтиков
+local folder=assert(R.workspace:FindFirstChild("Strollers"),"никто не гуляет") local people={} for _,m in folder:GetChildren() do if m.ClassName=="Model" and m.Name~="Umbrella" and m.Name~="Holiday" then table.insert(people,m) end end -- без сугробов и зонтиков
 assert(#people==math.min(#homes,#Strolls.who(1,Strolls.COUNT)),"гуляющих "..#people)
 -- каждый прошёлся, и у тех, кто с ногами, ноги двигались относительно тела
 local walked,legs=0,0

@@ -102,6 +102,7 @@ jobs:
           luau tests/roomshow.luau
           luau tests/garageshow.luau
           luau tests/menushow.luau
+          luau tests/holiday.luau
           python3 tests/startup.py
           python3 tests/layers.py
           python3 tests/lang.py
