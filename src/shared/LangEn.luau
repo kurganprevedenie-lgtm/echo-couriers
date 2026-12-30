@@ -388,7 +388,7 @@ return {
 	["Общая посылка сервера"] = "The server's shared parcel",
 	["Довезли вместе: {}/{}"] = "Delivered together: {}/{}",
 	-- Раскраски и наклейки
-	["Горный ковёр"] = "Mountain carpet", ["Заводная игрушка"] = "Wind-up toy", ["Дозорный"] = "Watchman",
+	["Горный ковёр"] = "Mountain carpet", ["Аметистовая грань"] = "Amethyst facet", ["Заводная игрушка"] = "Wind-up toy", ["Дозорный"] = "Watchman",
 	["Молния"] = "Lightning", ["Сердце"] = "Heart", ["Листик"] = "Leaf", ["Месяц"] = "Moon", ["Волна"] = "Wave", ["Шестерёнка"] = "Gear", ["Гриб"] = "Mushroom",
 	-- Большая «Облава»
 	["Дымовая завеса"] = "Smoke screen", ["Колючки: колесо спустило"] = "Spikes: flat tire", ["Наклейка: тебя видно издалека"] = "Sticker: they spot you from afar", ["Помощник"] = "Helper",

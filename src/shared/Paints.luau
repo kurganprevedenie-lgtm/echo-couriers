@@ -36,7 +36,7 @@ Paints.stickers = {
 
 -- Названия для игрока. Перевод в LangEn.luau.
 Paints.NAMES = {
-	ametist = "Аметист", kover = "Горный ковёр", zavod = "Заводная игрушка", dozor = "Дозорный",
+	ametist = "Аметистовая грань", kover = "Горный ковёр", zavod = "Заводная игрушка", dozor = "Дозорный",
 	bolt = "Молния", star = "Звезда", heart = "Сердце", leaf = "Листик", moon = "Месяц", wave = "Волна", gear = "Шестерёнка", mush = "Гриб",
 } :: { [string]: string }
 
