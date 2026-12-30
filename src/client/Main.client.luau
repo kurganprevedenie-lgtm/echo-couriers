@@ -29,6 +29,7 @@ local UiNext = require(script.Parent:WaitForChild("UiNext"))
 local UiPets = require(script.Parent:WaitForChild("UiPets"))
 local PetData = require(script.Parent:WaitForChild("PetData"))
 local PostcardView = require(script.Parent:WaitForChild("PostcardView"))
+local Party = require(script.Parent:WaitForChild("Party"))
 local Travel = require(script.Parent:WaitForChild("Travel"))
 local Continue = require(script.Parent:WaitForChild("Continue"))
 local Race = require(script.Parent:WaitForChild("Race")) -- после Ui: он ждёт, пока закроют меню
@@ -683,6 +684,12 @@ UiNext.pressed:Connect(function()
 		end
 		state, travelTime, travelTo = "travel", 0, id
 		Travel.show(Level.id, id, name, crew)
+	end
+end)
+-- Все игроки сервера вместе довезли общую посылку: праздник вокруг машины.
+PetData.changed:Connect(function(extra)
+	if extra.big and extra.big.party then
+		Party.start(Vector3.new(body.x, 0, body.z))
 	end
 end)
 -- Раунд продолжается с той же поездки, эхо остаются.

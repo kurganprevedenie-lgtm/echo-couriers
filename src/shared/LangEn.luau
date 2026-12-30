@@ -359,4 +359,10 @@ return {
 	["Открытка {}/3!"] = "Postcard {}/3!",
 	["Открытка {} из 3"] = "Postcard {} of 3",
 	["Открытка спрятана на карте"] = "A postcard is hidden on this map",
+	-- Общая посылка
+	["Общая посылка доставлена!"] = "The shared parcel is delivered!",
+	["+{} монет каждому"] = "+{} coins for everyone",
+	["Спасибо всем курьерам!"] = "Thanks to all couriers!",
+	["Общая посылка сервера"] = "The server's shared parcel",
+	["Довезли вместе: {}/{}"] = "Delivered together: {}/{}",
 } :: { [string]: string }

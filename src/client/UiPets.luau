@@ -1354,6 +1354,13 @@ PetData.changed:Connect(function(extra)
 		local quest = extra.quest
 		popNews("✅ " .. table.concat(quest.texts, ", "), `+{quest.coins} монет` .. (if quest.spins > 0 then `  и  +{quest.spins} спин 🎁` else ""))
 	end
+	if extra.big then
+		if extra.big.party then
+			popNews("Общая посылка доставлена!", if extra.big.coins > 0 then `+{extra.big.coins} монет каждому` else "Спасибо всем курьерам!")
+		else
+			popNews("Общая посылка сервера", `Довезли вместе: {extra.big.count}/{extra.big.goal}`)
+		end
+	end
 	if extra.card then
 		popNews(`Открытка {extra.card.count}/3!`, `+{extra.card.coins} монет` .. (if extra.card.spins > 0 then `  и  +{extra.card.spins} спин 🎁` else ""))
 	end

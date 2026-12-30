@@ -42,6 +42,7 @@ jobs:
           luau tests/walls.luau
           luau tests/quests.luau
           luau tests/twist.luau
+          luau tests/bigparcel.luau
           luau tests/cheers.luau
           luau tests/postcards.luau
           luau tests/collections.luau

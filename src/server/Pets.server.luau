@@ -19,6 +19,7 @@ local Stars = require(Shared:WaitForChild("Stars"))
 local Quests = require(Shared:WaitForChild("Quests"))
 local Twist = require(Shared:WaitForChild("Twist"))
 local Postcards = require(Shared:WaitForChild("Postcards"))
+local BigParcel = require(Shared:WaitForChild("BigParcel"))
 local Purchases = require(script.Parent:WaitForChild("Purchases"))
 local Rewards = require(script.Parent:WaitForChild("Rewards"))
 local Stats = require(script.Parent:WaitForChild("Stats"))
@@ -248,6 +249,7 @@ local function leave(player: Player)
 end
 
 local random = Random.new()
+local sharedTrip: () -> () -- определена ниже: общая посылка сервера
 local actions: { [string]: (Player, Session, any, any, any) -> any } = {}
 
 function actions.get(_, session)
@@ -417,7 +419,31 @@ function actions.trip(player, session, map, route, report)
 	local quest = PetRules.quest(session.profile, happened)
 	xp += if quest then #quest.texts * Season.XP.quest else 0
 	announce(player, session, { coins = got, shift = shift, quest = quest, steps = PetRules.season(session.profile, xp) })
+	sharedTrip()
 	return got
+end
+
+-- «Общая посылка»: каждая доставка на сервере приближает праздник для всех.
+local big = BigParcel.new(1)
+sharedTrip = function()
+	local count = 0
+	for _ in sessions do
+		count += 1
+	end
+	local tell, party = BigParcel.add(big, count)
+	if not tell then
+		return
+	end
+	for player, session in sessions do
+		local extra = { big = { count = big.count, goal = big.goal, party = party, coins = 0 } }
+		if party then
+			extra.big.coins = PetRules.earn(session.profile, BigParcel.COINS, false) -- в пределах дневного потолка
+		end
+		announce(player, session, extra)
+	end
+	if party then
+		BigParcel.next(big, count)
+	end
 end
 
 function actions.code(player, session, text)
