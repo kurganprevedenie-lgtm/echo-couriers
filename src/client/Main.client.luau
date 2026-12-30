@@ -99,7 +99,7 @@ local function buildLevel(id: string)
 	Ui.setLevel(Level.badge)
 end
 buildLevel(Ui.level)
-local twist = if Ui.twist then select(2, Twist.pick(Ui.twist, Level.ids)) else nil -- «Смена дня»: правило действует, пока не сменили карту
+local twist: any = if Ui.twist then select(2, Twist.pick(Ui.twist, Level.ids)) else nil -- «Смена дня»: правило действует, пока не сменили карту
 if twist then
 	Level.twist = twist.id
 	Ui.setLevel("СМЕНА ДНЯ")
@@ -126,7 +126,7 @@ local echoes: { Echo } = {}
 local player = makeRobot(Theme.Robot, 0)
 local smoke, joy = Effects.smoke(player), Effects.joy(player)
 local routeIndex, battery = 1, Level.battery
-local state = "ready" -- ready | drive | cheer | scene | boom | grid | parade | photo | over | travel. parade: все поездки смены разом, photo: парад замер, ребёнок снимает, grid: ждём общего старта гонки, travel: все едут на следующую карту
+local state = "ready" -- menu | ready | drive | cheer | scene | boom | grid | parade | photo | over | travel. parade: все поездки смены разом, photo: парад замер, ребёнок снимает, grid: ждём общего старта гонки, travel: все едут на следующую карту
 local canContinue = false -- проиграл в одиночной смене, раунд можно продолжить за Robux
 local finished = false -- все посылки доставлены
 local raced = false -- эта смена была гонкой
@@ -149,6 +149,9 @@ local legTime, legCrashes = 0, 0 -- секунды и аварии с прошл
 local tripCrashes, scenes = 0, 0 -- аварии последней доставки и сколько сцен показали: для слов персонажа
 local overTime = 0 -- сколько уже виден итог смены
 local shiftTricks = 0 -- трюков за смену
+local shiftTime, shiftCrashes = 0, 0 -- время и аварии довезённых поездок: для звёзд у таймера
+local continued = false -- раунд продолжали: больше одной звезды не будет
+local stopped = false -- управление ушло «Облаве»
 local paradeTrips: { Parade.Trip } = {}
 local paradePlan: Parade.Plan? = nil
 local paradeTime, paradeShot = 0, 0
@@ -223,7 +226,7 @@ local function restartShift()
 	taken = {}
 	routeIndex, battery = 1, Level.battery
 	finished, raced = false, false
-	shiftTricks = 0
+	shiftTricks, shiftTime, shiftCrashes, continued = 0, 0, 0, false
 	legTime, legCrashes = 0, 0
 	UiStars.clear()
 	FriendGhost.restart()
@@ -263,7 +266,7 @@ local usesTouch = UserInputService.TouchEnabled and not UserInputService.Keyboar
 local wHeld = false
 local dashDust = { Color = Color3.fromRGB(239, 193, 139), Material = Enum.Material.SmoothPlastic }
 UserInputService.InputBegan:Connect(function(input, processed)
-	if processed then
+	if processed or stopped or state == "menu" then
 		return
 	end
 	if input.UserInputType == Enum.UserInputType.Touch then
@@ -442,6 +445,7 @@ local function drive(dt: number)
 				UiTricks.show(trick)
 				player:SetAttribute("Tricks", tricks.count)
 				Sounds.trick(trick.combo)
+				lesson.done.trick = true -- уже умеет
 			end
 		end
 	end
@@ -493,6 +497,8 @@ local function drive(dt: number)
 		shiftTricks += tricks.count
 		PetData.trip(Level.id, routeIndex, { tricks = tricks.points, count = tricks.count, time = if Race.active then nil else legTime, crashes = legCrashes, twist = Level.twist ~= nil }) -- монеты и звёзды считает сервер
 		tripCrashes = legCrashes
+		shiftTime += legTime
+		shiftCrashes += legCrashes
 		legTime, legCrashes = 0, 0
 	end
 end
@@ -750,6 +756,10 @@ startRoute()
 
 -- Гонка: у всех новая смена и общий старт. После неё можно ехать дальше одному.
 Race.onStart = function()
+	if state == "menu" then
+		Race.exit() -- гонка началась в ту секунду, когда игрок уходил в меню
+		return
+	end
 	UiPets.hide() -- окно питомцев закрывало бы старт
 	UiPets.endTry()
 	UiInvite.hide()
@@ -797,13 +807,66 @@ end)
 Continue.onUse = function()
 	canContinue = false
 	battery = Config.ContinueBattery
+	continued = true
 	startRoute()
 end
 if Ui.wantsRace then
 	Race.join()
 end
 
+-- Кнопка «В меню»: смена бросается, меню открывается поверх игры, выбор запускает новую смену.
+local function toMenu()
+	if state == "menu" or Continue.busy or UiPets.open then
+		return
+	end
+	Race.leave()
+	UiPets.endTry()
+	UiInvite.hide()
+	UiReceipt.hide()
+	world:SetAttribute("Menu", true) -- музыка меню
+	buildLevel("dock") -- свет и карта как при входе в игру
+	restartShift()
+	raced = false
+	state = "menu"
+	local opened = os.clock()
+	Ui.menu()
+	twist = if Ui.twist then select(2, Twist.pick(Ui.twist, Level.ids)) else nil
+	if Ui.level == "chase" then
+		-- «Облаве» нужна пустая сцена: обычная смена останавливается совсем.
+		stopped = true
+		Race.onStart, Race.onEnd, Continue.onUse = nil, nil, nil
+		task.wait(math.max(opened + 1.5 - os.clock(), 0)) -- свет «Дока» ещё меняется
+		for _, name in { "MapHaze", "MapBloom", "MapTone" } do
+			local look = game:GetService("Lighting"):FindFirstChild(name)
+			if look then
+				look:Destroy()
+			end
+		end
+		world.Parent = nil
+		require(script.Parent:WaitForChild("ChaseMode")).run()
+		return
+	end
+	if Ui.level ~= "dock" then
+		buildLevel(Ui.level)
+	end
+	if twist then
+		Level.twist = twist.id
+		Ui.setLevel("СМЕНА ДНЯ")
+	end
+	world:SetAttribute("Menu", nil)
+	lesson.active = lesson.active and Ui.level == "dock"
+	eye, focus = overview()
+	restartShift()
+	if Ui.wantsRace then
+		Race.join()
+	end
+end
+Ui.leave:Connect(toMenu)
+
 RunService.RenderStepped:Connect(function(dt)
+	if stopped then
+		return
+	end
 	-- Открыто окно питомцев: игра ждёт, камерой управляет оно. В гонке кнопки питомцев нет.
 	UiPets.update(not Race.active and (state == "over" or state == "ready"))
 	if UiPets.open then
@@ -887,6 +950,7 @@ RunService.RenderStepped:Connect(function(dt)
 		size = if body.ride then body.ride.size else 1,
 		race = Race.active,
 		hint = hint ~= nil,
+		shift = if Race.active or raced or continued then nil else { map = Level.id, time = shiftTime + legTime, crashes = shiftCrashes + legCrashes },
 	})
 	if PostcardView.update(dt, body.x, body.z, state == "drive" and not Race.active) then
 		Sounds.pickup()

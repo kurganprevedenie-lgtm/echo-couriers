@@ -1423,8 +1423,8 @@ PetData.changed:Connect(function(extra)
 			end)
 		end
 	end
-	if extra.coins and extra.coins > 0 then
-		if not UiReceipt.print(extra.coins, if view then view.coins else extra.coins) then -- после доставки монеты показывает чек
+	if extra.coins then -- 0: дневной предел, чек об этом скажет
+		if not UiReceipt.print(extra.coins, if view then view.coins else extra.coins) and extra.coins > 0 then -- после доставки монеты показывает чек
 			popCoins(extra.coins)
 		end
 	end

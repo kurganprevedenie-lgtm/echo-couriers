@@ -115,7 +115,12 @@ local function draw(s: Stars.Shift)
 	end
 	timeLabel.Text = if s.record then `Рекорд! {seconds(s.time)}` elseif s.before > 0 then `{seconds(s.time)} · рекорд {seconds(s.before)}` else seconds(s.time)
 	timeLabel.TextColor3 = if s.record then MINT else CREAM
-	bonus.Text = if s.coins > 0 then `Новые звёзды: +{s.coins} монет` else ""
+	-- За звезду монеты дают один раз, поэтому на повторе показываем, сколько принесла вся смена.
+	local earned = (s :: any).earned or 0
+	bonus.Text = if s.coins > 0 then `Новые звёзды: +{s.coins} монет` elseif earned > 0 then `За смену: +{earned} монет` else "Монеты на сегодня все"
+	if (s :: any).unsure then
+		timeLabel.Text = "" -- время не сошлось, показывать его незачем
+	end
 	friend.Text = ""
 	card.Size = UDim2.fromOffset(400, 196)
 	local twist = (s :: any).twist
