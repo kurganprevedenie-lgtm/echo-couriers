@@ -745,7 +745,8 @@ local function around(bodies: { any }, edge: number, height: number, pace: numbe
 	add(V(0, 0, 0), nil, function(_, t: number)
 		for i, body in bodies do
 			local way = (t * pace - i * gap) % (edge * 8)
-			local side, along = way // (edge * 2), way % (edge * 2) - edge
+			local side = math.min(way // (edge * 2), 3) -- из-за округления на углу выходило 4
+			local along = way - side * edge * 2 - edge
 			local at = if side == 0 then V(along, height, -edge) elseif side == 1 then V(edge, height, along) elseif side == 2 then V(-along, height, edge) else V(-edge, height, -along)
 			local yaw = ({ -pi / 2, pi, pi / 2, 0 })[side + 1]
 			PetModel.place(body, move(at) * turn(0, yaw, math.sin(t * 16 + i) * rock), {})
