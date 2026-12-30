@@ -118,7 +118,7 @@ end
 
 -- Каждый кадр: подсказка или nil. Клавиши слегка нажимаются, чтобы было понятно без чтения.
 function UiHint.update(step: string?, touch: boolean, now: number, pad: boolean?)
-	HINTS.cell.text = `Кружок на полу: +{Level.bonus} секунд`
+	HINTS.cell.text = `Кружок на полу: +{Config.CellBonus} секунд`
 	local hint = if step then (if touch then TOUCH[step] elseif pad then PAD[step] else nil) or HINTS[step] else nil
 	gui.Enabled = hint ~= nil
 	if not hint then

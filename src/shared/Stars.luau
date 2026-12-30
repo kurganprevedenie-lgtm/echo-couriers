@@ -9,15 +9,15 @@ export type Shift = { map: string, stars: number, time: number, crashes: number,
 
 local Stars = {
 	CRASHES = 5, -- столько аварий за смену можно на вторую звезду
-	-- Секунды на третью звезду. Робот-водитель из теста проезжает карту быстрее.
-	PAR = { dock = 115, moscow = 66, garden = 63, abyss = 60, village = 61, kitchen = 52, attic = 53, mine = 58, aul = 54, iceport = 66, volcano = 101, airport = 110, lunapark = 112 } :: { [string]: number },
+	-- Секунды на третью звезду: 0.95 от времени робота-водителя из теста. Он не объезжает эхо и ждёт у переездов.
+	PAR = { dock = 115, moscow = 101, garden = 99, abyss = 100, village = 114, kitchen = 105, attic = 99, mine = 103, aul = 119, iceport = 137, volcano = 126, airport = 149, lunapark = 141 } :: { [string]: number },
 	COINS = 100, -- за каждую новую звезду, один раз
 	FASTEST = 2.4, -- быстрее этого (во сколько раз от обычной скорости) не ездит никто: самый шустрый персонаж с турбо и двумя рывками подряд
 }
 
 -- Больше этого заряда за смену не собрать. Дольше ехал только тот, кто продолжил раунд: ему одна звезда и без рекорда.
 function Stars.limit(map: string): number
-	return Level.batteryOf(map) + #Level.routesOf(map) * Level.bonusOf(map)
+	return Level.batteryOf(map) + #Level.routesOf(map) * Config.CellBonus
 end
 
 -- Быстрее этого по прямой до цели не доехать.

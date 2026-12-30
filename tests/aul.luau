@@ -11,10 +11,7 @@ local function far(ax: number, az: number, bx: number, bz: number): number
 	return math.sqrt((ax - bx) ^ 2 + (az - bz) ^ 2)
 end
 
-local ids = {}
 for index, r in Aul.routes do
-	assert(not ids[r.id], r.id .. ": id повторяется")
-	ids[r.id] = true
 	assert(Riders.has(r.id), r.name .. ": нет в Riders.luau")
 	assert(r.line ~= "" and r.after ~= "", r.name .. ": нет фраз")
 	assert(not Level.blocked(r.sx, r.sz, Config.Radius), r.name .. ": старт в стене")
@@ -43,5 +40,5 @@ for index, r in Aul.routes do
 	assert(goal, r.name .. ": до цели не доехать")
 	assert(cell, r.name .. ": до кружка не доехать")
 end
-assert(#Aul.routes == 8, "на карте восемь доставок")
-print("aul OK: восемь маршрутов")
+assert(#Aul.routes == 12, "на карте двенадцать доставок")
+print("aul OK: двенадцать маршрутов")

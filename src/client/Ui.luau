@@ -221,8 +221,7 @@ retryEdge.ApplyStrokeMode, retryEdge.Color, retryEdge.Thickness = Enum.ApplyStro
 retryEdge.Parent = retry
 local phone = UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
 local function retryText()
-	local cost = Level.retryCost()
-	setText(retry, if phone then `Заново\n−{cost} с` elseif Level.rewind then `R: перемотка\n−{cost} с` else `R: на старт\n−{cost} с`)
+	setText(retry, if phone then `Заново\n−{Config.RetryCost} с` else `R: перемотка\n−{Config.RetryCost} с`)
 end
 retryText()
 if phone then
@@ -355,7 +354,7 @@ function Ui.update(view: View)
 	elseif view.state == "cheer" then
 		words = if view.said then `{view.name}\n{view.said}` else "Доставлено!"
 	elseif view.state == "boom" then
-		words = `Взрыв! Заново, −{Level.retryCost()} с`
+		words = `Взрыв! Заново, −{Config.RetryCost} с`
 	else
 		words = `{view.name} · {view.routeIndex}/{view.routeCount}`
 		if view.crashes > 0 then

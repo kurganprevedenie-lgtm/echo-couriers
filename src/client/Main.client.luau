@@ -94,7 +94,7 @@ local function buildLevel(id: string)
 		table.insert(ground, part("Wall", Vector3.new(wall.w, 6, wall.d), Vector3.new(wall.x, 3, wall.z), mapTheme.Wall))
 	end
 	for i, route in Level.routes do
-		cellModels[i] = CellModel.new(mapTheme.Cell, route.cx, route.cz, Level.bonus)
+		cellModels[i] = CellModel.new(mapTheme.Cell, route.cx, route.cz, Config.CellBonus)
 	end
 	Ui.setLevel(Level.badge)
 end
@@ -215,17 +215,12 @@ end
 
 -- Назад на старт поездки, стоит несколько секунд.
 local function retryRoute()
-	local cost = Level.retryCost()
-	if Level.rewind then
-		-- Перемотка: неудачной попытки как будто не было, остаётся только её цена.
-		before.battery -= cost
-		before.time += cost
-		battery, legTime, legCrashes = before.battery, before.time, before.crashes
-		taken[routeIndex] = before.taken or nil
-	else
-		battery -= cost
-	end
-	battery = math.max(battery, 0)
+	-- Перемотка: неудачной попытки как будто не было, остаётся только её цена.
+	local cost = Config.RetryCost
+	before.battery -= cost
+	before.time += cost
+	battery, legTime, legCrashes = math.max(before.battery, 0), before.time, before.crashes
+	taken[routeIndex] = before.taken or nil
 	Ui.addSeconds(-cost)
 	if battery > 0 then
 		startRoute(true)
@@ -292,8 +287,8 @@ UserInputService.InputBegan:Connect(function(input, processed)
 		return
 	end
 	usesTouch = input.UserInputType == Enum.UserInputType.Touch
-	if state == "cheer" and Level.pause and not Race.active and routeIndex < #Level.routes and cheerTime > 0.5 and (not Pad.is(input) or Pad.isSkip(input)) then
-		cheerTime = Level.pause -- короткую паузу тоже можно пропустить
+	if state == "cheer" and not Race.active and routeIndex < #Level.routes and cheerTime > 0.5 and (not Pad.is(input) or Pad.isSkip(input)) then
+		cheerTime = Config.TripPause -- короткую паузу тоже можно пропустить
 	end
 	if state == "cheer" or state == "boom" or state == "grid" or state == "photo" or Continue.busy or UiPets.open or UiInvite.open then
 		return
@@ -478,8 +473,8 @@ local function drive(dt: number)
 		taken[routeIndex] = true
 		cellModels[routeIndex].Parent = nil
 		Effects.pop(world, Vector3.new(cell.cx, 0.5, cell.cz), Theme.Cell.Color)
-		battery += Level.bonus
-		Ui.addSeconds(Level.bonus)
+		battery += Config.CellBonus
+		Ui.addSeconds(Config.CellBonus)
 		Sounds.pickup()
 	end
 	local picked = Items.pick(items, effects, x, z, clock)
@@ -652,8 +647,8 @@ local function cheer(dt: number)
 		if Race.active then
 			nextTrip() -- в гонке без сцен
 			return
-		elseif Level.pause and routeIndex < #Level.routes then
-			if cheerTime >= Level.pause then
+		elseif routeIndex < #Level.routes then
+			if cheerTime >= Config.TripPause then
 				nextTrip() -- короткая пауза с фразой, сцена будет одна, в конце
 			end
 			return
@@ -968,7 +963,7 @@ RunService.RenderStepped:Connect(function(dt)
 		routeIndex = routeIndex,
 		routeCount = #Level.routes,
 		name = route.name,
-		said = if Level.pause and state == "cheer" and not Race.active then route.after else nil,
+		said = if state == "cheer" and not Race.active then route.after else nil,
 		line = if twist and Level.twist and routeIndex == 1 and state == "ready" then twist.hint else route.line,
 		crashes = crashes,
 		size = if body.ride then body.ride.size else 1,

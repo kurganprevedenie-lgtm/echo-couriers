@@ -36,7 +36,7 @@ r = Stars.finish(maps, "dock", 100, 2)
 assert(r.stars == 3 and r.record and r.before == 130 and r.fresh == 2 and r.coins == 200)
 r = Stars.finish(maps, "dock", 116, 9)
 assert(r.stars == 1 and not r.record and r.coins == 0 and maps.dock.stars == 3 and maps.dock.time == 100)
-r = Stars.finish(maps, "moscow", 90, 0)
+r = Stars.finish(maps, "moscow", 200, 0)
 assert(r.stars == 1 and not r.record and maps.moscow.time == 0)
 assert(Stars.total(maps) == 4 and Stars.total(nil) == 0)
 

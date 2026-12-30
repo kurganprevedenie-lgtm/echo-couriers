@@ -38,7 +38,7 @@ local walls: { Wall } = {
 	{ x = 0, z = 0, w = 16, d = 16 },
 }
 
--- Дороги нарочно пересекаются: старты со всех сторон, твои прошлые поездки едут навстречу. Места подобраны перебором, встречи проверяет tests/dock.luau.
+-- Дороги нарочно пересекаются: старты со всех сторон, твои прошлые поездки едут навстречу. Места подобраны перебором, встречи проверяет tests/trips.luau.
 -- Персонажи возвращаются: это одна история про коробку, которая мурлычет.
 -- cx, cz: кружок с секундами. До него крюк, в среднем две с половиной секунды.
 -- yaw = 0 смотрит в сторону -Z
@@ -57,31 +57,30 @@ local routes: { Route } = {
 	{ id = "bip3", name = "Бип-3", line = "Котёнок. Просто держи крепче.", after = "Нашёлся! Лампочкам конец.", sx = -18, sz = -90, yaw = math.pi, gx = 91, gz = 30, cx = 95, cz = 5 },
 }
 
--- battery: чтобы у робота-водителя в конце смены оставалось хотя бы 10 секунд, иначе ребёнку слишком трудно.
--- bonus: секунд в кружке. rewind: «R» возвращает время к началу поездки и берёт столько секунд. pause: столько секунд между поездками, большая сцена одна, в конце смены.
--- version: маршруты стали другими, старый рекорд времени на карте больше не сравнить.
+-- battery: водитель в 1.3 раза медленнее робота из tests/logic.luau должен успеть всю смену, как на «Доке 7».
+-- version: поменял маршруты карты, прибавь единицу: старый рекорд времени больше не сравнить. Сейчас у всех 2.
 local maps: { [string]: any } = {
-	dock = { name = "Док 7", badge = "ДОК 7", battery = 40, walls = walls, routes = routes, bonus = 10, rewind = 1, pause = 2, version = 2 },
-	moscow = { name = "Москва", badge = "МОСКВА", battery = 40, walls = Moscow.walls, routes = Moscow.routes, firstRider = Moscow.firstRider },
-	garden = { name = "Садовый квартал", badge = "САД", battery = 36, walls = {}, routes = Garden.routes, curves = Garden.curves, rim = Garden.rim, firstRider = "sputnik" },
-	abyss = { name = "Abyss 8", badge = "ABYSS 8", battery = 38, walls = Abyss.walls, routes = Abyss.routes, firstRider = "krot" },
-	village = { name = "Деревня", badge = "ДЕРЕВНЯ", walls = Village.walls, routes = Village.routes, firstRider = "village_courier" },
-	kitchen = { name = "Ночная кухня", badge = "КУХНЯ", walls = Kitchen.walls, routes = Kitchen.routes, firstRider = "village_rooster" },
-	attic = { name = "Чердак после полуночи", badge = "ЧЕРДАК", walls = Attic.walls, routes = Attic.routes, curves = Attic.curves, firstRider = "kit_mayak" },
-	mine = { name = "Шахта самоцветов", badge = "ШАХТА", walls = Mine.walls, routes = Mine.routes, curves = Mine.curves, firstRider = "attic_uh" },
-	aul = { name = "Аул над облаками", badge = "АУЛ", walls = Aul.walls, routes = Aul.routes, curves = Aul.curves, firstRider = "mine_malahit" },
+	dock = { name = "Док 7", badge = "ДОК 7", battery = 40, walls = walls, routes = routes },
+	moscow = { name = "Москва", badge = "МОСКВА", battery = 28, walls = Moscow.walls, routes = Moscow.routes, firstRider = Moscow.firstRider },
+	garden = { name = "Садовый квартал", badge = "САД", battery = 28, walls = {}, routes = Garden.routes, curves = Garden.curves, rim = Garden.rim, firstRider = "sputnik" },
+	abyss = { name = "Abyss 8", badge = "ABYSS 8", battery = 28, walls = Abyss.walls, routes = Abyss.routes, firstRider = "krot" },
+	village = { name = "Деревня", badge = "ДЕРЕВНЯ", battery = 39, walls = Village.walls, routes = Village.routes, firstRider = "village_courier" },
+	kitchen = { name = "Ночная кухня", badge = "КУХНЯ", battery = 28, walls = Kitchen.walls, routes = Kitchen.routes, firstRider = "village_rooster" },
+	attic = { name = "Чердак после полуночи", badge = "ЧЕРДАК", battery = 28, walls = Attic.walls, routes = Attic.routes, curves = Attic.curves, firstRider = "kit_mayak" },
+	mine = { name = "Шахта самоцветов", badge = "ШАХТА", battery = 28, walls = Mine.walls, routes = Mine.routes, curves = Mine.curves, firstRider = "attic_kubik" },
+	aul = { name = "Аул над облаками", badge = "АУЛ", battery = 46, walls = Aul.walls, routes = Aul.routes, curves = Aul.curves, firstRider = "mine_opal" },
 	iceport = { name = "Ледяной порт", badge = "ПОРТ", size = IcePort.size, battery = IcePort.battery, walls = IcePort.walls, routes = IcePort.routes, firstRider = "aul_madina",
 		terrainAt = IcePort.terrainAt, moving = IcePort.moving, crossing = IcePort.crossing },
-	volcano = { name = "Остров Вулкан", badge = "ВУЛКАН", size = Volcano.size, battery = Volcano.battery, walls = Volcano.walls, routes = Volcano.routes, firstRider = "aisberg",
+	volcano = { name = "Остров Вулкан", badge = "ВУЛКАН", size = Volcano.size, battery = Volcano.battery, walls = Volcano.walls, routes = Volcano.routes, firstRider = "migalych",
 		moving = Volcano.moving, crossing = Volcano.crossing, lift = Volcano.lift },
-	airport = { name = "Птичий аэропорт", badge = "АЭРОПОРТ", size = Airport.size, battery = Airport.battery, walls = Airport.walls, routes = Airport.routes, firstRider = "tumba",
+	airport = { name = "Птичий аэропорт", badge = "АЭРОПОРТ", size = Airport.size, battery = Airport.battery, walls = Airport.walls, routes = Airport.routes, firstRider = "magma",
 		moving = Airport.moving, crossing = Airport.crossing, carry = Airport.carry },
-	lunapark = { name = "Луна-парк на Луне", badge = "ЛУНА-ПАРК", size = Lunapark.size, battery = Lunapark.battery, walls = Lunapark.walls, routes = Lunapark.routes, firstRider = "kondor",
+	lunapark = { name = "Луна-парк на Луне", badge = "ЛУНА-ПАРК", size = Lunapark.size, battery = Lunapark.battery, walls = Lunapark.walls, routes = Lunapark.routes, firstRider = "kivi",
 		terrainAt = Lunapark.terrainAt, moving = Lunapark.moving, crossing = Lunapark.crossing, carry = Lunapark.carry, lift = Lunapark.lift, float = Lunapark.float },
 }
 
 local NONE: { Wall } = {}
-local Level = { bonus = maps.dock.bonus :: number, rewind = maps.dock.rewind :: number?, pause = maps.dock.pause :: number?, twist = nil :: string?, moving = NONE, clock = 0, icy = false, id = "dock", badge = maps.dock.badge, ids = { "dock", "moscow", "garden", "abyss", "village", "kitchen", "attic", "mine", "aul", "iceport", "volcano", "airport", "lunapark" }, size = 204, battery = maps.dock.battery, walls = walls, routes = routes, curves = {} :: { Curve }, rim = nil :: number?, firstRider = nil :: string? }
+local Level = { twist = nil :: string?, moving = NONE, clock = 0, icy = false, id = "dock", badge = maps.dock.badge, ids = { "dock", "moscow", "garden", "abyss", "village", "kitchen", "attic", "mine", "aul", "iceport", "volcano", "airport", "lunapark" }, size = 204, battery = maps.dock.battery, walls = walls, routes = routes, curves = {} :: { Curve }, rim = nil :: number?, firstRider = nil :: string? }
 
 -- Все персонажи со всех карт: по этому списку Cutscene проверяет имена моделей.
 Level.couriers = { village_courier = true } :: { [string]: boolean }
@@ -100,7 +99,6 @@ function Level.select(id: string)
 	Level.firstRider = map.firstRider
 	Level.size, Level.battery = Level.sizeOf(id), Level.batteryOf(id)
 	Level.icy = map.terrainAt ~= nil
-	Level.bonus, Level.rewind, Level.pause = Level.bonusOf(id), map.rewind, map.pause
 	Level.twist = nil -- правило «Смены дня» (Twist.luau) ставит Main после выбора карты
 	Level.tick(0)
 end
@@ -121,17 +119,8 @@ function Level.batteryOf(id: string): number
 	return maps[id].battery or Config.Battery
 end
 
-function Level.bonusOf(id: string): number
-	return maps[id].bonus or Config.CellBonus
-end
-
--- Сколько секунд стоит вернуться на старт поездки.
-function Level.retryCost(): number
-	return Level.rewind or Config.RetryCost
-end
-
 function Level.versionOf(id: string): number
-	return maps[id].version or 1
+	return maps[id].version or 2
 end
 
 function Level.nameOf(id: string): string
@@ -143,7 +132,7 @@ function Level.routesOf(id: string): { Route }
 	return maps[id].routes
 end
 
--- Персонажи карты по одному разу: на «Доке 7» некоторые получают две посылки.
+-- Персонажи карты по одному разу: некоторые получают две посылки.
 function Level.peopleOf(id: string): { Route }
 	local list, seen = {}, {}
 	for _, route in maps[id].routes do
