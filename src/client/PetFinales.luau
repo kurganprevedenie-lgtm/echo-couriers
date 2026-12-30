@@ -252,6 +252,50 @@ return function(part, BASE: CFrame): ({ [string]: (Instance) -> (number) -> () }
 			end
 		end
 	end
+	-- Нарвал Дзынь: из-под воды один за другим выныривают поющие кристаллы, между ними бьют фонтанчики.
+	function F.narval(parent)
+		local gems, jets = {}, {}
+		for i = 1, 9 do gems[i] = part(parent, "box", V(1.2, 4.6 - math.abs(i - 5) * 0.5, 1.2), AWAY, ({ rgb(150, 235, 255), rgb(190, 170, 255), rgb(150, 255, 220) })[i % 3 + 1], false, 0.1) end
+		for i = 1, 12 do jets[i] = part(parent, "ball", V(0.6, 0.6, 0.6), AWAY, rgb(190, 235, 255)) end
+		return function(t)
+			for i, p in gems do
+				local grow = rise(t, i * 0.09, 0.6)
+				local sing = math.max(sin(t * 4 - i * 0.8), 0) * 0.9
+				p.CFrame = if grow > 0.02 then BASE * at((i - 5) * 2, 4.6 * grow - 3 + sing + math.abs(i - 5) * 0.3, 6) * turn(0, pi / 4 + t * 0.4, (i - 5) * -0.09) else AWAY
+			end
+			for i, p in jets do
+				local k = (t * 0.7 + i * 0.618) % 1
+				local side = if i % 2 == 0 then 1 else -1
+				p.CFrame = if t > 0.6 then BASE * at(side * (6.5 + k * 2.4), 20 * k * (1 - k) - 0.6, 4) else AWAY
+			end
+		end
+	end
+	-- Мамонтёнок Мороз: сзади встают снежные горы, по ним катятся снежки и растут.
+	function F.mamont(parent)
+		local hills, balls = {}, {}
+		for i = 1, 3 do
+			hills[i] = {}
+			for j = 1, 4 do hills[i][j] = part(parent, "tube", V(1.8, 1, 1), AWAY, if j > 2 then rgb(248, 252, 255) else rgb(150 + j * 12, 180 + j * 12, 226)) end
+		end
+		for i = 1, 5 do balls[i] = part(parent, "ball", V(1, 1, 1), AWAY, if i % 2 == 0 then rgb(214, 232, 250) else rgb(255, 255, 255)) end
+		return function(t)
+			for i, hill in hills do
+				local up, tall = rise(t, i * 0.14, 0.8), if i == 2 then 1.25 else 0.95
+				for j, p in hill do
+					local d = (8 - j * 1.75) * tall
+					p.Size = V(1.8 * tall, d, d)
+					p.CFrame = BASE * at((i - 2) * 6.6, (j - 0.5) * 1.8 * tall - 9 * (1 - up) - 1, 9) * UP
+				end
+			end
+			for i, p in balls do
+				local k = (t * 0.45 + i * 0.2) % 1
+				local side = if i % 2 == 0 then 1 else -1
+				local d = 0.6 + k * 1.5
+				p.Size = V(d, d, d)
+				p.CFrame = if t > 1 then BASE * at(side * (1 + k * 8.5), 8.5 * (1 - k) + math.abs(sin(k * pi * 4)) * 0.9 - 0.6 + d / 2, 6.6 - k * 3) * turn(0, 0, -side * k * 9) else AWAY
+			end
+		end
+	end
 
 	-- Добавки к концовкам легендарных
 	local L = {}
@@ -404,6 +448,25 @@ return function(part, BASE: CFrame): ({ [string]: (Instance) -> (number) -> () }
 				local a = i * pi / 5 + t * 0.4
 				local spot = if t > 0.5 + i * 0.1 then BASE * at(cos(a) * 6.8, 0.6 + sin(t * 2 + i) * 0.5, sin(a) * 4 + 1.5) * turn(0, 0, t + i) else AWAY
 				s[1].CFrame, s[2].CFrame = spot, spot
+			end
+		end
+	end
+	-- Олень Аврора: огромная снежинка раскрывается по лучу, вокруг медленно падает снег.
+	function L.avrora(parent)
+		local arms, flakes = {}, {}
+		for i = 1, 6 do arms[i] = { part(parent, "box", V(0.35, 4.2, 0.2), AWAY, rgb(225, 250, 255), true), part(parent, "box", V(0.25, 1.5, 0.2), AWAY, rgb(150, 240, 230), true), part(parent, "box", V(0.25, 1.5, 0.2), AWAY, rgb(150, 240, 230), true) } end
+		for i = 1, 16 do flakes[i] = part(parent, "ball", V(0.3, 0.3, 0.3), AWAY, WHITE, true) end
+		return function(t)
+			for i, a in arms do
+				local grow = rise(t, 2 + i * 0.12, 0.5)
+				local place = BASE * at(0, 5.6, 6) * turn(0, 0, i * pi / 3 + t * 0.25)
+				a[1].CFrame = if grow > 0.05 then place * at(0, 2.1 * grow, 0) else AWAY
+				a[2].CFrame = if grow > 0.05 then place * at(0.5, 3.1 * grow, 0) * turn(0, 0, -0.8) else AWAY
+				a[3].CFrame = if grow > 0.05 then place * at(-0.5, 3.1 * grow, 0) * turn(0, 0, 0.8) else AWAY
+			end
+			for i, p in flakes do
+				local k = (t * 0.16 + i * 0.618) % 1
+				p.CFrame = BASE * at(((i * 0.754) % 1 - 0.5) * 22 + sin(t + i) * 0.8, 13 * (1 - k) - 0.5, 2 + i % 5)
 			end
 		end
 	end

@@ -23,7 +23,7 @@ PetRoom.COLORS = {
 	common = rgb(150, 205, 235), rare = rgb(80, 150, 255), epic = rgb(190, 100, 255), legendary = rgb(255, 200, 60), shop = rgb(255, 110, 170),
 }
 -- У каждого легендарного свой цвет лучей, молний и комнаты.
-local LEGEND = { zvezdoryk = rgb(150, 110, 255), zharptica = rgb(255, 130, 30), cvetorog = rgb(255, 130, 200), leviafan = rgb(40, 220, 230), tortozavr = rgb(255, 130, 190), grifon = rgb(150, 140, 255), gorynych = rgb(255, 70, 40) }
+local LEGEND = { zvezdoryk = rgb(150, 110, 255), zharptica = rgb(255, 130, 30), cvetorog = rgb(255, 130, 200), leviafan = rgb(40, 220, 230), tortozavr = rgb(255, 130, 190), grifon = rgb(150, 140, 255), avrora = rgb(90, 240, 200), gorynych = rgb(255, 70, 40) }
 -- Сколько секунд сундук трясётся перед открытием, и сколько предметов летает вокруг.
 local WAIT = { common = 1.1, rare = 1.7, epic = 2.6, legendary = 5.4, shop = 1.1 }
 local COUNT = { common = 14, rare = 18, epic = 26, legendary = 48, shop = 24 }
@@ -208,6 +208,17 @@ local PROPS: { [string]: (any, number) -> () } = {
 		for j = 0, 2 do
 			k.box(0, 0, 0, 0.8, 0.12, 0.12, WHITE, turn(0, 0, j * pi / 3), NEON)
 		end
+	end,
+	fish = function(k, i)
+		local c = pick(i, { rgb(120, 200, 240), rgb(255, 160, 130), rgb(200, 214, 232) })
+		k.egg(0, 0, 0, 0.95, 0.5, 0.3, c)
+		k.egg(0.5, 0, 0, 0.3, 0.55, 0.16, c)
+		k.egg(-0.28, 0.06, -0.14, 0.12, 0.12, 0.08, rgb(30, 32, 46))
+	end,
+	crystal = function(k, i)
+		local c = pick(i, { rgb(150, 235, 255), rgb(150, 255, 215), rgb(215, 170, 255) })
+		k.box(0, 0, 0, 0.42, 0.42, 0.42, c, turn(0.6, 0, pi / 4), NEON)
+		k.box(0, 0.1, 0, 0.2, 1, 0.2, c, turn(0, pi / 4, 0), NEON)
 	end,
 	leaf = single("egg", 0.45, 0.85, 0.1, { rgb(110, 200, 90), rgb(240, 150, 50), rgb(230, 80, 60) }),
 	drop = function(k)
@@ -466,6 +477,40 @@ function FINALES.grifon(parent)
 		short.CFrame = BASE * at(0, face.Y + wide, face.Z - 0.9) * turn(0, 0, left * pi / 2) * at(0, 1.3, 0)
 		local rise = math.clamp((t - 2.6) / 1.4, 0, 1)
 		moon.CFrame = BASE * at(7.5, if rise > 0 then -2 + 12 * (1 - (1 - rise) ^ 3) else -80, 8.5)
+	end
+end
+-- Олень Аврора: за спиной из-под земли поднимается ледяной дворец, над ним полыхает северное сияние.
+function FINALES.avrora(parent)
+	local towers, bands = {}, {}
+	for i = 1, 7 do
+		local far = math.abs(i - 4)
+		local h = 9.5 - far * 1.9
+		local c = pick(i, { rgb(150, 222, 250), rgb(196, 240, 255), rgb(170, 200, 250) })
+		towers[i] = {
+			h = h, x = (i - 4) * 2.7, wait = far * 0.3,
+			body = part(parent, "box", V(2.1, h, 2.1), BASE, c),
+			tip = part(parent, "box", V(1.5, 1.5, 1.5), BASE, rgb(230, 250, 255), true),
+			lamp = part(parent, "box", V(0.8, 1.3, 0.2), BASE, rgb(255, 222, 140), true),
+		}
+	end
+	for i = 1, 30 do
+		bands[i] = part(parent, "box", V(1.1, 4.5, 0.2), BASE, pick(i // 10 + 1, { rgb(100, 245, 190), rgb(90, 200, 250), rgb(200, 130, 250) }), true, 0.35)
+	end
+	return function(t)
+		for _, w in towers do
+			local k = math.clamp((t - 0.2 - w.wait) / 0.9, 0, 1)
+			local up = 1 - (1 - k) ^ 3 + math.sin(k * pi) * 0.12
+			local y = -1 + w.h * (up - 0.5)
+			w.body.CFrame = BASE * at(w.x, if k > 0 then y else -80, 9) * turn(0, pi / 4, 0)
+			w.tip.CFrame = BASE * at(w.x, if k > 0 then y + w.h / 2 + 0.5 else -80, 9) * turn(0.6, t * 0.5, pi / 4)
+			w.lamp.CFrame = BASE * at(w.x, if t > 1.6 + w.wait * 2 then y + w.h * 0.2 else -80, 7.4)
+		end
+		for i, p in bands do
+			local band, u = (i - 1) // 10, ((i - 1) % 10 + 0.5) / 10
+			local grow = math.clamp((t - 1.2 - band * 0.35) / 1, 0, 1)
+			local x = (u - 0.5) * 24
+			p.CFrame = BASE * at(x, if grow > u * 0.6 then 11 + band * 1.6 + math.sin(x * 0.3 + t * 1.3 + band) * 1.5 else -80, 13 + band + math.cos(x * 0.25 + t) * 1.2) * turn(0, math.sin(x * 0.3 + t) * 0.3, 0)
+		end
 	end
 end
 PetRoom.FINALES = FINALES

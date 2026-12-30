@@ -1,6 +1,6 @@
 -- Живые мелочи карт: корабли, рыбы, бабочки, куры, снег. Только украшение: не твёрдое, на дорогу не ложится.
 -- Карту собираем один раз при первом заходе. Двигаем только то, что рядом с камерой: телефону легче.
--- Новой карте: своя функция в LIFE. Сами карты делают City, Moscow, Garden, Abyss, Village, Kitchen и Attic.
+-- Новой карте: своя функция в LIFE. Сами карты делают City, Moscow, Garden, Abyss, Village, Kitchen, Attic и IcePort.
 local RunService = game:GetService("RunService")
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local Level = require(Shared:WaitForChild("Level"))
@@ -676,6 +676,85 @@ function LIFE.attic()
 	for _ = 1, 6 do -- пылинки в лунном свете
 		local x, z = free(2)
 		emitter(V(x, 5, z), SPARKLE, { Rate = 2, Lifetime = NumberRange.new(4, 6), Speed = NumberRange.new(0.3, 0.9), Size = NumberSequence.new(0.35, 0), Color = ColorSequence.new(rgb(215, 220, 255)), LightEmission = 1, SpreadAngle = Vector2.new(180, 180) })
+	end
+end
+
+function LIFE.iceport()
+	-- Снег идёт там, куда смотрит камера, лёгкий: лёд и эхо видны.
+	local cloud = part(Enum.PartType.Block, V(110, 1, 90), move(0, 40, 0), Color3.new(), nil, 1)
+	local snow = Instance.new("ParticleEmitter")
+	snow.Texture, snow.Color = SPARKLE, ColorSequence.new(rgb(255, 255, 255))
+	snow.Size, snow.Transparency = NumberSequence.new(0.4), NumberSequence.new(0.3, 0.7)
+	snow.Lifetime, snow.Speed, snow.Rate = NumberRange.new(4, 6), NumberRange.new(6, 9), 26
+	snow.EmissionDirection, snow.SpreadAngle = Enum.NormalId.Bottom, Vector2.new(20, 20)
+	snow.Parent = cloud
+	add(V(0, 0, 0), nil, function(_, _t, _dt, _car, focus: Vector3)
+		cloud.CFrame = move(focus.X, 36, focus.Z)
+	end)
+	-- Пингвины в шарфах стоят у стен и радуются машине.
+	local function penguin(scarf: Color3): (any) -> ()
+		return function(k)
+			k.both(function(s) k.egg(s * 0.4, 0.15, -0.2, 0.6, 0.3, 0.9, rgb(255, 156, 60)) end)
+			k.egg(0, 1.4, 0, 1.7, 2.4, 1.6, rgb(48, 66, 116))
+			k.egg(0, 1.3, -0.25, 1.3, 2, 1.3, rgb(248, 251, 255))
+			k.g("head")
+			k.egg(0, 2.2, 0, 1.4, 0.45, 1.4, scarf)
+			k.egg(0, 2.8, 0, 1.35, 1.25, 1.25, rgb(48, 66, 116))
+			k.eyes(0.3, 2.9, -0.55, 0.34)
+			k.egg(0, 2.65, -0.75, 0.34, 0.2, 0.42, rgb(255, 156, 60))
+			k.both(function(s)
+				k.g(if s < 0 then "armL" else "armR")
+				k.egg(s * 0.9, 1.45, 0, 0.32, 1.4, 0.7, rgb(48, 66, 116))
+			end)
+		end
+	end
+	local scarves = { rgb(226, 84, 84), rgb(255, 204, 84), rgb(80, 180, 175), rgb(150, 120, 220) }
+	for i = 1, 8 do
+		neighbour(0.95, penguin(scarves[i % 4 + 1]))
+	end
+	-- Вдоль забора вразвалку идёт пингвинья экскурсия с флажком.
+	local tour = {}
+	for i = 1, 6 do
+		tour[i] = creature(0.8, {}, function(k)
+			penguin(scarves[i % 4 + 1])(k)
+			if i == 1 then
+				k.box(1, 2.6, -0.2, 0.12, 2.6, 0.12, rgb(200, 160, 110))
+				k.box(1.5, 3.6, -0.2, 1, 0.7, 0.08, rgb(255, 204, 84))
+			end
+		end)
+	end
+	around(tour, Level.size / 2 - 1, 2.2, 2.6, 3, 0.12)
+	-- Чайки над каналом.
+	for i = 1, 5 do
+		local gull = creature(1.2, WINGS, function(k)
+			k.egg(0, 0, 0, 0.7, 0.6, 1.6, rgb(250, 252, 255))
+			k.egg(0, 0.2, -0.85, 0.5, 0.5, 0.5, rgb(250, 252, 255))
+			k.egg(0, 0.15, -1.2, 0.16, 0.16, 0.4, rgb(255, 180, 70))
+			k.both(function(s)
+				k.g(if s < 0 then "wingL" else "wingR")
+				k.egg(s * 1, 0.1, 0, 1.8, 0.12, 0.7, rgb(190, 204, 226))
+			end)
+		end)
+		add(V(0, 0, 0), nil, function(_, t: number)
+			local a = t * 0.2 + i * 1.3
+			local wing = math.sin(t * 6 + i) * 0.5
+			PetModel.place(gull, move(math.cos(a) * 92, 27 + i % 3 * 2 + math.sin(t + i), math.sin(a) * 62) * turn(0, facing(-math.sin(a) * 92, math.cos(a) * 62), 0), { wingL = turn(0, 0, -wing), wingR = turn(0, 0, wing) })
+		end)
+	end
+	-- Кит дышит фонтанчиком в море за забором.
+	local whale = creature(3, {}, function(k)
+		k.egg(0, 0.4, 0, 3.6, 2.6, 6, rgb(92, 128, 196))
+		k.egg(0, 0.6, 4, 3.6, 0.4, 1.6, rgb(92, 128, 196))
+		k.both(function(s) k.egg(s * 1.5, 0.9, -1.8, 0.4, 0.5, 0.5, rgb(34, 38, 60)) end)
+		k.egg(0, 2.4, -0.6, 0.5, 1.8, 0.5, rgb(214, 240, 255))
+		k.egg(0, 3.4, -0.6, 1.8, 0.6, 1.8, rgb(214, 240, 255))
+	end)
+	add(V(0, 0, 0), nil, function(_, t: number)
+		PetModel.place(whale, move((t * 1.6) % 340 - 170, -1.6 + math.sin(t * 0.8) * 1.2, -172) * turn(0, -pi / 2, 0), {})
+	end)
+	-- Пар над чашкой столовой и дым мастерской.
+	for _, at in { V(-66, 13, 103), V(-80, 13, 42) } do
+		emitter(at, SMOKE, { Rate = 4, Lifetime = NumberRange.new(2, 3), Speed = NumberRange.new(2, 3), Size = NumberSequence.new(1, 3.5), Transparency = NumberSequence.new(0.65, 1), Color = ColorSequence.new(rgb(250, 252, 255)) })
 	end
 end
 

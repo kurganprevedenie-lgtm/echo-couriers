@@ -1402,6 +1402,179 @@ function builds.grifon(k)
 		k.egg(math.cos(j * 0.45) * -0.62 + 0.35, 3.05 + math.sin(j * 0.45) * 0.68, 2.35, d, d + 0.1, 0.22, rgb(255, 240, 170), nil, M.Neon)
 	end
 end
+-- «Ледяной порт»
+function builds.snezhik(k)
+	blob(k, { color = rgb(244, 249, 255), feet = rgb(196, 216, 240), y = 1.2 })
+	k.egg(0, 1.1, -1.02, 0.24, 0.24, 0.7, rgb(255, 150, 60)) -- морковка
+	k.g("head")
+	k.both(function(s) -- наушники
+		k.egg(s * 1.05, 1.5, 0, 0.5, 0.85, 0.85, rgb(226, 84, 84))
+	end)
+	for i = 0, 8 do
+		local a = i * pi / 8
+		k.egg(math.cos(a) * 1.05, 1.5 + math.sin(a) * 0.95, 0, 0.26, 0.26, 0.26, rgb(255, 206, 90))
+	end
+end
+function builds.pingvi(k)
+	bird(k, { color = rgb(52, 72, 124), light = WHITE, beak = rgb(255, 156, 60), beakLong = 0.36, eye = 0.42 })
+	k.up(0, 1.68, -0.1, 0.3, 1.3, rgb(222, 80, 80)) -- шарфик
+	k.box(0.4, 1.3, -0.86, 0.32, 0.8, 0.12, rgb(222, 80, 80), turn(0, 0, 0.15))
+	k.g("head")
+	k.egg(0, 2.78, -0.35, 1.3, 0.75, 1.2, rgb(222, 80, 80))
+	k.egg(0, 3.2, -0.35, 0.42, 0.42, 0.42, WHITE)
+end
+function builds.seledka(k)
+	fish(k, { color = rgb(120, 176, 226), light = rgb(228, 240, 252), fin = rgb(84, 134, 200), w = 1.1, h = 1.3, l = 2.6 })
+	for i = 0, 5 do k.egg((i % 2 * 2 - 1) * 0.5, 1.6 - i % 3 * 0.18, -0.2 + i * 0.22, 0.14, 0.2, 0.2, rgb(210, 245, 255), nil, M.Neon) end
+	k.tube(0, 1.5, -0.62, 0.3, 1.4, 1.4, rgb(255, 200, 84), turn(0, pi / 2, 0)) -- вязаный воротник
+	return true
+end
+function builds.varezhka(k)
+	local c, cuff = rgb(226, 88, 96), rgb(250, 244, 232)
+	k.egg(0, 1.55, 0, 1.9, 2.3, 1.4, c)
+	k.up(0, 0.55, 0, 0.6, 1.7, cuff)
+	k.g("wingR")
+	k.egg(1.05, 1.5, 0, 0.75, 1.3, 0.8, c, turn(0, 0, -0.5))
+	k.g("body")
+	for i = -2, 2 do k.egg(i * 0.36, 2.15 + (i % 2) * 0.2, -0.58 + math.abs(i) * 0.07, 0.24, 0.24, 0.16, cuff) end
+	k.eyes(0.4, 1.6, -0.66, 0.46)
+	k.cheeks(0.66, 1.28, -0.6)
+	k.egg(0, 1.25, -0.7, 0.26, 0.14, 0.1, INK)
+	k.g("legA")
+	k.both(function(s) k.egg(s * 0.42, 0.18, -0.15, 0.55, 0.36, 0.75, c) end)
+end
+function builds.vyuzhka(k)
+	quad(k, { color = rgb(240, 246, 255), light = WHITE, ears = "point", inner = rgb(170, 214, 250), tail = "fluffy", tip = rgb(150, 210, 250), paw = rgb(170, 200, 235), cheek = rgb(180, 210, 255) })
+	k.g("head")
+	k.both(function(s) k.egg(s * 0.85, 1.9, -0.45, 0.5, 0.8, 0.6, WHITE, turn(0, 0, s * 0.5)) end)
+	for j = 0, 2 do k.box(0, 2.62, -1.16, 0.5, 0.09, 0.08, rgb(120, 215, 255), turn(0, 0, j * pi / 3), M.Neon) end
+end
+function builds.belek(k)
+	local c = rgb(250, 251, 255)
+	k.egg(0, 0.95, 0.6, 1.9, 1.5, 2.9, c)
+	k.g("head")
+	k.egg(0, 1.75, -0.6, 1.9, 1.65, 1.6, c)
+	k.eyes(0.46, 1.9, -1.24, 0.6)
+	k.egg(0, 1.55, -1.38, 0.34, 0.24, 0.2, INK)
+	k.both(function(s) k.egg(s * 0.24, 1.38, -1.3, 0.5, 0.34, 0.36, rgb(232, 238, 248)) end)
+	k.cheeks(0.8, 1.46, -1.18)
+	k.both(function(s)
+		k.g(if s < 0 then "wingL" else "wingR")
+		k.egg(s * 1.1, 0.6, -0.1, 0.95, 0.3, 0.7, rgb(226, 234, 246), turn(0, s * 0.4, s * -0.2))
+	end)
+	k.g("tail")
+	k.both(function(s) k.egg(s * 0.4, 0.75, 2.2, 0.5, 0.26, 1, rgb(226, 234, 246), turn(0, s * 0.5, 0)) end)
+end
+function builds.buek(k)
+	local red = rgb(228, 84, 76)
+	k.egg(0, 0.95, 0, 2.3, 1.7, 2.3, red)
+	k.egg(0, 0.98, 0, 2.36, 0.45, 2.36, WHITE)
+	k.up(0, 1.95, 0, 1.1, 1.3, WHITE)
+	k.up(0, 2, 0, 0.35, 1.34, red)
+	k.eyes(0.42, 1.38, -0.94, 0.48)
+	k.cheeks(0.74, 1.08, -1.04)
+	k.egg(0, 1, -1.18, 0.28, 0.16, 0.1, INK)
+	k.g("spin")
+	k.up(0, 2.75, 0, 0.6, 0.55, rgb(255, 226, 130), M.Neon)
+	k.egg(0, 2.75, 0, 1.7, 0.16, 0.16, rgb(255, 240, 180), nil, M.Neon)
+	k.g("head")
+	k.egg(0, 3.15, 0, 0.9, 0.4, 0.9, red)
+	k.g("wingR")
+	k.egg(1.35, 1, -0.1, 0.55, 0.3, 0.45, WHITE)
+	k.g("wingL")
+	k.egg(-1.35, 1, -0.1, 0.55, 0.3, 0.45, WHITE)
+	return true
+end
+-- Нарвал Дзынь: рог светится по виткам, на спине кристаллы
+function builds.narval(k)
+	fish(k, { color = rgb(96, 124, 206), light = rgb(222, 232, 252), fin = rgb(70, 92, 172), w = 1.75, h = 1.75, l = 2.7, eye = 0.5, nofin = true })
+	for i = 0, 5 do
+		local d = 0.4 - i * 0.055
+		k.egg(0, 2.05 + i * 0.2, -1.45 - i * 0.26, d, d, 0.42, if i % 2 == 0 then rgb(150, 245, 255) else rgb(255, 232, 150), turn(0.65, 0, 0), M.Neon)
+	end
+	for i, z in { -0.25, 0.35, 0.9 } do
+		k.box(0, 2.42 - i * 0.12, z, 0.4, 0.95 - i * 0.12, 0.4, ({ rgb(170, 240, 255), rgb(200, 180, 255), rgb(160, 255, 225) })[i], turn(0.25, pi / 4, 0), M.Neon)
+	end
+	for _, p in { { -0.7, 1.95, 0.3 }, { 0.72, 1.9, -0.1 }, { 0.65, 1.8, 0.7 } } do k.egg(p[1], p[2], p[3], 0.3, 0.3, 0.4, rgb(140, 166, 236)) end
+	return true
+end
+-- Мамонтёнок Мороз: лохматая чёлка, ледяные бивни, попона со снежинкой
+function builds.mamont(k)
+	local fur, dark, ice = rgb(158, 106, 82), rgb(122, 78, 64), rgb(180, 238, 255)
+	k.egg(0, 1.5, 0.5, 2.3, 2, 2.6, fur)
+	k.egg(0, 1.9, 0.6, 2.36, 1.1, 1.5, rgb(70, 130, 206)) -- попона
+	k.both(function(s)
+		for j = 0, 2 do k.box(s * 1.18, 1.95, 0.6, 0.08, 0.7, 0.1, WHITE, turn(j * pi / 3, 0, 0), M.Neon) end
+	end)
+	for i, z in { -0.2, 1.2 } do
+		k.g(if i == 1 then "legA" else "legB")
+		k.both(function(s)
+			k.up(s * 0.65, 0.5, z, 1, 0.75, dark)
+			k.egg(s * 0.65, 0.15, z - 0.2, 0.7, 0.3, 0.5, rgb(240, 220, 200))
+		end)
+	end
+	k.g("head")
+	k.egg(0, 2.4, -0.9, 1.9, 1.8, 1.6, fur)
+	for i = -2, 2 do k.egg(i * 0.3, 3.1 - math.abs(i) * 0.12, -1.3, 0.42, 0.9, 0.5, if i % 2 == 0 then dark else rgb(184, 128, 98), turn(0.3, 0, i * 0.2)) end
+	k.eyes(0.48, 2.5, -1.6, 0.46)
+	k.cheeks(0.74, 2.12, -1.5)
+	for i = 0, 4 do -- хобот вверх
+		k.egg(0, 2.05 - math.sin(i * 0.8) * 0.5, -1.75 - i * 0.24, 0.55 - i * 0.05, 0.5, 0.5, if i % 2 == 0 then fur else rgb(172, 118, 92))
+	end
+	k.both(function(s)
+		k.egg(s * 0.5, 1.7, -1.85, 0.24, 0.26, 0.9, ice, turn(0.2, s * -0.2, 0), M.Neon)
+		k.egg(s * 0.62, 1.85, -2.35, 0.2, 0.6, 0.24, ice, turn(-0.4, 0, 0), M.Neon)
+		k.egg(s * 1.1, 2.5, -0.7, 0.3, 1.2, 1, dark, turn(0, s * 0.35, s * 0.15))
+	end)
+	k.g("tail")
+	k.egg(0, 1.5, 1.95, 0.2, 0.8, 0.2, dark, turn(0.5, 0, 0))
+	k.egg(0, 1.1, 2.15, 0.36, 0.4, 0.36, WHITE)
+end
+-- Олень Аврора: рога из светящихся кристаллов, грива и хвост переливаются, как северное сияние
+function builds.avrora(k)
+	local c, light = rgb(226, 238, 255), WHITE
+	local glow = { rgb(100, 245, 195), rgb(95, 205, 250), rgb(200, 140, 250) }
+	k.egg(0, 1.5, 0.45, 1.5, 1.45, 2.4, c)
+	k.egg(0, 1.4, -0.35, 1.25, 1.35, 1.1, light)
+	for i = 0, 2 do -- попона из трёх лент сияния
+		k.egg(0, 1.7, 0.1 + i * 0.5, 1.62 - i * 0.04, 1.3, 0.32, glow[i + 1], nil, M.Neon)
+	end
+	for i, z in { -0.25, 1.15 } do
+		k.g(if i == 1 then "legA" else "legB")
+		k.both(function(s)
+			k.up(s * 0.45, 0.6, z, 1, 0.34, c)
+			k.egg(s * 0.45, 0.18, z - 0.05, 0.46, 0.36, 0.56, rgb(96, 130, 210))
+			k.egg(s * 0.45, 0.5, z, 0.42, 0.18, 0.42, glow[i], nil, M.Neon)
+		end)
+	end
+	k.g("head")
+	k.egg(0, 2.3, -0.7, 0.8, 1.6, 0.9, c, turn(-0.4, 0, 0))
+	k.egg(0, 3, -1.1, 1.3, 1.2, 1.35, c)
+	k.egg(0, 2.73, -1.7, 0.75, 0.6, 0.7, light)
+	k.egg(0, 2.87, -2.02, 0.3, 0.24, 0.2, rgb(90, 220, 240), nil, M.Neon)
+	k.eyes(0.42, 3.15, -1.6, 0.48)
+	k.cheeks(0.6, 2.75, -1.6)
+	for i = 0, 4 do -- грива
+		k.egg(0, 3.35 - i * 0.38, -0.55 + i * 0.13, 0.4, 0.62, 0.56, glow[i % 3 + 1], nil, M.Neon)
+	end
+	k.both(function(s)
+		k.egg(s * 0.85, 3.3, -0.85, 0.85, 0.36, 0.26, c, turn(0, 0, s * 0.35))
+		-- Рога: ствол и три отростка, на концах огоньки
+		local ice = rgb(170, 240, 255)
+		k.egg(s * 0.5, 3.7, -0.85, 0.22, 1.2, 0.22, ice, turn(0, 0, s * -0.4), M.Neon)
+		k.egg(s * 0.95, 4.45, -0.8, 0.2, 1.1, 0.2, ice, turn(0, 0, s * -0.3), M.Neon)
+		k.egg(s * 1.15, 3.95, -0.85, 0.18, 0.95, 0.18, ice, turn(0, 0, s * -1.1), M.Neon)
+		k.egg(s * 0.55, 4.45, -0.8, 0.16, 0.75, 0.16, ice, turn(0, 0, s * 0.35), M.Neon)
+		for i, p in { { 1.12, 5 }, { 1.62, 4.18 }, { 0.4, 4.85 } } do
+			k.egg(s * p[1], p[2], -0.82, 0.32, 0.32, 0.32, glow[i], nil, M.Neon)
+		end
+	end)
+	k.g("tail")
+	for i = 0, 3 do
+		k.egg(0, 1.6 + i * 0.18, 1.65 + i * 0.32, 0.62 - i * 0.06, 0.6, 0.66, glow[i % 3 + 1], turn(0.4, 0, 0), M.Neon)
+	end
+end
+
 function builds.smetankin(k)
 	quad(k, { color = WHITE, light = rgb(255, 246, 226), ears = "point", tail = "fluffy", tailColor = WHITE, tip = rgb(255, 226, 170), nose = PINK, mood = "sleepy" })
 	k.egg(0, 0.98, -0.95, 0.85, 0.75, 0.75, rgb(190, 110, 70))

@@ -15,8 +15,8 @@ for _, pet in Pets.list do
 	assert(not shows[show], pet.id .. ": такое появление уже есть")
 	shows[show] = true
 end
-for _, map in { "dock", "moscow", "garden", "abyss", "village", "kitchen", "attic" } do
-	for rarity, n in { common = 4, rare = 3, epic = 2, legendary = 1, shop = if map == "kitchen" or map == "attic" then 0 else 1 } do
+for _, map in { "dock", "moscow", "garden", "abyss", "village", "kitchen", "attic", "iceport" } do
+	for rarity, n in { common = 4, rare = 3, epic = 2, legendary = 1, shop = if map == "kitchen" or map == "attic" or map == "iceport" then 0 else 1 } do
 		assert((count[map .. " " .. rarity] or 0) == n, map .. ": не то число " .. rarity)
 	end
 end

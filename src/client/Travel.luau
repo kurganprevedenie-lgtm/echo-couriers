@@ -282,6 +282,33 @@ function vehicles.attic(k)
 		leave = function(a) return move(60 * a * a, 0, 0) end,
 		arrive = function(a) return move(-60 * (1 - a), 0, 0) end }
 end
+-- Маленький ледокол: красный борт, жёлтая труба, перед носом крошится лёд
+function vehicles.iceport(k)
+	local red, white, yellow = rgb(214, 78, 72), rgb(246, 249, 255), rgb(255, 200, 84)
+	k.egg(move(0, 0.6, 0), V(27, 5.4, 9), red)
+	k.box(move(-2, 1.7, 0), V(21, 1.4, 7.6), red)
+	k.box(move(-2, 2.5, 0), V(21.6, 0.5, 8), white)
+	k.egg(move(10, 2.4, 0), V(8, 0.9, 7), white)
+	k.box(move(-10.5, 5, 0), V(5, 4.6, 6), white)
+	k.box(move(-10.5, 5.8, 0), V(5.2, 1.5, 6.2), rgb(120, 220, 250), M.Neon)
+	k.box(move(-10.5, 7.6, 0), V(6, 0.6, 7), yellow)
+	k.tube(move(-11, 9.4, 0) * UP, 3.4, 2, red)
+	k.tube(move(-11, 11.2, 0) * UP, 0.7, 2.3, INK)
+	for i = 1, 3 do
+		k.egg(move(-11.5 - i * 1.4, 11.6 + i * 1.2, 0), V(1, 0.9, 1) * (0.8 + i * 0.5), WHITE, M.SmoothPlastic, function(t) return move(math.sin(t * 3 + i) * 0.3, math.sin(t * 5 + i * 2) * 0.35, 0) end)
+	end
+	for i = -1, 2 do
+		k.tube(move(i * 4, 1, -4.1) * FACE, 0.6, 1.5, yellow)
+		k.tube(move(i * 4, 1, -4.2) * FACE, 0.6, 1, rgb(120, 220, 250), M.Neon)
+	end
+	for _, s in { -1, 1 } do -- пена и льдинки у носа
+		k.egg(move(12.6, -0.6, s * 2.6), V(5, 1.4, 3), WHITE, M.SmoothPlastic, function(t) return move(0, math.sin(t * 12 + s) * 0.25, 0) end)
+		k.egg(move(-6, -1, s * 4.4), V(16, 0.7, 2), rgb(210, 236, 250), M.SmoothPlastic, function(t) return move(math.sin(t * 6 + s) * 0.4, 0, 0) end)
+	end
+	return { deck = 2.7, far = 22, start = "shipHorn", ride = "wind",
+		leave = function(a) return move(52 * a * a, math.sin(a * 9) * 0.4, 0) * turn(0, 0, math.sin(a * 9) * 0.04) end,
+		arrive = function(a) return move(-52 * (1 - a), math.sin(a * 9) * 0.4 * (1 - a), 0) end }
+end
 
 -- Дорога: цвет вначале и в конце, что пролетает мимо
 type Fly = { part: BasePart, at: Vector3, speed: number, rise: number }
@@ -293,6 +320,7 @@ local ROADS: { [string]: { any } } = {
 	village = { rgb(140, 200, 236), rgb(250, 196, 130), "fields" },
 	kitchen = { rgb(48, 30, 54), rgb(190, 128, 82), "stars" },
 	attic = { rgb(36, 32, 70), rgb(132, 92, 122), "stars" },
+	iceport = { rgb(236, 170, 196), rgb(40, 50, 116), "sea" },
 }
 local function buildRoad(kind: string, parent: Instance): { Fly }
 	local list: { Fly } = {}
@@ -327,6 +355,19 @@ local function buildRoad(kind: string, parent: Instance): { Fly }
 			local h = random:NextNumber(7, 12)
 			fly(V(1.2, h, 1.2), V(i * 12 + 3, h / 2 - 1, 30), rgb(112, 78, 52), M.Wood, 22, 0, false)
 			fly(V(8, 8, 8), V(i * 12 + 3, h + 1, 30), rgb(92, 150, 70), M.Grass, 22, 0, true)
+		end
+		return list
+	end
+	if kind == "sea" then
+		local floor = newPart(parent, V(300, 1, 130), rgb(52, 116, 166), M.SmoothPlastic)
+		floor.Position = WAY + V(0, -1.6, 40)
+		for i = 0, 11 do
+			fly(V(9 + i % 3 * 2, 1, 5), V(i * 12, -1, 9 + i % 2 * 3), WHITE, M.SmoothPlastic, 40, 0, true) -- льдины
+			local h = random:NextNumber(9, 16)
+			if i % 2 == 0 then -- айсберги вдали
+				fly(V(h * 1.3, h, h), V(i * 12 + 4, h * 0.25, 34), rgb(190, 226, 246), M.SmoothPlastic, 18, 0, true)
+				fly(V(h * 0.8, h * 0.7, h * 0.8), V(i * 12 + 8, h * 0.2, 32), WHITE, M.SmoothPlastic, 18, 0, true)
+			end
 		end
 		return list
 	end
@@ -399,6 +440,14 @@ function sleepers.attic(k) -- мягкий мишка
 	k.both(function(s) k.egg(s * 0.8, 3.2, -0.2, 0.75, 0.75, 0.4, c) k.egg(s * 1.2, 0.5, -0.8, 0.9, 0.8, 1.3, c) end)
 	k.egg(0, 2.05, -1.1, 0.9, 0.7, 0.5, rgb(250, 226, 186))
 	snooze(k, 2.6, -1.1, 0.42)
+end
+function sleepers.iceport(k) -- белёк на льдине
+	k.egg(0, 0.2, 0, 5, 0.8, 3.6, rgb(180, 222, 242))
+	k.egg(0.5, 1.3, 0.2, 3.6, 2, 2.2, rgb(250, 252, 255))
+	k.egg(2.3, 1, 0.3, 1.1, 0.4, 1.5, rgb(236, 240, 248), turn(0, 0, 0.3))
+	k.egg(-0.8, 1.8, -0.5, 2, 1.8, 1.8, rgb(250, 252, 255))
+	k.egg(-0.8, 1.55, -1.4, 0.36, 0.28, 0.2, rgb(40, 34, 50))
+	k.both(function(s) k.egg(-0.8 + s * 0.42, 1.95, -1.36, 0.5, 0.12, 0.12, rgb(40, 34, 50)) end) -- белька ничем не разбудить
 end
 
 -- Подпись сверху и затемнение на стыках

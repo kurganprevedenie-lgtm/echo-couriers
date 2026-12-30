@@ -15,6 +15,7 @@ Collections.sets = {
 	{ id = "village", badge = "🐓", trail = "c_village", name = "Деревенский" },
 	{ id = "kitchen", badge = "🍩", trail = "c_kitchen", name = "Кухонный" },
 	{ id = "attic", badge = "🧸", trail = "c_attic", name = "Лоскутный" },
+	{ id = "iceport", badge = "🐧", trail = "c_iceport", name = "Полярный" },
 } :: { Set }
 Collections.MASTER = "👑" -- собраны все карты
 

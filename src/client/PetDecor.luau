@@ -170,6 +170,23 @@ function rooms.attic(k)
 		k.egg(at(i * 3.4, 13.4 + (i / 6) ^ 2 * 3, 26), V(0.8, 1.1, 0.8), ({ rgb(255, 216, 140), rgb(240, 130, 110), rgb(130, 200, 190) })[i % 3 + 1], M.Neon)
 	end
 end
+function rooms.iceport(k)
+	local ice, snow, red = rgb(150, 216, 242), rgb(240, 247, 255), rgb(222, 84, 76)
+	k.both(function(s)
+		for i = 0, 2 do -- ледяные глыбы
+			k.box(at(s * (13.5 + i * 3.6), FLOOR + 2.6 + i * 1.2, 13 + i * 3) * turn(0.05, i + 0.4, s * 0.12), V(3.2, 6 + i * 2.6, 3.2), if i % 2 == 0 then ice else rgb(196, 236, 252))
+		end
+		k.egg(at(s * 16, FLOOR + 0.4, 9), V(9, 3, 5), snow)
+		k.up(s * 13.2, FLOOR + 1.5, 7, 3, 2.4, if s < 0 then red else rgb(66, 160, 170)) -- бочки
+		k.up(s * 13.2, FLOOR + 3.1, 7, 0.3, 2.2, snow)
+	end)
+	for i = 0, 3 do k.up(-20, FLOOR + 1.6 + i * 3, 21, 3, 5.4 - i * 0.7, if i % 2 == 0 then red else snow) end -- маяк
+	k.up(-20, FLOOR + 14.4, 21, 2, 2.4, rgb(255, 222, 150), M.Neon)
+	k.egg(at(-20, FLOOR + 16, 21), V(3.8, 2, 3.8), red)
+	for i = -6, 6 do -- сияние
+		k.box(at(i * 3.4 + 4, 14.5 + math.sin(i * 0.8) * 1.6, 27), V(2.4, 4.4, 0.3), ({ rgb(110, 240, 190), rgb(90, 200, 240), rgb(170, 130, 240) })[i % 3 + 1], M.Neon)
+	end
+end
 function rooms.gold(k)
 	local gold, deep = rgb(255, 205, 80), rgb(224, 150, 50)
 	k.both(function(s)

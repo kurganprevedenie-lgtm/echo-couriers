@@ -18,6 +18,7 @@ local TRACKS: { [string]: { Track } } = {
 	village = { { id = 1848345369, gain = 2.5 }, { id = 1847211346, gain = 0.89 } }, -- Country Guitars, Spotted Pony
 	kitchen = { { id = 9042295159, gain = 0.7 }, { id = 1836098384, gain = 0.61 } }, -- Spirit Warmth, Dreamy Chillstep: временно те же, что у меню и Abyss 8
 	attic = { { id = 9039416842, gain = 2.05 }, { id = 89526375621825, gain = 0.96 } }, -- Sneaky Sneaky, Lazy Swing: временно те же, что у «Облавы» и Москвы
+	iceport = { { id = 1846656403, gain = 1.07 }, { id = 9042294264, gain = 0.8 } }, -- Calm Underwater Life, Cool Touch: временно те же, что у Abyss 8 и «Дока 7»
 	chase = { { id = 9039416842, gain = 2.05 }, { id = 9043067611, gain = 1.19 } }, -- Sneaky Sneaky, Jester Day
 }
 

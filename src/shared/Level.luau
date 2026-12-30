@@ -55,18 +55,17 @@ local maps: { [string]: any } = {
 	village = { name = "Деревня", badge = "ДЕРЕВНЯ", walls = Village.walls, routes = Village.routes, firstRider = "village_courier" },
 	kitchen = { name = "Ночная кухня", badge = "КУХНЯ", walls = Kitchen.walls, routes = Kitchen.routes, firstRider = "village_rooster" },
 	attic = { name = "Чердак после полуночи", badge = "ЧЕРДАК", walls = Attic.walls, routes = Attic.routes, curves = Attic.curves, firstRider = "kit_mayak" },
-	-- draft: карта ещё строится. В меню, гонке и заданиях её нет, пока её нет в Level.ids.
-	iceport = { name = "Ледяной порт", badge = "ПОРТ", draft = true, size = IcePort.size, battery = IcePort.battery, walls = IcePort.walls, routes = IcePort.routes, firstRider = "yula",
+	iceport = { name = "Ледяной порт", badge = "ПОРТ", size = IcePort.size, battery = IcePort.battery, walls = IcePort.walls, routes = IcePort.routes, firstRider = "attic_uh",
 		terrainAt = IcePort.terrainAt, moving = IcePort.moving },
 }
 
 local NONE: { Wall } = {}
-local Level = { moving = NONE, icy = false, id = "dock", badge = maps.dock.badge, ids = { "dock", "moscow", "garden", "abyss", "village", "kitchen", "attic" }, size = 204, battery = Config.Battery, walls = walls, routes = routes, curves = {} :: { Curve }, rim = nil :: number?, firstRider = nil :: string? }
+local Level = { moving = NONE, clock = 0, icy = false, id = "dock", badge = maps.dock.badge, ids = { "dock", "moscow", "garden", "abyss", "village", "kitchen", "attic", "iceport" }, size = 204, battery = Config.Battery, walls = walls, routes = routes, curves = {} :: { Curve }, rim = nil :: number?, firstRider = nil :: string? }
 
 -- Все персонажи со всех карт: по этому списку Cutscene проверяет имена моделей.
 Level.couriers = { village_courier = true } :: { [string]: boolean }
 for _, map in maps do
-	for _, route in if map.draft then {} else map.routes do
+	for _, route in map.routes do
 		Level.couriers[route.id] = true
 	end
 end
@@ -86,6 +85,7 @@ end
 -- Движущиеся стены (ледокол) в эту секунду поездки. Main зовёт на каждом шаге езды.
 function Level.tick(clock: number)
 	local moving = maps[Level.id].moving
+	Level.clock = clock
 	Level.moving = if moving then moving(clock) else NONE
 end
 

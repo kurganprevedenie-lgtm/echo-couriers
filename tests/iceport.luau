@@ -73,5 +73,5 @@ assert(not Level.icy and #Level.moving == 0 and Level.terrainAt(0, 82) == "norma
 local car: Driving.Body = { x = 0, z = 90, yaw = 0, speed = 20 }
 Driving.step(car, 1, false, dt)
 assert(car.way == nil)
-assert(not table.find(Level.ids, "iceport"), "порт готов? Тогда убери эту строку и пометку draft")
+assert(table.find(Level.ids, "iceport"))
 print("OK: Ледяной порт")

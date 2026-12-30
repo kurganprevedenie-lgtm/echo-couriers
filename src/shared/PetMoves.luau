@@ -93,5 +93,11 @@ function pattern.midnight(i, n, t)
 	local r = (if inner == 1 then 3.6 else 6) * min(t * 0.9, 1)
 	return cos(a) * r, 3.4 + sin(a) * r * 0.85, 2.8, if inner == 1 then 0.6 else 0.95
 end
+-- Северное сияние: три ленты волной высоко за спиной, концы лент тоньше.
+function pattern.aurora(i, n, t)
+	local band, u = i % 3, (i // 3 + 0.5) / (n / 3)
+	local x = (u - 0.5) * 15
+	return x, 4.4 + band * 1.7 + sin(x * 0.45 + t * 1.6 + band) * 1.4, 3 + cos(x * 0.4 + t + band * 2) * 1.1, min(t * 0.9, 1) * (0.5 + 0.5 * sin(u * pi))
+end
 
 return { enter = enter, act = act, pattern = pattern }

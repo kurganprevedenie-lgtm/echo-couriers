@@ -92,6 +92,17 @@ local rows = {
 	{ "igogosha", "Лошадка Качалка", "attic", "epic", "rocket", "prance", "button", "helix" },
 	{ "grifon", "Грифон Полночь", "attic", "legendary", "storm", "soar", "moon", "midnight" },
 
+	{ "snezhik", "Снежок Пуф", "iceport", "common", "roll", "bounce", "snow", "burst" },
+	{ "pingvi", "Пингвинёнок Топ", "iceport", "common", "slide", "wiggle", "fish", "fountain" },
+	{ "seledka", "Селёдка Блёстка", "iceport", "common", "bubble", "circle", "drop", "wave" },
+	{ "varezhka", "Варежка Маша", "iceport", "common", "drop", "wave", "yarn", "orbit" },
+	{ "vyuzhka", "Песец Вьюжка", "iceport", "rare", "hop", "pounce", "snow", "spiral" },
+	{ "belek", "Белёк Плюх", "iceport", "rare", "burrow", "wiggle", "fish", "rain" },
+	{ "buek", "Буёк Бульк", "iceport", "rare", "swing", "nod", "ring", "orbit" },
+	{ "narval", "Нарвал Дзынь", "iceport", "epic", "beam", "jump", "crystal", "helix" },
+	{ "mamont", "Мамонтёнок Мороз", "iceport", "epic", "cannon", "stomp", "snow", "wave" },
+	{ "avrora", "Олень Аврора", "iceport", "legendary", "storm", "prance", "crystal", "aurora" },
+
 	-- Только в магазине
 	{ "nloshka", "НЛОшка", "dock", "shop", "beam", "float", "ring", "column" },
 	{ "petushok", "Золотой Петушок", "moscow", "shop", "fly", "wave", "coin", "fountain" },
@@ -132,6 +143,7 @@ Pets.chests = {
 	{ id = "village", name = "Бабушкин сундук", coins = 400, keys = 1, free = true, odds = { common = 52, rare = 29, epic = 15.5, legendary = 3.5 }, pity = 30, pets = ofMap("village") },
 	{ id = "kitchen", name = "Банка с печеньем", coins = 400, keys = 1, free = true, odds = { common = 52, rare = 29, epic = 15.5, legendary = 3.5 }, pity = 30, pets = ofMap("kitchen") },
 	{ id = "attic", name = "Сундук с игрушками", coins = 400, keys = 1, free = true, odds = { common = 52, rare = 29, epic = 15.5, legendary = 3.5 }, pity = 30, pets = ofMap("attic") },
+	{ id = "iceport", name = "Морской рундук", coins = 400, keys = 1, free = true, odds = { common = 52, rare = 29, epic = 15.5, legendary = 3.5 }, pity = 30, pets = ofMap("iceport") },
 	-- Золотой: только эпические и легендарные со всех карт
 	{ id = "gold", name = "Золотой сундук", coins = nil, keys = 5, free = false, odds = { epic = 85, legendary = 15 }, pity = 10, pets = from(function(pet)
 		return pet.rarity == "epic" or pet.rarity == "legendary"

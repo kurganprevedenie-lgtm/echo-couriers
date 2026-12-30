@@ -96,6 +96,22 @@ function DOORS.attic(k)
 	k.egg(0, 2.9, -0.48, 0.7, 0.62, 0.1, rgb(255, 205, 100))
 	k.egg(0, 1.5, -0.48, 1.3, 1.3, 0.1, rgb(95, 178, 170))
 end
+-- Иглу: снежные кирпичи дугой, дверца со снежинкой, сбоку полосатый буёк
+function DOORS.iceport(k)
+	local snow, ice = rgb(244, 249, 255), rgb(160, 218, 242)
+	basic(k, { frame = ice, door = rgb(226, 92, 84), mat = rgb(66, 160, 170), inside = rgb(255, 218, 140) })
+	k.egg(0, 2.4, 0.9, 5.4, 5.8, 2.2, rgb(214, 232, 248))
+	for i = 0, 8 do
+		local a = pi * i / 8
+		k.box(math.cos(a) * 2.5, 2.4 + math.sin(a) * 2.7, -0.1, 1.05, 1.05, 1, if i % 2 == 0 then snow else ice, turn(0, 0, a))
+	end
+	k.both(function(s) k.box(s * 2.35, 1, -0.1, 1, 2, 1, if s < 0 then snow else ice) end)
+	k.egg(3.4, 0.6, -0.8, 1.2, 1.1, 1.2, rgb(226, 92, 84))
+	k.up(3.4, 1.4, -0.8, 0.8, 0.6, snow)
+	k.egg(3.4, 2, -0.8, 0.5, 0.5, 0.5, rgb(255, 220, 130), nil, M.Neon)
+	k.g("door")
+	for j = 0, 2 do k.box(0, 2.6, -0.48, 1.4, 0.2, 0.08, snow, turn(0, 0, j * pi / 3)) end
+end
 
 local DoorModel = {}
 

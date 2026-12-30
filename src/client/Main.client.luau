@@ -468,6 +468,7 @@ local function parade(dt: number)
 	local before = clock
 	paradeTime = math.min(paradeTime + dt, plan.time)
 	clock = Parade.clock(plan, paradeTime)
+	Level.tick(clock) -- ледокол плывёт так же, как в поездках
 	for _, echo in echoes do
 		moveEcho(echo)
 	end

@@ -107,6 +107,15 @@ function C.attic_utka(k) spring(k, STEEL) end
 function C.attic_knop(k) k.up(0, 0, 0, 2.3, 0.16, STEEL, M.Metal) k.egg(0, 1.1, 0, 0.32, 0.6, 0.16, STEEL, nil, M.Metal) for i = 0, 4 do k.egg(0.2 + i * 0.22, 0.9 - i * 0.35 + math.sin(i * 1.6) * 0.15, 0, 0.35, 0.12, 0.12, RED, turn(0, 0, -0.9)) end end
 function C.attic_kubik(k) k.box(0, 0, 0, 1.6, 1.6, 1.6, BLUE, turn(0, 0.5, 0)) k.box(0, 0, 0, 1.2, 1.2, 1.66, GOLD, turn(0, 0.5, 0)) k.eyes(0.3, 0.2, -0.98, 0.34) k.egg(0, -0.3, -0.98, 0.5, 0.24, 0.1, RED) end
 function C.attic_uh(k) k.box(0, 0, 0, 0.24, 2, 0.16, INK) k.wedge(0, 1.05, 0, 0.6, 0.5, 0.16, INK) k.tube(0, -0.7, 0, 0.24, 0.7, 0.7, GOLD, FACE, M.Metal) k.box(0, 1.05, 0, 0.55, 0.55, 0.15, INK, turn(0, 0, pi / 4)) end
+-- «Ледяной порт»
+function C.lastik(k) k.box(0, -0.6, 0, 2.2, 0.8, 1.5, WOOD) for i = -1, 1 do local c = ({ BLUE, rgb(255, 150, 120), STEEL })[i + 2] k.egg(i * 0.62, 0.25, 0, 0.5, 1.3, 0.7, c, turn(0, 0, i * -0.2)) k.egg(i * 0.78, 0.95, 0, 0.7, 0.4, 0.16, c) k.egg(i * 0.55, -0.02, -0.36, 0.16, 0.16, 0.1, INK) end end
+function C.shlyop(k) k.egg(0, 0, 0, 1.9, 1.9, 1.9, RED) k.egg(0, 0, 0, 1.94, 0.5, 1.94, WHITE) k.egg(0, 0, 0, 0.5, 1.94, 1.94, GOLD) end
+function C.sosulka(k) k.box(0, 0, 0, 2.3, 1.5, 0.12, rgb(246, 226, 180)) k.both(function(s) k.up(s * 1.15, 0, 0, 1.7, 0.35, WOOD) end) for i = 0, 2 do k.egg(-0.5 + i * 0.5, 0.25 - i % 2 * 0.5, -0.08, 0.5, 0.35, 0.08, rgb(120, 200, 236)) end k.box(0.6, -0.3, -0.09, 0.5, 0.12, 0.06, RED, turn(0, 0, pi / 4)) k.box(0.6, -0.3, -0.09, 0.5, 0.12, 0.06, RED, turn(0, 0, -pi / 4)) end
+function C.plombir(k) for i, c in { RED, GOLD, BLUE, GREEN } do local x = (i - 2.5) * 0.6 k.egg(x, 0.2, 0, 0.5, 1.5, 0.5, c) k.egg(x, -0.5, -0.25, 0.5, 0.5, 1, c) k.up(x, 0.85, 0, 0.28, 0.54, WHITE) end end
+function C.migalych(k) k.egg(0, 0.35, 0, 1.6, 1.7, 1.6, rgb(255, 236, 150), nil, M.Neon) k.up(0, -0.75, 0, 0.8, 0.8, STEEL, M.Metal) k.up(0, -1.2, 0, 0.2, 0.5, INK) end
+function C.rogach(k) for i = 0, 4 do k.box(i * 0.06 - 0.1, -0.6 + i * 0.26, i * 0.02, 1.9, 0.2, 1.3, if i % 2 == 0 then WHITE else rgb(255, 226, 180), turn(0, i * 0.12, 0)) end k.box(0.1, 0.75, 0, 1.7, 0.1, 1.2, BLUE, turn(0, 0.5, 0)) k.egg(0.1, 0.83, 0, 0.5, 0.1, 0.5, RED) end
+function C.morzhiha(k) k.box(0, -0.3, 0, 0.4, 2, 0.3, rgb(64, 166, 172), turn(0, 0, 0.5)) k.box(-0.7, 0.85, 0, 0.45, 1.1, 0.34, rgb(64, 166, 172), turn(0, 0, 0.5)) k.box(-0.95, 0.7, -0.1, 0.4, 1, 0.3, WHITE, turn(0, 0, 0.5)) end
+function C.aisberg(k) k.up(0, -0.95, 0, 0.9, 0.24, rgb(236, 206, 160)) k.egg(0, 0.2, 0, 1.3, 2, 0.8, rgb(110, 66, 50)) k.egg(0, 0.85, 0, 1.1, 0.9, 0.7, WHITE) for i = 0, 3 do k.egg((i % 2 - 0.5) * 0.6, -0.2 + i // 2 * 0.5, -0.36, 0.16, 0.1, 0.1, GOLD) end end
 
 local CargoModel = {}
 

@@ -36,6 +36,10 @@
 
 Персонажи карты `src/shared/Attic.luau`: `attic_zayac` Заяц Пружин, `attic_lira` Балерина Лира, `attic_kit` Кит Лоскут, `attic_tim` Щелкунчик Тим, `attic_utka` Утка Фитиль, `attic_knop` Солдатик Кноп, `attic_kubik` Клоун Кубик, `attic_uh` Часовой Ух. Их детали лежат в `src/shared/AtticCharacterData.luau`, его собирает `maps/attic/convert.py`.
 
+## Ледяной порт
+
+Персонажи карты `src/shared/IcePort.luau`: `lastik` Докер Ластик, `shlyop` Тюлень Шлёп, `sosulka` Капитан Сосулька, `plombir` Боцман Пломбир, `migalych` Маячник Мигалыч, `rogach` Почтальон Рогач, `morzhiha` Моржиха Глыба, `aisberg` Айсберг Лёва. Их детали лежат в `src/shared/PortCharacter.luau`.
+
 ## Езда
 
 У каждого персонажа своя скорость, разгон, поворот и рост: `src/shared/Riders.luau`. Нового персонажа нужно вписать и туда.

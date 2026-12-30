@@ -9,6 +9,10 @@ local Items = require("../src/shared/Items")
 
 -- Старые карты прежние.
 for _, id in Level.ids do
+	if id == "iceport" then -- первая большая карта
+		assert(Level.sizeOf(id) == 268 and Level.batteryOf(id) == 40 and Stars.limit(id) == 80)
+		continue
+	end
 	assert(Level.sizeOf(id) == 204 and Level.batteryOf(id) == Config.Battery and #Level.routesOf(id) == 8, id)
 	assert(Stars.limit(id) == Config.Battery + 40, id)
 end

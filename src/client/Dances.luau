@@ -263,6 +263,8 @@ local GROUPS = {
 	Pearl = "extra",
 	-- «Садовый квартал»
 	Wing_L = "wingL", Wing_R = "wingR",
+	-- «Ледяной порт»
+	Hold_L = "armL", Hold_R = "armR", Toy = "extra",
 }
 
 local kit = {
@@ -280,6 +282,7 @@ local byLevel: { [string]: { [string]: Show } } = {
 	abyss = require(script.Parent:WaitForChild("AbyssDances"))(kit),
 	village = require(script.Parent:WaitForChild("VillageDances"))(kit),
 	attic = require(script.Parent:WaitForChild("AtticDances"))(kit),
+	iceport = require(script.Parent:WaitForChild("PortDances"))(kit),
 }
 
 function Dances.get(id: string): Show

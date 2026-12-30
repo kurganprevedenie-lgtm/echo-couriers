@@ -11,7 +11,7 @@ local ChestModel = {}
 -- Главный цвет сундука: им светится комната.
 ChestModel.glow = {
 	dock = rgb(90, 220, 255), moscow = rgb(255, 90, 90), garden = rgb(130, 235, 120),
-	abyss = rgb(60, 230, 210), village = rgb(255, 190, 110), kitchen = rgb(255, 160, 200), attic = rgb(170, 150, 255), gold = rgb(255, 214, 80),
+	abyss = rgb(60, 230, 210), village = rgb(255, 190, 110), kitchen = rgb(255, 160, 200), attic = rgb(170, 150, 255), iceport = rgb(140, 230, 255), gold = rgb(255, 214, 80),
 }
 
 -- Ящик с крышкой. Передняя стенка смотрит в -Z.
@@ -146,6 +146,28 @@ function builds.attic(k)
 	end
 	for _, x in { -2.2, 2.2 } do
 		for _, y in { 0.35, 1.9 } do k.egg(x, y, -1.45, 0.5, 0.5, 0.5, GOLD, nil, M.Metal) end
+	end
+end
+-- Морской рундук во льду: канаты, спасательный круг, на крышке пингвинёнок
+function builds.iceport(k)
+	local blue, rope = rgb(74, 126, 184), rgb(238, 214, 164)
+	box(k, { color = blue, trim = rgb(236, 244, 252), light = rgb(170, 240, 255) })
+	k.egg(-0.9, 3.75, 0, 2.2, 0.5, 1.9, WHITE) -- снег на крышке
+	k.egg(0.7, 4.35, 0, 1.15, 1.35, 1.05, rgb(44, 62, 110))
+	k.egg(0.7, 4.25, -0.2, 0.85, 1.05, 0.8, WHITE)
+	k.both(function(s)
+		k.egg(0.7 + s * 0.2, 4.62, -0.55, 0.15, 0.18, 0.08, rgb(34, 34, 46))
+		k.egg(0.7 + s * 0.62, 4.3, 0, 0.24, 0.75, 0.45, rgb(44, 62, 110), turn(0, 0, s * 0.4))
+	end)
+	k.egg(0.7, 4.45, -0.66, 0.26, 0.16, 0.3, rgb(255, 160, 60))
+	k.g("body")
+	for i = 0, 11 do -- спасательный круг
+		local a = i * math.pi / 6
+		k.egg(math.cos(a) * 0.72, 1.05 + math.sin(a) * 0.72, -1.62, 0.46, 0.46, 0.34, if i // 2 % 2 == 0 then rgb(226, 84, 76) else WHITE)
+	end
+	for i, x in { -1.75, 1.75 } do
+		k.up(x + (i - 1.5) * 1.3, 0.3, -1.5, 0.5, 0.9, rope)
+		k.box(x + (i - 1.5) * 1.6, 0.5, -0.6, 0.9, 1.4, 0.9, rgb(170, 226, 248), turn(0.1, i, 0.2))
 	end
 end
 function builds.gold(k)

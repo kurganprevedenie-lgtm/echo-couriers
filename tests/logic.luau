@@ -340,7 +340,7 @@ Level.select("dock")
 
 -- Езду проверили на «Доке 7», а маршруты, кружки и целую смену проверяем на каждой карте.
 assert(only == nil or Level.maps[only], "нет такой карты")
-for _, id in if only and Level.maps[only].draft then { only } else Level.ids do
+for _, id in Level.ids do
 	if only and id ~= only then
 		continue
 	end
