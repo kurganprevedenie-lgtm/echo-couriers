@@ -107,7 +107,7 @@ type Echo = { frames: { Recording.Frame }, robot: Part, joy: ParticleEmitter, sm
 local echoes: { Echo } = {}
 local player = makeRobot(Theme.Robot, 0)
 local smoke, joy = Effects.smoke(player), Effects.joy(player)
-local routeIndex, battery = 1, Config.Battery
+local routeIndex, battery = 1, Level.battery
 local state = "ready" -- ready | drive | cheer | scene | boom | grid | parade | over | travel. parade: все поездки смены разом, grid: ждём общего старта гонки, travel: все едут на следующую карту
 local canContinue = false -- проиграл в одиночной смене, раунд можно продолжить за Robux
 local finished = false -- все посылки доставлены
@@ -196,7 +196,7 @@ local function restartShift()
 	end
 	echoes = {}
 	taken = {}
-	routeIndex, battery = 1, Config.Battery
+	routeIndex, battery = 1, Level.battery
 	finished, raced = false, false
 	shiftTricks = 0
 	legTime, legCrashes = 0, 0
@@ -284,6 +284,7 @@ UserInputService.InputEnded:Connect(function(input)
 end)
 UserInputService.WindowFocusReleased:Connect(function()
 	wHeld = false
+	table.clear(touches) -- свернули игру с пальцем на экране: иначе машина поворачивала бы сама
 	body.dashTap = nil
 	body.dashRemaining = 0
 end)
@@ -565,9 +566,11 @@ local function travel(dt: number)
 end
 
 -- До старта видна вся карта, во время езды камера приближается и следует за роботом.
-local OVERVIEW_EYE, OVERVIEW_FOCUS = Vector3.new(0, 1.12, 0.55) * Level.size, Vector3.new(0, 0, Level.size * -0.04)
+local function overview(): (Vector3, Vector3) -- чем больше карта, тем дальше камера
+	return Vector3.new(0, 1.12, 0.55) * Level.size, Vector3.new(0, 0, Level.size * -0.04)
+end
 local FOLLOW_OFFSET = Vector3.new(0, 52, 30)
-local eye, focus = OVERVIEW_EYE, OVERVIEW_FOCUS
+local eye, focus = overview()
 
 local FOV, DASH_ZOOM = 70, 7
 local zoom = 0
@@ -577,7 +580,8 @@ local CLOSE_OFFSET = Vector3.new(0, 34, 22) -- крупный план пара�
 -- Камера парада: вся карта, потом по очереди самые интересные машины. План меняется сразу, как в кино.
 local function paradeCamera(dt: number)
 	local shot, index = Parade.shot(paradePlan :: Parade.Plan, paradeTime)
-	local wantedEye, wantedFocus = OVERVIEW_EYE * 0.72, OVERVIEW_FOCUS
+	local wantedEye, wantedFocus = overview()
+	wantedEye *= 0.72
 	if shot.trip then
 		local x, z = Recording.sample(paradeTrips[shot.trip].frames, clock)
 		wantedFocus = Vector3.new(x, 0, z)
@@ -598,7 +602,7 @@ local function updateCamera(dt: number)
 		paradeCamera(dt)
 		return
 	end
-	local wantedEye, wantedFocus = OVERVIEW_EYE, OVERVIEW_FOCUS
+	local wantedEye, wantedFocus = overview()
 	if state == "drive" or state == "cheer" or state == "boom" then
 		wantedFocus = Vector3.new(body.x, 0, body.z)
 		wantedEye = wantedFocus + FOLLOW_OFFSET

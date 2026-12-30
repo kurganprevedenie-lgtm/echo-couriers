@@ -250,7 +250,7 @@ local function shiftOk()
 		return path, stops
 	end
 
-	local echoes, battery = {}, Config.Battery
+	local echoes, battery = {}, Level.battery
 	for index, r in Level.routes do
 		local path, stops = planPath(r)
 		local cellTaken = false

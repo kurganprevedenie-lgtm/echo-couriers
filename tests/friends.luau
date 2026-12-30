@@ -2,7 +2,8 @@
 local Friends = require("../src/shared/Friends")
 local Rules = require("../src/shared/PetRules")
 local Level = require("../src/shared/Level")
-assert(Friends.total == 8 * #Level.ids, "персонажи карт не должны повторяться")
+local people = 0 for _, id in Level.ids do people += #Level.routesOf(id) end
+assert(Friends.total == people, "персонажи карт не должны повторяться")
 local p = Rules.new()
 assert(Friends.count(p.friends) == 0)
 assert(Friends.meet(p.friends, "dock", 2) and not Friends.meet(p.friends, "dock", 2) and p.friends.gaika == 2)

@@ -74,7 +74,7 @@ end
 local function draw(s: Stars.Shift)
 	local size = gui.AbsoluteSize
 	cardScale.Scale = math.clamp(math.min(size.X / 460, size.Y / 480), 0.6, 1.3)
-	local quick = s.time <= Stars.LIMIT
+	local quick = s.time <= Stars.limit(s.map)
 	-- Какие именно звёзды получены: видно, что улучшить в следующий раз.
 	local won = { true, quick and s.crashes <= Stars.CRASHES, quick and s.time <= Stars.PAR[s.map] }
 	reasons[1].Text = "Всё довёз"

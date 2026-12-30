@@ -6,6 +6,7 @@ local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local Config = require(Shared:WaitForChild("Config"))
+local Level = require(Shared:WaitForChild("Level"))
 local Sounds = require(script.Parent:WaitForChild("Sounds"))
 local setText = require(script.Parent:WaitForChild("SetText"))
 
@@ -145,7 +146,7 @@ for i = 1, 9 do
 	panel(track, "Divider", math.round(222 * i / 10) - 1, 0, 2, 14, ink, 0)
 end
 
-local shown = Config.Battery
+local shown = Level.battery
 local lastUpdate = os.clock()
 
 local function updateBattery(charge: number)
@@ -158,9 +159,9 @@ local function updateBattery(charge: number)
 	else
 		shown += (charge - shown) * (1 - math.exp(-12 * elapsed))
 	end
-	local ratio = charge / Config.Battery
+	local ratio = charge / Level.battery
 	local color = if ratio <= 0.2 then critical elseif ratio <= 0.5 then low else full
-	fill.Size = UDim2.fromScale(math.clamp(shown / Config.Battery, 0, 1), 1)
+	fill.Size = UDim2.fromScale(math.clamp(shown / Level.battery, 0, 1), 1)
 	fill.BackgroundColor3 = color
 	local left = math.ceil(charge)
 	timer.TextColor3 = color

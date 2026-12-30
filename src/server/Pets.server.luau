@@ -316,7 +316,7 @@ end
 -- report: { tricks, count, time, crashes }, рассказ игры игрока. Монеты за трюки ограничены, время и аварии проверяет Stars.honest.
 function actions.trip(player, session, map, route, report)
 	local now = os.clock()
-	if type(map) ~= "string" or type(route) ~= "number" or not table.find(Level.ids, map) or route % 1 ~= 0 or route < 1 or route > 8 then
+	if type(map) ~= "string" or type(route) ~= "number" or not table.find(Level.ids, map) or route % 1 ~= 0 or route < 1 or route > #Level.routesOf(map) then
 		return nil
 	elseif now - session.tripAt < PetRules.TRIP_TIME then
 		return nil
@@ -350,9 +350,10 @@ function actions.trip(player, session, map, route, report)
 	end
 	local base = PetRules.COINS_TRIP + PetRules.trickCoins(route, if type(report) == "table" then report.tricks else nil)
 	local shift, xp = nil, Season.XP.trip
-	if route == 8 then
+	local last = #Level.routesOf(map) -- у больших карт поездок больше восьми
+	if route == last then
 		local all = true
-		for i = 1, 8 do
+		for i = 1, last do
 			all = all and session.routes[i] == true
 		end
 		base += if all then PetRules.COINS_SHIFT else 0

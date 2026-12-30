@@ -3,6 +3,7 @@ local TweenService = game:GetService("TweenService")
 local Debris = game:GetService("Debris")
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local Config = require(Shared:WaitForChild("Config"))
+local Level = require(Shared:WaitForChild("Level"))
 local SoundFx = require(script.Parent:WaitForChild("SoundFx"))
 
 local Sounds = {}
@@ -97,7 +98,7 @@ function Sounds.update(view)
 		if left <= 5 and left >= 1 and left < math.ceil(last.battery) then
 			SoundFx.tick(left)
 		end
-		local critical = Config.Battery * 0.2
+		local critical = Level.battery * 0.2
 		if last.battery > critical and view.battery <= critical then
 			task.delay(0.16, pulse, signal, 1.9, 0.27, 0.09)
 			task.delay(0.32, pulse, signal, 1.9, 0.27, 0.09)

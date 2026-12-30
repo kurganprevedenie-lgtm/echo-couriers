@@ -49,7 +49,8 @@
 - Новичок (меньше трёх доставок, сундуков не открывал) сразу едет без меню. Что подсказать, решает `src/shared/Lesson.luau` (тест `tests/lesson.luau`), рисуют `UiHint.luau` и `UiInvite.luau`. В его первой поездке батарея не тратится. В Studio без сохранений новичок выключен, включить для проверки: `Config.TestNewcomer`.
 - Надписи, которые обновляются каждый кадр, ставь через `src/client/SetText.luau`.
 - Трюк «Впритирку» и серии: `src/shared/Tricks.luau` (тест `tests/tricks.luau`), надпись `UiTricks.luau`, потолок монет на сервере в `PetRules.trickCoins`. Смешная авария (шапки, гайки, звёзды, ворчание эха): `src/client/Silly.luau`.
-- Парад эхо после восьмой доставки (все поездки разом и быстро, состояние `parade` в Main): `src/shared/Parade.luau` (тест `tests/parade.luau`), надписи `UiParade.luau`. В гонке его нет.
+- Число поездок, размер и заряд у каждой карты свои: `Level.routesOf`, `Level.sizeOf`, `Level.batteryOf` (поля `size` и `battery` в таблице `maps`, по умолчанию 204 и `Config.Battery`). Число 8 в коде не писать (тест `tests/bigmap.luau`).
+- Парад эхо после последней доставки (все поездки разом и быстро, состояние `parade` в Main): `src/shared/Parade.luau` (тест `tests/parade.luau`), надписи `UiParade.luau`. В гонке его нет.
 - Звёзды и рекорды за смену: `src/shared/Stars.luau` (тест `tests/stars.luau`, время на третью звезду в `Stars.PAR`, новой карте нужна своя строка). Лежат в том же сохранении `Pets_v1`, поле `maps`. Сервер проверяет отчёт о поездке (`Stars.honest`). Итог на экране: `UiStars.luau`.
 - Задания дня: `src/shared/Quests.luau` (тест `tests/quests.luau`), у всех игроков одинаковые, награду сервер выдаёт сам через `PetRules.quest`. Вкладка «Задания» и плашка в `UiPets.luau`.
 - Питомец в поездке моргает (`PetModel.shut`), радуется доставке, пугается удара и засыпает на стоянке: `PetFollow.client.luau`. Слова персонажа о поездке: `src/shared/Remarks.luau` (тест `tests/remarks.luau`).

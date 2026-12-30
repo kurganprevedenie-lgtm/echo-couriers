@@ -5,10 +5,10 @@ local Rules = require("../src/shared/PetRules")
 
 for _, id in Level.ids do
 	local par = Stars.PAR[id]
-	assert(par and par < Stars.LIMIT, id .. ": третья звезда невозможна или достаётся даром")
+	assert(par and par < Stars.limit(id), id .. ": третья звезда невозможна или достаётся даром")
 	assert(Stars.count(id, par, 0) == 3 and Stars.count(id, par + 1, 0) == 2 and Stars.count(id, par + 1, 99) == 1 and Stars.count(id, par, 99) == 2)
-	assert(Stars.count(id, Stars.LIMIT + 1, 0) == 1, "продолжение за Robux не даёт больше одной звезды")
-	for route = 1, 8 do
+	assert(Stars.count(id, Stars.limit(id) + 1, 0) == 1, "продолжение за Robux не даёт больше одной звезды")
+	for route = 1, #Level.routesOf(id) do
 		local fast = Stars.fastest(id, route)
 		assert(fast > 0.3 and fast < 10, id .. route)
 		assert(Stars.honest(id, route, { time = fast + 1, crashes = 0 }, fast + 3))

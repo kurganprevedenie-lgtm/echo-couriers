@@ -1,5 +1,7 @@
 -- Карты: стены и маршруты. x и z в studs, центр карты 0, 0.
+-- Большая карта: в таблице maps добавь size (ширина, studs) и battery (секунды на смену). Поездок может быть сколько угодно.
 -- «Док 7» здесь, круглый «Садовый квартал» в Garden.luau, «Москва» целиком в Moscow.luau, «Abyss 8» в Abyss.luau.
+local Config = require("./Config")
 local Abyss = require("./Abyss")
 local Attic = require("./Attic")
 local Garden = require("./Garden")
@@ -44,7 +46,7 @@ local routes: { Route } = {
 	{ id = "nol", name = "Стажёр Ноль", line = "Первый рабочий день. Груз: собственная инструкция.", after = "Инструкцию доставил! Надо было сначала прочитать.", sx = 88, sz = 86, yaw = math.pi / 2, gx = -45, gz = -66, cx = 95, cz = -40 },
 }
 
-local maps = {
+local maps: { [string]: any } = {
 	dock = { name = "Док 7", badge = "ДОК 7", walls = walls, routes = routes },
 	moscow = { name = "Москва", badge = "МОСКВА", walls = Moscow.walls, routes = Moscow.routes, firstRider = Moscow.firstRider },
 	garden = { name = "Садовый квартал", badge = "САД", walls = {}, routes = Garden.routes, curves = Garden.curves, rim = Garden.rim, firstRider = "sputnik" },
@@ -54,7 +56,7 @@ local maps = {
 	attic = { name = "Чердак после полуночи", badge = "ЧЕРДАК", walls = Attic.walls, routes = Attic.routes, curves = Attic.curves, firstRider = "kit_mayak" },
 }
 
-local Level = { id = "dock", badge = maps.dock.badge, ids = { "dock", "moscow", "garden", "abyss", "village", "kitchen", "attic" }, size = 204, walls = walls, routes = routes, curves = {} :: { Curve }, rim = nil :: number?, firstRider = nil :: string? }
+local Level = { id = "dock", badge = maps.dock.badge, ids = { "dock", "moscow", "garden", "abyss", "village", "kitchen", "attic" }, size = 204, battery = Config.Battery, walls = walls, routes = routes, curves = {} :: { Curve }, rim = nil :: number?, firstRider = nil :: string? }
 
 -- Все персонажи со всех карт: по этому списку Cutscene проверяет имена моделей.
 Level.couriers = { village_courier = true } :: { [string]: boolean }
@@ -71,6 +73,16 @@ function Level.select(id: string)
 	Level.id, Level.badge, Level.walls, Level.routes = id, map.badge, map.walls, map.routes
 	Level.curves, Level.rim = map.curves or {}, map.rim
 	Level.firstRider = map.firstRider
+	Level.size, Level.battery = Level.sizeOf(id), Level.batteryOf(id)
+end
+
+-- Размер и заряд любой карты, не переключая текущую: нужны серверу.
+function Level.sizeOf(id: string): number
+	return maps[id].size or 204
+end
+
+function Level.batteryOf(id: string): number
+	return maps[id].battery or Config.Battery
 end
 
 function Level.nameOf(id: string): string
@@ -144,5 +156,7 @@ function Level.terrainAt(x: number, z: number): (string, number)
 	if Level.id == "village" then return Village.terrainAt(x, z) end
 	return "normal", 1
 end
+
+Level.maps = maps -- тест tests/bigmap.luau добавляет сюда пробную большую карту
 
 return Level

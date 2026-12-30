@@ -16,7 +16,9 @@ local Stars = {
 }
 
 -- Больше этого заряда за смену не собрать. Дольше ехал только тот, кто продолжил раунд: ему одна звезда и без рекорда.
-Stars.LIMIT = Config.Battery + 8 * Config.CellBonus
+function Stars.limit(map: string): number
+	return Level.batteryOf(map) + #Level.routesOf(map) * Config.CellBonus
+end
 
 -- Быстрее этого по прямой до цели не доехать.
 function Stars.fastest(map: string, route: number): number
@@ -40,7 +42,7 @@ function Stars.honest(map: string, route: number, report: any, wall: number?): b
 end
 
 function Stars.count(map: string, time: number, crashes: number): number
-	if time > Stars.LIMIT then
+	if time > Stars.limit(map) then
 		return 1
 	end
 	return 1 + (if crashes <= Stars.CRASHES then 1 else 0) + (if time <= Stars.PAR[map] then 1 else 0)
@@ -52,7 +54,7 @@ function Stars.finish(maps: { [string]: Best }, map: string, time: number, crash
 	local best = maps[map] or { stars = 0, time = 0 }
 	local stars = Stars.count(map, time, crashes)
 	local fresh = math.max(stars - best.stars, 0)
-	local record = time <= Stars.LIMIT and (best.time == 0 or time < best.time)
+	local record = time <= Stars.limit(map) and (best.time == 0 or time < best.time)
 	maps[map] = { stars = math.max(stars, best.stars), time = if record then time else best.time }
 	return { map = map, stars = stars, time = time, crashes = crashes, record = record, before = best.time, fresh = fresh, coins = fresh * Stars.COINS }
 end
