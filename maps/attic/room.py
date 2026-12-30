@@ -114,6 +114,35 @@ for k, (x, z) in enumerate(((146, 74), (160, 84), (142, 92))):
     egg(x, FLOOR + 28, z, 7.5, 9, 7.5, CREAM)
     can(x, FLOOR + 23.5, z, 6.6, 2, RED)
 
+# Книги и коробки по углам
+for s in (-1, 1):
+    x = s * 226
+    for k, (w, h, d, dx, y, dz, t) in enumerate(((52, 34, 44, 0, 17, 0, 8), (40, 28, 36, -3, 48, 2, -12), (28, 20, 26, 4, 72, -2, 20))):
+        c = ((188, 140, 98), (172, 124, 88), (202, 156, 110))[(k + (s > 0)) % 3]
+        a = math.radians(t * s)
+        box(x + dx, FLOOR + y, -184 + dz, w, h, d, c, turn=(0, t * s, 0))
+        box(x + dx, FLOOR + y + 0.3, -184 + dz, 6, h + 0.5, d + 0.6, (224, 196, 150), turn=(0, t * s, 0))
+        box(x + dx + math.sin(a) * (d / 2 + 0.3) + math.cos(a) * w * 0.28, FLOOR + y, -184 + dz + math.cos(a) * (d / 2 + 0.3) - math.sin(a) * w * 0.28, w * 0.24, h * 0.3, 0.6, CREAM, turn=(0, t * s, 0))
+    # открытая коробка с ёлочными шарами
+    x = s * 214
+    box(x, FLOOR + 1, 96, 44, 2, 36, (150, 106, 78))
+    for t in (-1, 1):
+        box(x + t * 21.4, FLOOR + 11, 96, 1.6, 22, 36, (188, 140, 98))
+        box(x, FLOOR + 11, 96 + t * 17.4, 44, 22, 1.6, (176, 128, 90))
+        box(x + t * 29, FLOOR + 20, 96, 17, 1.2, 36, (204, 158, 112), turn=(0, 0, -t * 24))
+    for k, (dx, dz, d, c) in enumerate(((-12, -6, 15, RED), (4, -8, 13, TEAL), (13, 5, 14, BRASS), (-4, 7, 14, BLUE), (-15, 8, 10, GLOW))):
+        egg(x + dx, FLOOR + 18 + k % 2 * 2, 96 + dz, d, d, d, c)
+        can(x + dx, FLOOR + 18 + k % 2 * 2 + d / 2, 96 + dz, 3, 2, BRASS)
+    # стопка книг: одна раскрыта сверху
+    x = s * 232
+    for k, (w, d, h, c, t) in enumerate(((50, 38, 9, TEAL, 7), (46, 34, 11, RED, -8), (42, 32, 8, PLUM, 12), (44, 34, 10, (178, 112, 66), -3))):
+        y = FLOOR + (4.5, 14.5, 24, 33)[k]
+        box(x, y, -92, w, h, d, c, turn=(0, t, 0))
+        box(x - s * 1.4, y, -92, w, h - 2.6, d - 2, CREAM, turn=(0, t, 0))
+    for t in (-1, 1):
+        box(x + t * 11, FLOOR + 40, -92, 22, 2.6, 28, CREAM, turn=(0, 0, t * 12))
+        box(x + t * 11, FLOOR + 38.4, -92, 23.4, 1, 30, BLUE, turn=(0, 0, t * 12))
+
 # Картины в рамах у стены
 for x, w, h, c, t in ((-92, 48, 58, BLUE, 5), (98, 56, 44, TEAL, -6)):
     box(x, 14, BACK + 14, w, h, 4, BRASS, "Wood", (-10, 0, t))

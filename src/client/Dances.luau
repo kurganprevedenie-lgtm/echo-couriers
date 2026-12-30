@@ -277,6 +277,7 @@ local kit = {
 }
 -- Для каждой карты свой список. На «Доке 7» работает shows из этого файла.
 local byLevel: { [string]: { [string]: Show } } = {
+	kitchen = require(script.Parent:WaitForChild("KitchenDances"))(kit),
 	garden = require(script.Parent:WaitForChild("GardenDances"))(kit),
 	moscow = require(script.Parent:WaitForChild("MoscowDances"))(kit),
 	abyss = require(script.Parent:WaitForChild("AbyssDances"))(kit),
