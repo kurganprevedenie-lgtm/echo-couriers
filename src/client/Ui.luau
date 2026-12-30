@@ -326,7 +326,7 @@ end
 function Ui.update(view: View)
 	Sounds.update(view)
 	VillageTerrainWidget.update(terrainLabel, view.state, view.surface)
-	gui.Enabled = view.state ~= "scene" and view.state ~= "travel" and view.state ~= "parade" and view.state ~= "photo" and view.state ~= "menu"
+	gui.Enabled = view.state ~= "scene" and view.state ~= "travel" and view.state ~= "parade" and view.state ~= "photo" and view.state ~= "boss" and view.state ~= "menu"
 	bag.Visible = not (view.state == "over" and view.battery > 0) -- место для звёзд и кнопки
 	retry.Visible = view.state == "drive"
 	leave.Visible = not (view.race and phone) -- в гонке на телефоне там список мест

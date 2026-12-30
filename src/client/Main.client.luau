@@ -54,6 +54,7 @@ local UiPhoto = require(script.Parent:WaitForChild("UiPhoto"))
 local FriendGhost = require(script.Parent:WaitForChild("FriendGhost"))
 local Pad = require(script.Parent:WaitForChild("Pad"))
 local UiInvite = require(script.Parent:WaitForChild("UiInvite"))
+local BossMode = require(script.Parent:WaitForChild("BossMode"))
 
 type Look = { Color: Color3, Material: Enum.Material }
 
@@ -126,7 +127,7 @@ local echoes: { Echo } = {}
 local player = makeRobot(false)
 local smoke, joy = Effects.smoke(player), Effects.joy(player)
 local routeIndex, battery = 1, Level.battery
-local state = "ready" -- menu | ready | drive | cheer | scene | boom | grid | parade | photo | over | travel. parade: все поездки смены разом, photo: парад замер, ребёнок снимает, grid: ждём общего старта гонки, travel: все едут на следующую карту
+local state = "ready" -- menu | ready | drive | cheer | scene | boom | grid | boss | parade | photo | over | travel. boss: битва в конце смены, parade: все поездки смены разом, photo: парад замер, ребёнок снимает, grid: ждём общего старта гонки, travel: все едут на следующую карту
 local canContinue = false -- проиграл в одиночной смене, раунд можно продолжить за Robux
 local finished = false -- все посылки доставлены
 local raced = false -- эта смена была гонкой
@@ -613,6 +614,23 @@ local function parade(dt: number)
 	state = "over"
 end
 
+-- Все посылки развезены: в конце каждой карты ждёт свой босс, после него парад.
+local function startBoss()
+	local robots = {}
+	for _, echo in echoes do
+		echo.robot.Parent = world
+		table.insert(robots, echo.robot)
+	end
+	effects = {}
+	Silly.stop()
+	ItemsView.show(world, {})
+	Doorstep.hide()
+	cellModels[routeIndex].Parent = nil
+	goal.Position = Vector3.new(goal.Position.X, -20, goal.Position.Z) -- то же место, но под землёй: по нему узнают, кто за рулём
+	state = "boss"
+	BossMode.start({ world = world, player = player, robots = robots, place = place, ride = body.ride, x = body.x, z = body.z, done = startParade })
+end
+
 -- Следующая поездка или конец смены. Законченная поездка становится эхом.
 local function nextTrip()
 	UiPets.endTry() -- примерка была на одну поездку
@@ -621,7 +639,7 @@ local function nextTrip()
 		if Race.active or raced then
 			state = "over"
 		else
-			startParade()
+			startBoss()
 		end
 		return
 	end
@@ -692,6 +710,7 @@ local function travel(dt: number)
 	if travelTo and travelTime >= Travel.switchAt then
 		Doorstep.hide()
 		buildLevel(travelTo)
+		routeIndex = 1 -- у новой карты поездок может быть меньше: с 12-й в «Луна-парке» на «Док 7», где их 8
 		travelTo = nil
 	end
 	if travelTime < Travel.time then
@@ -782,6 +801,7 @@ startRoute()
 
 -- Гонка: у всех новая смена и общий старт. После неё можно ехать дальше одному.
 Race.onStart = function()
+	BossMode.stop()
 	if state == "menu" then
 		Race.exit() -- гонка началась в ту секунду, когда игрок уходил в меню
 		return
@@ -845,6 +865,7 @@ local function toMenu()
 	if state == "menu" or Continue.busy or UiPets.open then
 		return
 	end
+	BossMode.stop()
 	Race.leave()
 	UiPets.endTry()
 	UiInvite.hide()
@@ -930,6 +951,8 @@ RunService.RenderStepped:Connect(function(dt)
 		travel(dt)
 	elseif state == "boom" then
 		boom(dt)
+	elseif state == "boss" then
+		BossMode.update(dt)
 	elseif state == "parade" then
 		parade(dt)
 	elseif state == "photo" then
@@ -942,7 +965,7 @@ RunService.RenderStepped:Connect(function(dt)
 	joy.Enabled = (won and state ~= "ready") or ((state == "parade" or state == "photo") and not Recording.active(frames, clock))
 	smoke.Enabled = crashedAt ~= nil and ((state ~= "parade" and state ~= "photo") or clock >= crashedAt)
 	smoke.Rate = 15 + crashes * 12 -- чем больше ударов, тем гуще дым
-	if state ~= "scene" and state ~= "travel" then
+	if state ~= "scene" and state ~= "travel" and state ~= "boss" then
 		updateCamera(dt)
 	end
 	ItemsView.update(player, effects, clock)
