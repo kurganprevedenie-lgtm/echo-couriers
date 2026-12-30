@@ -1,6 +1,7 @@
 """Стенд: запускает всю игру без Studio. Из папки проекта:
   python3 tests/stand/run.py drive             бот проезжает все карты и переходит на следующую
   python3 tests/stand/run.py drive mine aul    только эти карты
+  python3 tests/stand/run.py boss              сразу битва с боссом каждой карты: проиграть, повторить, победить
   python3 tests/stand/run.py weight            сколько у карт деталей и теней
 Нужен luau (или путь к нему в переменной LUAU). Картинку, звук и настоящую скорость стенд не проверяет: Play в Studio всё равно нужен.
 """
@@ -20,6 +21,8 @@ def run(what, name, folder):
     boot = read("boot.luau")
     cut = boot.index("local pn=mk(")
     models = subprocess.run([sys.executable, os.path.join(HERE, "models.py"), "."], capture_output=True, text=True, check=True).stdout
+    if what in ("drive", "boss"):
+        models += "\n" + read("bossbot.luau")
     driver, out = os.path.join(folder, name + "_in.luau"), os.path.join(folder, name + ".luau")
     ru = 'do local l=R.service("LocalizationService") l.__p.RobloxLocaleId="ru-ru" l.__p.SystemLocaleId="ru-ru" end\n'
     open(driver, "w", encoding="utf-8").write(ru + boot[:cut] + models + boot[cut:] + "\n" + read(what + ".luau"))
@@ -40,7 +43,7 @@ def run(what, name, folder):
 
 def main():
     what = sys.argv[1] if len(sys.argv) > 1 else "drive"
-    assert what in ("drive", "weight"), __doc__
+    assert what in ("drive", "weight", "boss"), __doc__
     names, bad = sys.argv[2:] or ids(), 0
     with tempfile.TemporaryDirectory() as folder, ThreadPoolExecutor(min(5, os.cpu_count() or 2)) as pool:
         for name, text in pool.map(lambda n: run(what, n, folder), names):
@@ -48,6 +51,9 @@ def main():
             if what == "weight":
                 line = re.search(r"^WEIGHT.*", text, re.M)
                 ok, note = bool(line) and not broken, line.group(0)[7:] if line else ""
+            elif what == "boss":
+                line = re.search(r"^BOSS DONE.*", text, re.M)
+                ok, note = bool(line) and not broken, line.group(0)[10:] if line else ""
             else:
                 done, now = re.search(r"^DONE\t(\d+)", text, re.M), re.search(r"^LEVEL NOW\t(\w+)", text, re.M)
                 ok = bool(done and now and now.group(1) != name) and not broken

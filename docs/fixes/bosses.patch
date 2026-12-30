@@ -1,0 +1,123 @@
+diff --git a/src/client/Main.client.luau b/src/client/Main.client.luau
+index 97eab45..b211cbd 100644
+--- a/src/client/Main.client.luau
++++ b/src/client/Main.client.luau
+@@ -54,6 +54,7 @@ local UiPhoto = require(script.Parent:WaitForChild("UiPhoto"))
+ local FriendGhost = require(script.Parent:WaitForChild("FriendGhost"))
+ local Pad = require(script.Parent:WaitForChild("Pad"))
+ local UiInvite = require(script.Parent:WaitForChild("UiInvite"))
++local BossMode = require(script.Parent:WaitForChild("BossMode"))
+ 
+ type Look = { Color: Color3, Material: Enum.Material }
+ 
+@@ -126,7 +127,7 @@ local echoes: { Echo } = {}
+ local player = makeRobot(Theme.Robot, 0)
+ local smoke, joy = Effects.smoke(player), Effects.joy(player)
+ local routeIndex, battery = 1, Level.battery
+-local state = "ready" -- menu | ready | drive | cheer | scene | boom | grid | parade | photo | over | travel. parade: все поездки смены разом, photo: парад замер, ребёнок снимает, grid: ждём общего старта гонки, travel: все едут на следующую карту
++local state = "ready" -- menu | ready | drive | cheer | scene | boom | grid | boss | parade | photo | over | travel. boss: битва в конце смены, parade: все поездки смены разом, photo: парад замер, ребёнок снимает, grid: ждём общего старта гонки, travel: все едут на следующую карту
+ local canContinue = false -- проиграл в одиночной смене, раунд можно продолжить за Robux
+ local finished = false -- все посылки доставлены
+ local raced = false -- эта смена была гонкой
+@@ -276,7 +277,7 @@ UserInputService.InputBegan:Connect(function(input, processed)
+ 		return
+ 	end
+ 	usesTouch = input.UserInputType == Enum.UserInputType.Touch
+-	if state == "cheer" or state == "boom" or state == "grid" or state == "photo" or Continue.busy or UiPets.open or UiInvite.open then
++	if state == "cheer" or state == "boom" or state == "grid" or state == "photo" or state == "boss" or Continue.busy or UiPets.open or UiInvite.open then
+ 		return
+ 	elseif Pad.is(input) and (state == "scene" or state == "travel" or state == "parade") and not Pad.isSkip(input) then
+ 		return -- стик и курки сцену не пропускают
+@@ -600,6 +601,23 @@ local function parade(dt: number)
+ 	state = "over"
+ end
+ 
++-- Все посылки развезены: в конце каждой карты ждёт свой босс, после него парад.
++local function startBoss()
++	local robots = {}
++	for _, echo in echoes do
++		echo.robot.Parent = world
++		table.insert(robots, echo.robot)
++	end
++	effects = {}
++	Silly.stop()
++	ItemsView.show(world, {})
++	Doorstep.hide()
++	cellModels[routeIndex].Parent = nil
++	goal.Position = Vector3.new(0, -20, 0)
++	state = "boss"
++	BossMode.start({ world = world, player = player, robots = robots, place = place, ride = body.ride, x = body.x, z = body.z, done = startParade })
++end
++
+ -- Следующая поездка или конец смены. Законченная поездка становится эхом.
+ local function nextTrip()
+ 	UiPets.endTry() -- примерка была на одну поездку
+@@ -608,7 +626,7 @@ local function nextTrip()
+ 		if Race.active or raced then
+ 			state = "over"
+ 		else
+-			startParade()
++			startBoss()
+ 		end
+ 		return
+ 	end
+@@ -756,6 +774,7 @@ startRoute()
+ 
+ -- Гонка: у всех новая смена и общий старт. После неё можно ехать дальше одному.
+ Race.onStart = function()
++	BossMode.stop()
+ 	if state == "menu" then
+ 		Race.exit() -- гонка началась в ту секунду, когда игрок уходил в меню
+ 		return
+@@ -819,6 +838,7 @@ local function toMenu()
+ 	if state == "menu" or Continue.busy or UiPets.open then
+ 		return
+ 	end
++	BossMode.stop()
+ 	Race.leave()
+ 	UiPets.endTry()
+ 	UiInvite.hide()
+@@ -904,6 +924,8 @@ RunService.RenderStepped:Connect(function(dt)
+ 		travel(dt)
+ 	elseif state == "boom" then
+ 		boom(dt)
++	elseif state == "boss" then
++		BossMode.update(dt)
+ 	elseif state == "parade" then
+ 		parade(dt)
+ 	elseif state == "photo" then
+@@ -916,7 +938,7 @@ RunService.RenderStepped:Connect(function(dt)
+ 	joy.Enabled = (won and state ~= "ready") or ((state == "parade" or state == "photo") and not Recording.active(frames, clock))
+ 	smoke.Enabled = crashedAt ~= nil and ((state ~= "parade" and state ~= "photo") or clock >= crashedAt)
+ 	smoke.Rate = 15 + crashes * 12 -- чем больше ударов, тем гуще дым
+-	if state ~= "scene" and state ~= "travel" then
++	if state ~= "scene" and state ~= "travel" and state ~= "boss" then
+ 		updateCamera(dt)
+ 	end
+ 	ItemsView.update(player, effects, clock)
+diff --git a/src/client/Ui.luau b/src/client/Ui.luau
+index 6f74a20..e6b9d35 100644
+--- a/src/client/Ui.luau
++++ b/src/client/Ui.luau
+@@ -308,7 +308,7 @@ end
+ function Ui.update(view: View)
+ 	Sounds.update(view)
+ 	VillageTerrainWidget.update(terrainLabel, view.state, view.surface)
+-	gui.Enabled = view.state ~= "scene" and view.state ~= "travel" and view.state ~= "parade" and view.state ~= "photo" and view.state ~= "menu"
++	gui.Enabled = view.state ~= "scene" and view.state ~= "travel" and view.state ~= "parade" and view.state ~= "photo" and view.state ~= "boss" and view.state ~= "menu"
+ 	bag.Visible = not (view.state == "over" and view.battery > 0) -- место для звёзд и кнопки
+ 	retry.Visible = view.state == "drive"
+ 	leave.Visible = not (view.race and phone) -- в гонке на телефоне там список мест
+diff --git a/src/client/UiRace.luau b/src/client/UiRace.luau
+index 26cf5f1..3f50d20 100644
+--- a/src/client/UiRace.luau
++++ b/src/client/UiRace.luau
+@@ -100,7 +100,7 @@ local lastNumber = 0
+ local hidPlayers = false
+ 
+ function UiRace.update(view: any)
+-	gui.Enabled = view.state ~= "scene" and view.state ~= "travel" and view.state ~= "parade" and view.state ~= "photo" and view.state ~= "menu"
++	gui.Enabled = view.state ~= "scene" and view.state ~= "travel" and view.state ~= "parade" and view.state ~= "photo" and view.state ~= "boss" and view.state ~= "menu"
+ 
+ 	-- На телефоне в пути кнопка попадала бы под палец.
+ 	button.Visible = not view.active and not (phone and view.state == "drive")
