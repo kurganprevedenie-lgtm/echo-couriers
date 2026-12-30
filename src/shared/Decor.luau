@@ -8,7 +8,8 @@ local Waters = require("./Waters")
 local Track = (require("./AtticData") :: any).track
 
 export type Spot = { x: number, z: number, yaw: number, n: number, nook: boolean? } -- n: порядковый номер, по нему вид предмета
-local Decor = { ROADS = 44, EDGES = 60, WALLS = 34, NOOKS = 9 }
+export type Known = { ways: { any }, roads: { Spot }, edges: { Spot }, walls: { Spot } }
+local Decor = { known = {} :: { [string]: Known },  ROADS = 44, EDGES = 60, WALLS = 34, NOOKS = 9 }
 
 local function far(ax: number, az: number, bx: number, bz: number): number
 	return math.sqrt((ax - bx) ^ 2 + (az - bz) ^ 2)
@@ -184,6 +185,16 @@ function Decor.walls(ways: { any }, rest: (() -> ())?): { Spot }
 		end
 	end
 	return list
+end
+
+-- Всё сразу и один раз на карту: считать дорого, а нужно и мелочам, и зверям.
+function Decor.all(rest: (() -> ())?): Known
+	local id = Level.id
+	if not Decor.known[id] then
+		local ways = Decor.ways(rest)
+		Decor.known[id] = { ways = ways, roads = Decor.roads(ways), edges = Decor.edges(ways), walls = Decor.walls(ways, rest) }
+	end
+	return Decor.known[id]
 end
 
 return Decor

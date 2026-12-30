@@ -67,8 +67,8 @@ local function build()
 			coroutine.yield() -- карта сменилась: эта постройка больше не проснётся
 		end
 	end
-	local ways = Decor.ways(pause)
-	for kind, list in { road = Decor.roads(ways), edge = Decor.edges(ways) } do
+	local all = Decor.all(pause)
+	for kind, list in { road = all.roads, edge = all.edges } do
 		local draw = (Models :: any)[kind][id]
 		for _, s in list do
 			local body = PetModel.make("Decor", function(k)
@@ -82,7 +82,7 @@ local function build()
 			end
 		end
 	end
-	local walls = Decor.walls(ways, pause)
+	local walls = all.walls
 	local homes = Festive.spots(Level)
 	for _, s in walls do
 		local at = move(s.x, 0, s.z) * turn(0, s.yaw, 0)
