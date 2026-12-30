@@ -81,6 +81,25 @@ local function coin(parent: Instance, x: number, y: number, d: number)
 end
 
 -- Окошко с моделью: питомец или сундук.
+-- Модели в окошках собираем понемногу каждый кадр, иначе на телефоне вкладка открывается рывком.
+local waiting: { () -> () } = {}
+local function soon(holder: GuiObject, make: () -> ViewportFrame)
+	table.insert(waiting, function()
+		if holder.Parent then -- карточку могли уже убрать
+			make().ZIndex = 0 -- надписи карточки остаются сверху
+		end
+	end)
+end
+local function buildSome()
+	local start = os.clock()
+	repeat
+		local make = table.remove(waiting, 1)
+		if make then
+			make()
+		end
+	until not make or os.clock() - start > 0.003
+end
+
 type Window = { gui: ViewportFrame, body: any, isChest: boolean }
 local function window(parent: Instance, id: string, dark: boolean?): Window
 	local v = new("ViewportFrame", parent, {
@@ -230,8 +249,11 @@ local function drawCards(chest: Pets.Chest)
 			local pet = Pets.byId[id]
 			local card = frame(cardsRow, left + (i - 1) * (w + 6), 9, w, 108, NIGHT, 10)
 			edge(card, COLORS[pet.rarity], 3)
-			local view = window(card, id)
-			view.gui.Size = UDim2.new(1, 0, 0, 80)
+			soon(card, function()
+				local view = window(card, id).gui
+				view.Size = UDim2.new(1, 0, 0, 80)
+				return view
+			end)
 			local odds = text(card, 0, 82, w, 22, "", if w > 70 then 15 else 13, COLORS[pet.rarity]:Lerp(CREAM, 0.35), Enum.Font.GothamBlack)
 			table.insert(cards, card)
 			table.insert(cardOdds, { label = odds, id = id })
@@ -809,8 +831,11 @@ local function refreshSkins()
 		if not cell then
 			local b = new("TextButton", garage, { Position = UDim2.fromOffset(14 + (i - 1) % 4 * 150, 76 + (i - 1) // 4 * 148), Size = UDim2.fromOffset(142, 140), BackgroundColor3 = NIGHT, Text = "", BorderSizePixel = 0 })
 			round(b, 14)
-			local v = carWindow(b, skin.id)
-			v.Size = UDim2.new(1, 0, 0, 108)
+			soon(b, function()
+				local v = carWindow(b, skin.id)
+				v.Size = UDim2.new(1, 0, 0, 108)
+				return v
+			end)
 			local mark = frame(b, 28, 113, 20, 20, GOLD, 10)
 			edge(mark, rgb(214, 140, 40), 2)
 			cell = {
@@ -908,8 +933,11 @@ local function rewardCard(step: number, reward: Season.Reward, gold: boolean)
 		new("UIGradient", bar, { Color = colorsOf(reward.trail) })
 		name = `След «{Shop.trailName[reward.trail]}»`
 	elseif reward.skin then
-		local v = carWindow(f, reward.skin)
-		v.Size = UDim2.new(1, 0, 0, 90)
+		soon(f, function()
+			local v = carWindow(f, reward.skin :: string)
+			v.Size = UDim2.new(1, 0, 0, 90)
+			return v
+		end)
 		name = Skins.byId[reward.skin].name
 	end
 	text(f, 3, 88, STEP_W - 14, 36, name, 13, CREAM, Enum.Font.GothamBlack)
@@ -1105,9 +1133,13 @@ local function makeGood(item: Shop.Item): Good
 	if ICON[item.key] then
 		text(icon, 0, 0, 84, 106, ICON[item.key], 50)
 	elseif item.pets then
-		window(icon, item.pets[1])
+		soon(icon, function()
+			return window(icon, item.pets[1]).gui
+		end)
 	elseif item.skins then
-		carWindow(icon, item.skins[1])
+		soon(icon, function()
+			return (carWindow(icon, item.skins[1]))
+		end)
 		if item.trails then
 			local bar = frame(icon, 12, 84, 60, 12, Color3.new(1, 1, 1), 6)
 			new("UIGradient", bar, { Color = colorsOf(item.trails[1]) })
@@ -1509,6 +1541,9 @@ local lastSecond = 0
 RunService.RenderStepped:Connect(function(dt)
 	if not UiPets.open then
 		return
+	end
+	if not busy then
+		buildSome()
 	end
 	PetRoom.update(math.min(dt, 0.1))
 	flash.BackgroundTransparency = 1 - PetRoom.flash * 0.85

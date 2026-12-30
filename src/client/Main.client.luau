@@ -739,6 +739,7 @@ startRoute()
 
 -- Гонка: у всех новая смена и общий старт. После неё можно ехать дальше одному.
 Race.onStart = function()
+	UiPets.hide() -- окно питомцев закрывало бы старт
 	UiPets.endTry()
 	UiInvite.hide()
 	UiParade.hide()
@@ -795,6 +796,9 @@ RunService.RenderStepped:Connect(function(dt)
 	-- Открыто окно питомцев: игра ждёт, камерой управляет оно. В гонке кнопки питомцев нет.
 	UiPets.update(not Race.active and (state == "over" or state == "ready"))
 	if UiPets.open then
+		if Race.active then
+			UiPets.hide() -- гонка началась, пока открывался сундук: окно уйдёт, как только он откроется
+		end
 		return
 	end
 	-- Две посылки доставлены: зовём открыть бесплатный сундук.
