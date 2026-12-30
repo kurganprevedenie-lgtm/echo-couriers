@@ -21,6 +21,8 @@ for leg=1,#Level.routes do local r=Level.routes[leg] local f=field(r.gx,r.gz) lo
  local wait=false if me then local p,l=me.Position,me.CFrame.LookVector for d=3,15,3 do if Level.inMoving(p.X+l.X*d,p.Z+l.Z*d,4) then wait=true end end end if wait then R.keys.W=false R.keys.S=true elseif not R.keys.W then R.keys.W=true end
  if n%40==0 and not wait then key("W") end
   boot_frame(1/60)
+  -- На карте с короткими паузами (Level.pause) сцен между поездками нет: доехал до двери и постоял.
+  if Level.pause and leg<#Level.routes and me and near(me.Position,r.gx,r.gz) then CLOSE=(CLOSE or 0)+1 if CLOSE>45 then CLOSE=0 ok=true R.keys.S=false for q=1,math.ceil(Level.pause*30)+45 do boot_frame(1/30) end break end end
   if R.playerGui.CutsceneUi.Enabled then ok=true for q=1,50 do boot_frame(1/30) end key("W") for q=1,40 do boot_frame(1/30) end break end
  end
  if not ok and LASTME then local p=LASTME.Position print("STUCK",r.id,"старт",r.sx,r.sz,"цель",r.gx,r.gz,"стоит",math.floor(p.X),math.floor(p.Y),math.floor(p.Z),"поле",f[math.floor(p.X/C+.5)*1000+math.floor(p.Z/C+.5)] or "нет","старт поле",f[math.floor(r.sx/C+.5)*1000+math.floor(r.sz/C+.5)] or "нет") end print("LEG",leg,r.id,ok and "сцена" or "не доехал",t0) if ok then done+=1 else break end end

@@ -11,6 +11,7 @@ local List = require(Shared:WaitForChild("BossList")) :: any
 local Rules = require(Shared:WaitForChild("BossRules"))
 local Ways = require(Shared:WaitForChild("BossWays")) :: any
 local Kit = require(Shared:WaitForChild("BossKit"))
+local Pace = require(Shared:WaitForChild("Pace"))
 local Entry = require(script.Parent:WaitForChild("BossEntry"))
 local Fx = require(script.Parent:WaitForChild("BossFx"))
 local Things = require(script.Parent:WaitForChild("BossThings"))
@@ -32,6 +33,7 @@ local BossMode = { active = false }
 BossMode.state = "" -- intro | fight | break | lost | won: для стенда и проверок
 local run: any = nil
 
+local lighten: (any, boolean) -> ()
 local function rgb(t: { number }): Color3
 	return Color3.fromRGB(t[1], t[2], t[3])
 end
@@ -100,7 +102,7 @@ function BossMode.start(given: any)
 		seats = Rules.seats(arena, #given.robots), links = {}, touches = {}, usesTouch = UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled,
 		pose = { t = 0, jaw = 0, wind = 0, look = 0, nod = 0, dizzy = 0, happy = 0, tense = 0, speed = 1 },
 		windTo = 0, windAt = 0, jawTo = 0, angle = side, flying = {}, helped = 0, bumpAt = 0, tipUntil = 0,
-		root = C(arena.x, -120, arena.z), flashAlpha = 1,
+		root = C(arena.x, -120, arena.z), pace = Pace.new(), weak = false,
 	}
 	r.things = Things.new(r.fx, arena, Ways.secret[Level.id] == true)
 	run = r
@@ -281,6 +283,46 @@ local function fly(r: any, dt: number)
 			q.part.CFrame = q.at
 			q.part.Transparency = clamp(age - 1.4, 0, 1)
 		end
+	end
+end
+
+-- Слабый телефон: мелкие детали босса не видны и без теней. Глаза и огоньки остаются.
+lighten = function(r: any, weak: boolean)
+	for _, g in r.rig.groups do
+		for _, p in g.parts do
+			local size = math.max(p.Size.X, p.Size.Y, p.Size.Z)
+			if Pace.tiny(size, p.Material == Enum.Material.Neon) then
+				p.LocalTransparencyModifier = if weak then 1 else 0
+			elseif weak then
+				p.CastShadow = false
+			end
+		end
+	end
+end
+
+-- Злость видно издалека: со второй фазы над головой пар, в третьей его вдвое больше, а круг под боссом краснеет.
+local function rage(r: any, phase: number, dt: number)
+	r.heat = (r.heat or 0) + ((phase - 1) / 2 - (r.heat or 0)) * (1 - math.exp(-2 * dt))
+	r.pad.Color = Color3.fromRGB(34, 30, 48):Lerp(rgb(r.boss.a), r.heat * (0.4 + 0.12 * sin(r.time * 5)))
+	if not r.puffs then
+		r.puffs = {}
+		for i = 1, 8 do
+			r.puffs[i] = r.fx.part("Ball", V(1, 1, 1), C(0, -90, 0), Color3.fromRGB(240, 236, 244):Lerp(rgb(r.boss.dust), 0.35), 1, Enum.Material.SmoothPlastic)
+		end
+	end
+	local count = if r.weak then 0 elseif phase >= 3 then 8 elseif phase == 2 then 4 else 0
+	local top = r.root * V(0, r.boss.height * 0.86, 0)
+	for i, p in r.puffs do
+		if i > count then
+			p.Transparency = 1
+			continue
+		end
+		local u = (r.time * 0.9 + i * 0.37) % 1
+		local side = if i % 2 == 0 then 1 else -1
+		local out = r.root:VectorToWorldSpace(V(side * (2.6 + u * 5), 0, 0))
+		p.Size = V(1, 1, 1) * (0.8 + u * 2.4)
+		p.CFrame = C(top + out + V(0, u * 4.5, 0))
+		p.Transparency = 0.25 + u * 0.75
 	end
 end
 
@@ -522,6 +564,7 @@ local function finale(r: any, dt: number)
 			Sound.cue("chimes", 0.6, 1)
 		end
 	end
+	rage(r, 1, dt)
 	-- посылка летит от машины к боссу и открывается
 	local front = base * V(0, 0, -14)
 	if t > 3.9 and not r.box then
@@ -738,6 +781,11 @@ function BossMode.update(dt: number)
 		end
 		p.speed = 1 + (f.phase - 1) * 0.35
 		r.root = C(r.arena.x, 0, r.arena.z) * A(0, r.yaw, 0) * Gifts.hit(Level.id, r.fx.flinch, r.time)
+		rage(r, if r.stage == "break" and t > 1.9 then f.phase + 1 else f.phase, dt)
+		if r.stage == "lost" then -- смеётся, но не зло
+			r.root *= C(0, math.abs(sin(r.time * 7)) * 0.9, 0) * A(-0.06 + 0.06 * sin(r.time * 14), 0, 0)
+			p.nod = -0.15 + 0.12 * sin(r.time * 14)
+		end
 		r.dance = math.max((r.dance or 0) - dt, 0)
 		if r.dance > 0 then -- Дэв пляшет под барабан
 			r.root *= C(sin(r.time * 9) * 1.2, math.abs(sin(r.time * 9)) * 1.8, 0) * A(0, sin(r.time * 4.5) * 0.5, sin(r.time * 9) * 0.12)
@@ -755,7 +803,7 @@ function BossMode.update(dt: number)
 		end
 		view.fight = r.stage ~= "break"
 		view.hp, view.phase, view.hearts, view.max = math.max(f.hp, 0), f.phase, f.hearts, r.tries
-		view.dash = if (r.body.dashReadyAt or 0) <= os.clock() then 1 else 0
+		view.dash = 1 - clamp(((r.body.dashReadyAt or 0) - os.clock()) / Config.DashCooldown, 0, 1)
 		r.hud.tip(if r.time < r.tipUntil then r.tip else "")
 		if r.stage == "lost" then
 			view.max = 0
@@ -770,10 +818,13 @@ function BossMode.update(dt: number)
 	if p.tense > 0 and not calm() then
 		root *= C(sin(r.time * 53) * 0.07 * p.tense, 0, cos(r.time * 47) * 0.07 * p.tense)
 	end
-	-- На слабом телефоне большую модель двигаем через кадр.
-	r.average = (r.average or 1 / 60) * 0.95 + dt * 0.05
+	-- Слабый телефон: большую модель двигаем через кадр, мелочь и тени босса прячем.
+	if Pace.feed(r.pace, dt) ~= r.weak then
+		r.weak = not r.weak
+		lighten(r, r.weak)
+	end
 	r.odd = not r.odd
-	if r.average < 1 / 30 or r.odd then
+	if not r.weak or r.odd then
 		Kit.pose(r.rig, root, p)
 	end
 	fly(r, dt)
@@ -792,6 +843,7 @@ function BossMode.update(dt: number)
 	r.shield.CFrame = if safe then C(body.x, 2, body.z) else C(0, -90, 0)
 	r.fx.update(dt, if f then f.clock else 0, V(body.x, 2, body.z))
 	r.things.update(dt, f, body, r.stage == "fight")
+	r.view = view
 	r.hud.update(dt, view)
 	local quiet = calm()
 	r.hud.cover(if dark > 0 then Color3.new(0, 0, 0) else Color3.new(1, 1, 1), if dark > 0 then 1 - dark elseif quiet then 1 else 1 - r.flash)

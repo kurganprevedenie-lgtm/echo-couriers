@@ -84,23 +84,33 @@ function BossHud.new(boss: any, need: number): any
 		local phase = math.floor((i - 1) / need)
 		table.insert(pips, frame(bar, O(14 + (i - 1) * wide + phase * 10, 32), O(wide - 4, 16), a, 0, 5))
 	end
+	local lastLeft, blink, from, to = total, 0, 0, 0
 	local hearts: { any } = {}
 	for i = 1, Rules.MAX_HEARTS do
 		local l = words(board, UDim2.new(0.5, 0, 0, 104), O(38, 38), 34, RED)
 		l.Text = "♥"
 		hearts[i] = l
 	end
-	local tip = words(board, S(0.1, 0.8), S(0.8, 0.1), 24, CREAM)
-	local shout = words(board, S(0, 0.3), S(1, 0.16), 60, GOLD)
+	local tip = words(board, S(0.22, 0.74), S(0.56, 0.18), 24, CREAM)
+	local shout = words(board, S(0, 0.37), S(1, 0.16), 60, GOLD)
 	local shoutTime = 0
 
 	local dash = words(board, UDim2.new(1, -176, 1, -176), O(136, 136), 22, CREAM, "TextButton")
-	dash.BackgroundTransparency, dash.BackgroundColor3, dash.AutoButtonColor = 0.2, INK, false
+	dash.BackgroundTransparency, dash.BackgroundColor3, dash.AutoButtonColor = 1, INK, false
 	round(dash, 68)
+	-- Кружок наливается зелёным снизу вверх: полный значит рывок готов.
+	local fill = Instance.new("UIGradient")
+	fill.Rotation = -90
+	local face = frame(dash, S(0, 0), S(1, 1), Color3.new(1, 1, 1), 0.1, 68)
+	face.Active = false
+	fill.Parent = face -- отдельная рамка: градиент красит и текст, если повесить его на кнопку
+	local dashWord = words(dash, S(0, 0), S(1, 1), 22, CREAM)
+	dashWord.ZIndex = 2
+	local filled = -1
 	local ring = Instance.new("UIStroke")
 	ring.Thickness, ring.Color, ring.ApplyStrokeMode = 6, GREEN, Enum.ApplyStrokeMode.Border
 	ring.Parent = dash
-	dash.Text = "РЫВОК"
+	dashWord.Text = "РЫВОК"
 	hud.dash = dash
 
 	-- поражение
@@ -158,7 +168,7 @@ function BossHud.new(boss: any, need: number): any
 	-- view: letter 0..1, alarm 0..1, card 0..1, fight, hp, phase, hearts, dash 0..1 готовность, time
 	function hud.update(dt: number, view: any)
 		local size = gui.AbsoluteSize
-		scale.Scale = math.clamp(math.min(size.X / 1000, size.Y / 600), 0.55, 1.3)
+		scale.Scale = math.clamp(math.min(size.X / 760, size.Y / 430), 0.55, 1.3)
 		board.Size = UDim2.fromScale(1 / scale.Scale, 1 / scale.Scale)
 		top.Size, bottom.Size = S(1, view.letter * 0.11), S(1, view.letter * 0.11)
 		alarm.Visible, alarmLine.Visible = view.alarm > 0, view.alarm > 0
@@ -170,11 +180,21 @@ function BossHud.new(boss: any, need: number): any
 		card.Visible = view.card > 0
 		local u = 1 - (1 - math.clamp(view.card, 0, 1)) ^ 3
 		card.Position = UDim2.new(-0.8 + 0.85 * u, 0, 0.62, 0)
-		bar.Visible, dash.Visible, tip.Visible = view.fight, view.fight, view.fight
+		local play = view.fight and not panel.Visible
+		bar.Visible, dash.Visible, tip.Visible = play, play, play
 		local left = (Rules.PHASES - view.phase) * need + view.hp
+		if view.fight and left < lastLeft then
+			blink = 0.5 -- только что сбитые деления вспыхивают белым
+			from, to = left + 1, lastLeft
+		end
+		lastLeft = if view.fight then left else lastLeft
+		blink = math.max(blink - dt, 0)
 		for i, p in pips do
 			p.BackgroundColor3 = if i <= left then (if i > left - view.hp then b else a) else DIM
 			p.BackgroundTransparency = if i <= left then 0 else 0.5
+			if blink > 0 and i >= from and i <= to then
+				p.BackgroundColor3, p.BackgroundTransparency = Color3.new(1, 1, 1), 1 - blink * 2
+			end
 		end
 		for i, l in hearts do
 			l.Visible = view.fight and i <= view.max
@@ -183,7 +203,17 @@ function BossHud.new(boss: any, need: number): any
 			l.TextSize = if i <= view.hearts and view.hearts == 1 then 34 + 5 * math.sin(view.time * 8) else 34
 		end
 		ring.Color = if view.dash >= 1 then GREEN else DIM
-		dash.TextTransparency = if view.dash >= 1 then 0 else 0.55
+		local level = math.floor(math.clamp(view.dash, 0, 1) * 20) / 20
+		if level ~= filled then
+			filled = level
+			fill.Color = if level >= 1 or level <= 0
+				then ColorSequence.new(if level >= 1 then rgb(30, 92, 78) else INK)
+				else ColorSequence.new({
+					ColorSequenceKeypoint.new(0, rgb(44, 120, 98)), ColorSequenceKeypoint.new(level * 0.98, rgb(44, 120, 98)),
+					ColorSequenceKeypoint.new(level * 0.98 + 0.01, INK), ColorSequenceKeypoint.new(1, INK),
+				})
+		end
+		dashWord.TextTransparency = if view.dash >= 1 then 0 else 0.55
 		shoutTime = math.max(shoutTime - dt, 0)
 		shout.Visible = shoutTime > 0
 		shout.TextTransparency = math.clamp(1 - shoutTime * 3, 0, 1)
