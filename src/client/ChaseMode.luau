@@ -21,6 +21,7 @@ local RobotModel = require(Shared:WaitForChild("RobotModel"))
 local Theme = require(Shared:WaitForChild("Theme"))
 local ChaseCity = require(script.Parent:WaitForChild("ChaseCity"))
 local ChaseDroneView = require(script.Parent:WaitForChild("ChaseDroneView"))
+local calm = require(script.Parent:WaitForChild("ChaseCalm"))
 local ChaseFx = require(script.Parent:WaitForChild("ChaseFx"))
 local ChaseGadgets = require(script.Parent:WaitForChild("ChaseGadgets"))
 local ChaseHud = require(script.Parent:WaitForChild("ChaseHud"))
@@ -820,7 +821,7 @@ function ChaseMode.run()
 			body.x, body.z = jump.x + (jump.tx - jump.x) * k, jump.z + (jump.tz - jump.z) * k
 			if k == 1 then
 				jump = nil
-				shake = if Players.LocalPlayer:GetAttribute("Calm") then 0 else 0.15
+				shake = if calm() then 0 else 0.15
 				Effects.burst(world, Vector3.new(body.x, 0.5, body.z), { Color = rgb(239, 193, 139), Material = Enum.Material.SmoothPlastic }, 6)
 			end
 		elseif has("anchor") then
@@ -1006,7 +1007,7 @@ function ChaseMode.run()
 		end
 		local air = if jump then math.sin(math.min((clock - jump.from) / 0.7, 1) * math.pi) * 13 else 0
 		-- Пойманный робот крутится на месте и замирает.
-		local spin = if state == "caught" then (0.9 - countdown) * 9 * (0.4 + countdown) else 0
+		local spin = if state == "caught" and not calm() then (0.9 - countdown) * 9 * (0.4 + countdown) else 0
 		robot.CFrame = CFrame.new(body.x, 1.5 + air, body.z) * CFrame.Angles(0, body.yaw + spin, 0)
 		table.clear(load)
 		for n, parcel in carried do

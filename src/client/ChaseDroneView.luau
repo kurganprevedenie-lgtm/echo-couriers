@@ -2,6 +2,7 @@
 -- Файл графики (klarik9107). Куда ехать, решает src/shared/ChaseDrones.luau.
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local Drones = require(Shared:WaitForChild("ChaseDrones"))
+local calm = require(script.Parent:WaitForChild("ChaseCalm"))
 local ChaseView = require(script.Parent:WaitForChild("ChaseView"))
 local setText = require(script.Parent:WaitForChild("SetText"))
 
@@ -110,7 +111,7 @@ function ChaseDroneView.new(world: Instance): (Drones.Pack, boolean) -> ()
 				if mood == "chase" or mood == "calm" or mood == "search" then
 					height += (if d.kind.flies then 0.8 else 0.4) * math.sin(pack.clock * 5 + d.home[1] + d.kind.size)
 				elseif mood == "flee" then
-					sway = 0.3 * math.sin(t * 40) -- дрожит
+					sway = if calm() then 0 else 0.3 * math.sin(t * 40) -- дрожит
 				end
 				local yaw = d.yaw + (if mood == "stun" then math.sin(t * 6) * 0.5 else 0)
 				local place = CFrame.new(d.x + sway, height, d.z) * CFrame.Angles(0, yaw, 0)

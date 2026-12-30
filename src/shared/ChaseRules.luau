@@ -27,7 +27,7 @@ export type Level = { id: string, name: string, about: string, drones: number, s
 Rules.LEVELS = {
 	{ id = "easy", name = "Лёгкая", about = "4 жизни, дронов мало", drones = 0.6, speed = 0.85, lives = 4, points = 0.8 },
 	{ id = "normal", name = "Обычная", about = "3 жизни", drones = 1, speed = 1, lives = 3, points = 1 },
-	{ id = "hard", name = "Жёсткая", about = "2 жизни, очков в полтора раза больше", drones = 1.25, speed = 1.06, lives = 2, points = 1.5 },
+	{ id = "hard", name = "Жёсткая", about = "2 жизни, очков в полтора раза больше", drones = 1.2, speed = 1.06, lives = 2, points = 1.5 },
 } :: { Level }
 
 -- Какие посылки лежат на карте: особые распределены ровно, их число всегда одно и то же.

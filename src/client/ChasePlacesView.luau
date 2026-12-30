@@ -2,6 +2,7 @@
 -- Где они стоят и как работают: src/shared/ChasePlaces.luau.
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local Places = require(Shared:WaitForChild("ChasePlaces"))
+local calm = require(script.Parent:WaitForChild("ChaseCalm"))
 
 local rgb = Color3.fromRGB
 local M = Enum.Material
@@ -108,14 +109,14 @@ function ChasePlacesView.new(world: Instance): (Places.State, Vector3) -> ()
 		for _, s in { -1, 1 } do
 			table.insert(lamps, part("Ball", V(1.2, 1.2, 1.2), base * at(s * 7.4, 7, 0), MINT, M.Neon))
 			local door = part("Block", V(6.8, 4, 0.8), base, rgb(206, 98, 66), M.Metal)
-			local stripe = part("Block", V(6.8, 0.8, 0.9), base, CREAM)
+			local stripe = part("Block", V(6.86, 0.8, 0.9), base, CREAM)
 			table.insert(doors, { door, stripe, s })
 		end
 		local open = 1
 		return function(t)
 			open += ((if place.shut then 0 else 1) - open) * 0.2
 			local soon = Places.warning(place, t)
-			local color = if place.shut then RED elseif soon > 0 and math.floor(t * 8) % 2 == 0 then GOLD else MINT
+			local color = if place.shut then RED elseif soon > 0 and (calm() or math.floor(t * 8) % 2 == 0) then GOLD else MINT
 			for _, lamp in lamps do
 				lamp.Color = color
 			end

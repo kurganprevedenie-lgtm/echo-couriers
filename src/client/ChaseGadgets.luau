@@ -1,6 +1,7 @@
 -- Предметы «Облавы», которые живут на карте сами: приманка, дым, прыжок на пружине и помощник. Файл графики (klarik9107).
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local Chase = require(Shared:WaitForChild("Chase"))
+local calm = require(script.Parent:WaitForChild("ChaseCalm"))
 
 local rgb = Color3.fromRGB
 local M = Enum.Material
@@ -104,7 +105,7 @@ function ChaseGadgets.new(world: Instance, parcel: (string) -> Model): Gadgets
 			if spot then
 				local t = os.clock()
 				decoy:PivotTo(spot * CFrame.Angles(0.12 * math.sin(t * 3), t * 0.8, 0.12 * math.cos(t * 3)))
-				lamp.Transparency = if math.floor(t * 4) % 2 == 0 then 0 else 0.7
+				lamp.Transparency = if calm() or math.floor(t * 4) % 2 == 0 then 0 else 0.7
 				ring.Transparency = 0.5 + 0.4 * math.sin(t * 4)
 			end
 		end,

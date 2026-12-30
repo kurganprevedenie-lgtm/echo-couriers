@@ -2,6 +2,7 @@
 -- Файл графики (klarik9107). Ничего не решает в игре: только картинка и звук.
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local Chase = require(Shared:WaitForChild("Chase"))
+local calm = require(script.Parent:WaitForChild("ChaseCalm"))
 local ChaseParcels = require(script.Parent:WaitForChild("ChaseParcels"))
 local Fireworks = require(script.Parent:WaitForChild("Fireworks"))
 local SoundFx = require(script.Parent:WaitForChild("SoundFx"))
@@ -227,7 +228,7 @@ function ChaseFx.new(world: Instance)
 
 		-- На скорости камера дальше, на складе ближе, при поимке совсем близко.
 		camera = function(offset: Vector3, look: Look): Vector3
-			local want = if look.caught then 0.5 elseif look.depot then 0.84 else 1 + 0.12 * math.clamp((look.speed - 15) / 25, 0, 1)
+			local want = if look.caught then (if calm() then 0.85 else 0.5) elseif look.depot then 0.84 else 1 + 0.12 * math.clamp((look.speed - 15) / 25, 0, 1)
 			zoom += (want - zoom) * math.min(look.dt * (if look.caught then 6 else 1.8), 1)
 			return offset * zoom
 		end,
