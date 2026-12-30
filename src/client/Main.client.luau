@@ -140,6 +140,7 @@ local function startRoute()
 	local route = Level.routes[routeIndex]
 	body = { x = route.sx, z = route.sz, yaw = route.yaw, speed = 0, ride = Riders.get(Level.rider(routeIndex)) }
 	clock, nextSample, hitUntil = 0, 0, 0
+	Level.tick(0)
 	frames = {}
 	cheerTime = 0
 	crashedAt = nil
@@ -347,6 +348,7 @@ end
 
 local function drive(dt: number)
 	clock += dt
+	Level.tick(clock) -- ледокол и другие движущиеся стены
 	legTime += dt
 	if not Lesson.freeTime(lesson, routeIndex, Race.active) then
 		battery -= dt

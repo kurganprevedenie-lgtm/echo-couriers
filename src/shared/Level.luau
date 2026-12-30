@@ -5,6 +5,7 @@ local Config = require("./Config")
 local Abyss = require("./Abyss")
 local Attic = require("./Attic")
 local Garden = require("./Garden")
+local IcePort = require("./IcePort")
 local Kitchen = require("./Kitchen")
 local Moscow = require("./Moscow")
 local Village = require("./LevelVillage")
@@ -54,14 +55,18 @@ local maps: { [string]: any } = {
 	village = { name = "Деревня", badge = "ДЕРЕВНЯ", walls = Village.walls, routes = Village.routes, firstRider = "village_courier" },
 	kitchen = { name = "Ночная кухня", badge = "КУХНЯ", walls = Kitchen.walls, routes = Kitchen.routes, firstRider = "village_rooster" },
 	attic = { name = "Чердак после полуночи", badge = "ЧЕРДАК", walls = Attic.walls, routes = Attic.routes, curves = Attic.curves, firstRider = "kit_mayak" },
+	-- draft: карта ещё строится. В меню, гонке и заданиях её нет, пока её нет в Level.ids.
+	iceport = { name = "Ледяной порт", badge = "ПОРТ", draft = true, size = IcePort.size, battery = IcePort.battery, walls = IcePort.walls, routes = IcePort.routes, firstRider = "yula",
+		terrainAt = IcePort.terrainAt, moving = IcePort.moving },
 }
 
-local Level = { id = "dock", badge = maps.dock.badge, ids = { "dock", "moscow", "garden", "abyss", "village", "kitchen", "attic" }, size = 204, battery = Config.Battery, walls = walls, routes = routes, curves = {} :: { Curve }, rim = nil :: number?, firstRider = nil :: string? }
+local NONE: { Wall } = {}
+local Level = { moving = NONE, icy = false, id = "dock", badge = maps.dock.badge, ids = { "dock", "moscow", "garden", "abyss", "village", "kitchen", "attic" }, size = 204, battery = Config.Battery, walls = walls, routes = routes, curves = {} :: { Curve }, rim = nil :: number?, firstRider = nil :: string? }
 
 -- Все персонажи со всех карт: по этому списку Cutscene проверяет имена моделей.
 Level.couriers = { village_courier = true } :: { [string]: boolean }
 for _, map in maps do
-	for _, route in map.routes do
+	for _, route in if map.draft then {} else map.routes do
 		Level.couriers[route.id] = true
 	end
 end
@@ -74,6 +79,14 @@ function Level.select(id: string)
 	Level.curves, Level.rim = map.curves or {}, map.rim
 	Level.firstRider = map.firstRider
 	Level.size, Level.battery = Level.sizeOf(id), Level.batteryOf(id)
+	Level.icy = map.terrainAt ~= nil
+	Level.tick(0)
+end
+
+-- Движущиеся стены (ледокол) в эту секунду поездки. Main зовёт на каждом шаге езды.
+function Level.tick(clock: number)
+	local moving = maps[Level.id].moving
+	Level.moving = if moving then moving(clock) else NONE
 end
 
 -- Размер и заряд любой карты, не переключая текущую: нужны серверу.
@@ -141,7 +154,6 @@ end
 local CELL, REACH = 16, 4 -- размер клетки и до какого расстояния от точки клетки достаточно
 local WIDE = 4096 -- строка клеток в одном числе
 local cells: { [{ Wall }]: { [number]: { Wall } } } = {}
-local NONE: { Wall } = {}
 
 local function wallsNear(x: number, z: number, radius: number): { Wall }
 	local all = Level.walls
@@ -176,12 +188,25 @@ function Level.blocked(x: number, z: number, radius: number): boolean
 			return true
 		end
 	end
-	return false
+	return Level.inMoving(x, z, radius) ~= nil
+end
+
+-- Движущаяся стена, которая задела точку.
+function Level.inMoving(x: number, z: number, radius: number): Wall?
+	for _, wall in Level.moving do
+		local dx = math.max(math.abs(x - wall.x) - wall.w / 2, 0)
+		local dz = math.max(math.abs(z - wall.z) - wall.d / 2, 0)
+		if dx * dx + dz * dz < radius * radius then
+			return wall
+		end
+	end
+	return nil
 end
 
 -- Покрытие замедляет только в деревне. Остальные карты сохраняют прежнюю физику.
 function Level.terrainAt(x: number, z: number): (string, number)
 	if Level.id == "village" then return Village.terrainAt(x, z) end
+	if Level.icy then return maps[Level.id].terrainAt(x, z) end
 	return "normal", 1
 end
 

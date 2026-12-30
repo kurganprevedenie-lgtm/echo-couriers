@@ -4,7 +4,7 @@ local Level = require("./Level")
 local Riders = require("./Riders")
 local VillageTerrain = require("./VillageTerrain")
 
-export type Body = { x: number, z: number, yaw: number, speed: number, crashes: number?, ride: Riders.Ride?, power: number?, dashTap: number?, dashReadyAt: number?, dashRemaining: number? }
+export type Body = { x: number, z: number, yaw: number, speed: number, crashes: number?, ride: Riders.Ride?, power: number?, dashTap: number?, dashReadyAt: number?, dashRemaining: number?, way: number? } -- way: куда машину несёт на льду
 
 local Driving = {}
 
@@ -74,9 +74,39 @@ function Driving.pressDash(body: Body, now: number): boolean
 	return true
 end
 
+-- На льду машина поворачивает нос сразу, а едет ещё немного по-старому. На дороге колёса быстро цепляются.
+local function drift(body: Body, dt: number): number
+	if not Level.icy then
+		body.way = nil
+		return body.yaw
+	end
+	local way = body.way or body.yaw
+	local grip = if Level.terrainAt(body.x, body.z) == "ice" then Config.IceGrip else Config.RoadGrip
+	local diff = (body.yaw - way + math.pi) % (2 * math.pi) - math.pi
+	way += diff * (1 - math.exp(-grip * dt))
+	body.way = way
+	return way
+end
+
+-- Ледокол зашёл на машину: мягко сдвигаем её на берег, это не авария. true: сдвинули.
+local function shoved(body: Body, dt: number): boolean
+	local wall = Level.inMoving(body.x, body.z, Config.Radius)
+	if not wall then
+		return false
+	end
+	local side = if body.z ~= wall.z then math.sign(body.z - wall.z) else (if math.cos(body.yaw) > 0 then -1 else 1)
+	body.z += side * Config.ShoveSpeed * dt
+	body.speed = math.min(body.speed, Config.SlideSpeed)
+	body.dashRemaining = 0
+	return true
+end
+
 -- Возвращает true, если робот врезался в стену в лоб: удары считает вызывающий код в body.crashes, с каждым робот медленнее.
 -- turn: от -1 (вправо) до 1 (влево). coast: газ отпущен, робот катится до остановки. Меняет body на месте.
 function Driving.step(body: Body, turn: number, brake: boolean, dt: number, coast: boolean?): boolean
+	if shoved(body, dt) then
+		return false
+	end
 	local ride = body.ride or Riders.get(nil) -- у каждого персонажа своя езда
 	local top = speedLimit(body) * VillageTerrain.speedFactor(Level, body.x, body.z) -- в деревне грязь и ямы
 	-- Рывок: недолго быстрее обычного, потом скорость сразу возвращается.
@@ -101,7 +131,8 @@ function Driving.step(body: Body, turn: number, brake: boolean, dt: number, coas
 		end
 	end
 
-	local dx, dz = -math.sin(body.yaw), -math.cos(body.yaw)
+	local way = drift(body, dt)
+	local dx, dz = -math.sin(way), -math.cos(way)
 	local nx, nz = body.x + dx * body.speed * dt, body.z + dz * body.speed * dt
 	if Level.rim or Level.curves[1] then
 		local gap, wx, wz = Level.nearCurve(nx, nz)
@@ -124,6 +155,7 @@ function Driving.step(body: Body, turn: number, brake: boolean, dt: number, coas
 	end
 
 	body.dashRemaining = 0
+	body.way = nil -- стена остановила занос
 
 	-- Насколько прямо врезались: 0 вскользь, 1 в лоб.
 	local impact = math.max(if hitX then math.abs(dx) else 0, if hitZ then math.abs(dz) else 0)

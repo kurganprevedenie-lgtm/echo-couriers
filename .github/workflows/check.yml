@@ -35,6 +35,8 @@ jobs:
           luau tests/parade.luau
           luau tests/stars.luau
           luau tests/bigmap.luau
+          luau tests/iceport.luau
+          luau tests/logic.luau -a iceport
           luau tests/walls.luau
           luau tests/quests.luau
           luau tests/collections.luau

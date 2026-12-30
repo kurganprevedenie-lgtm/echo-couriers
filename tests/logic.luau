@@ -276,7 +276,17 @@ local function shiftOk()
 			end
 			local want = math.atan2(car.x - target.x, car.z - target.z)
 			local diff = (want - car.yaw + math.pi) % (2 * math.pi) - math.pi
-			if Driving.step(car, diff / (Config.TurnSpeed * dt), math.abs(diff) > 1 and car.speed > 8, dt) then
+			Level.tick(clock)
+			-- Ледокол в проходе или вот-вот придёт: водитель ждёт на берегу.
+			local wait = false
+			for _, later in if Level.maps[Level.id].moving then { 0, 0.5, 1 } else {} do
+				for _, w in Level.maps[Level.id].moving(clock + later) do
+					local ahead = 9 + later * 6
+					local px, pz = car.x - math.sin(car.yaw) * ahead, car.z - math.cos(car.yaw) * ahead
+					wait = wait or (math.abs(px - w.x) < w.w / 2 + 3 and math.abs(pz - w.z) < w.d / 2 + 3 and math.abs(car.z) > 11)
+				end
+			end
+			if Driving.step(car, diff / (Config.TurnSpeed * dt), wait or (math.abs(diff) > 1 and car.speed > 8), dt) then
 				crashes += 1
 				car.crashes = hits + crashes
 			end
@@ -329,8 +339,8 @@ end
 Level.select("dock")
 
 -- Езду проверили на «Доке 7», а маршруты, кружки и целую смену проверяем на каждой карте.
-assert(only == nil or table.find(Level.ids, only), "нет такой карты")
-for _, id in Level.ids do
+assert(only == nil or Level.maps[only], "нет такой карты")
+for _, id in if only and Level.maps[only].draft then { only } else Level.ids do
 	if only and id ~= only then
 		continue
 	end
