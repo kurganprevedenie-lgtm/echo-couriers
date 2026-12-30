@@ -8,6 +8,7 @@
   python3 tests/stand/run.py wet               лужи, колея, сугробы, мотыльки, фары у эхо
   python3 tests/stand/run.py party             украшенные дома, большое событие, занятия жителей
   python3 tests/stand/run.py car               все машины и водитель: снег, удар, радость
+  python3 tests/stand/run.py far               что видно за краем карты
   python3 tests/stand/run.py weight            сколько у карт деталей и теней
 Нужен luau (или путь к нему в переменной LUAU). Картинку, звук и настоящую скорость стенд не проверяет: Play в Studio всё равно нужен.
 """
@@ -49,7 +50,7 @@ def run(what, name, folder):
 
 def main():
     what = sys.argv[1] if len(sys.argv) > 1 else "drive"
-    assert what in ("drive", "weight", "boss", "guest", "people", "weather", "wet", "party", "car"), __doc__
+    assert what in ("drive", "weight", "boss", "guest", "people", "weather", "wet", "party", "car", "far"), __doc__
     names, bad = sys.argv[2:] or ids(), 0
     with tempfile.TemporaryDirectory() as folder, ThreadPoolExecutor(min(5, os.cpu_count() or 2)) as pool:
         for name, text in pool.map(lambda n: run(what, n, folder), names):
@@ -57,27 +58,9 @@ def main():
             if what == "weight":
                 line = re.search(r"^WEIGHT.*", text, re.M)
                 ok, note = bool(line) and not broken, line.group(0)[7:] if line else ""
-            elif what == "guest":
-                line = re.search(r"^GUEST DONE.*", text, re.M)
-                ok, note = bool(line) and not broken, line.group(0)[11:] if line else ""
-            elif what == "people":
-                line = re.search(r"^PEOPLE DONE.*", text, re.M)
-                ok, note = bool(line) and not broken, line.group(0)[12:] if line else ""
-            elif what == "weather":
-                line = re.search(r"^WEATHER DONE.*", text, re.M)
-                ok, note = bool(line) and not broken, line.group(0)[13:] if line else ""
-            elif what == "wet":
-                line = re.search(r"^WET DONE.*", text, re.M)
-                ok, note = bool(line) and not broken, line.group(0)[9:] if line else ""
-            elif what == "party":
-                line = re.search(r"^PARTY DONE.*", text, re.M)
-                ok, note = bool(line) and not broken, line.group(0)[11:] if line else ""
-            elif what == "car":
-                line = re.search(r"^CAR DONE.*", text, re.M)
-                ok, note = bool(line) and not broken, line.group(0)[9:] if line else ""
-            elif what == "boss":
-                line = re.search(r"^BOSS DONE.*", text, re.M)
-                ok, note = bool(line) and not broken, line.group(0)[10:] if line else ""
+            elif what != "drive":
+                line = re.search(r"^%s DONE.*" % what.upper(), text, re.M)
+                ok, note = bool(line) and not broken, line.group(0)[len(what) + 6:] if line else ""
             else:
                 done, now = re.search(r"^DONE\t(\d+)", text, re.M), re.search(r"^LEVEL NOW\t(\w+)", text, re.M)
                 ok = bool(done and now and now.group(1) != name) and not broken
