@@ -14,6 +14,7 @@ local PorchView = require(script.Parent:WaitForChild("PorchView"))
 local Cutscene = require(script.Parent:WaitForChild("Cutscene"))
 local Dances = require(script.Parent:WaitForChild("Dances"))
 local FaceRig = require(script.Parent:WaitForChild("FaceRig"))
+local CONFETTI = require(script.Parent:WaitForChild("Confetti"))
 
 local Doorstep = {}
 
@@ -23,23 +24,6 @@ local pi = math.pi
 local HEIGHT, WIDTH = 4.4, 4.4 -- рост получателя: чуть меньше водителя, чтобы не путать
 local MEET, WALK = 34, 1.1 -- с какого расстояния идёт навстречу и сколько секунд
 local FLY = 0.55 -- сколько секунд летит посылка
-
--- Конфетти без звука: что летит, цвета, размер, падает или всплывает
-local CONFETTI = {
-	dock = { { rgb(90, 220, 255), rgb(255, 154, 53), rgb(120, 255, 190) }, 0.55, -20 }, -- гайки и искры
-	moscow = { { rgb(255, 255, 255), rgb(190, 225, 255), rgb(255, 120, 130) }, 0.6, -9 }, -- снежинки
-	garden = { { rgb(255, 150, 195), rgb(255, 235, 130), rgb(150, 225, 120) }, 0.6, -8 }, -- лепестки
-	abyss = { { rgb(170, 240, 255), rgb(255, 180, 170), rgb(120, 250, 220) }, 0.6, 7 }, -- пузыри
-	village = { { rgb(255, 205, 70), rgb(240, 120, 80), rgb(150, 210, 90) }, 0.6, -14 }, -- зёрна и листья
-	kitchen = { { rgb(255, 130, 175), rgb(110, 205, 255), rgb(255, 215, 90) }, 0.5, -16 }, -- посыпка
-	attic = { { rgb(230, 90, 85), rgb(85, 175, 165), rgb(255, 210, 110) }, 0.6, -11 }, -- пуговицы и лоскутки
-	mine = { { rgb(180, 120, 245), rgb(90, 225, 165), rgb(255, 110, 130) }, 0.55, -18 }, -- осколки самоцветов
-	aul = { { rgb(255, 160, 70), rgb(250, 226, 110), rgb(206, 120, 190) }, 0.6, -9 }, -- лепестки и абрикосы
-	iceport = { { rgb(255, 255, 255), rgb(150, 220, 250), rgb(255, 200, 90) }, 0.6, -9 }, -- снежинки и флажки
-	volcano = { { rgb(255, 130, 60), rgb(255, 215, 90), rgb(120, 205, 120) }, 0.6, -10 }, -- лепестки и искры
-	airport = { { rgb(255, 255, 255), rgb(110, 185, 245), rgb(255, 160, 80) }, 0.6, -9 }, -- перья и билетики
-	lunapark = { { rgb(255, 212, 92), rgb(255, 146, 196), rgb(110, 224, 196) }, 0.6, -5 }, -- праздничное, падает медленно
-}
 
 local folder = Instance.new("Folder")
 folder.Name = "Doorstep"
