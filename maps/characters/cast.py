@@ -2,6 +2,7 @@
 import importlib
 SETS={'aul':('a_',{'leila':6,'timur':6.4,'amina':6,'murad':6.8,'zara':4.8,'ruslan':6.7,'rashid':6,'madina':6.6}),
 'attic':('t_',{'zayac':6,'lira':6,'kit':5,'tim':6.5,'utka':4,'knop':5.5,'kubik':6,'uh':6}),
+'mine':('m_',{'ametist':7.1,'izumrud':5.9,'rubin':4.8,'pirit':3.96,'opal':2.85,'sapfir':6.25,'yantar':4.45,'malahit':5.2}),
 'village':('v_',{'post':6,'egg':6.3,'bread':6,'honey':6.2,'tools':6.4,'jam':5.2,'courier':5.6,'milk':6,'rooster':5.4})}
 def ends(r): # половина высоты детали с учётом поворота
     s,m=r[2],r[3];k=[abs(m[6+i])*s[i]/2 for i in range(3)]
