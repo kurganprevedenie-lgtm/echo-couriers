@@ -6,6 +6,7 @@ local PetData = require(script.Parent:WaitForChild("PetData"))
 local Cutscene = require(script.Parent:WaitForChild("Cutscene"))
 local CargoModel = require(Shared:WaitForChild("CargoModel"))
 local PetModel = require(Shared:WaitForChild("PetModel"))
+local Postcards = require(Shared:WaitForChild("Postcards"))
 
 local rgb = Color3.fromRGB
 local INK, CREAM, MINT, SLATE, SHADE, GOLD = rgb(23, 30, 50), rgb(255, 241, 202), rgb(79, 238, 187), rgb(56, 74, 105), rgb(34, 40, 66), rgb(255, 206, 78)
@@ -60,7 +61,7 @@ function UiFriends.show(gui: Instance, onBack: () -> ())
 	local index = 1
 	local function fit()
 		local now = (gui :: any).AbsoluteSize
-		scale.Scale = math.min(now.X / (width + 24), now.Y / (74 + rows * 238 + 24), 1.6)
+		scale.Scale = math.min(now.X / (width + 24), now.Y / (74 + rows * 238 + 114), 1.6)
 	end
 	local function draw()
 		cards:ClearAllChildren()
@@ -70,7 +71,7 @@ function UiFriends.show(gui: Instance, onBack: () -> ())
 		rows = math.ceil(many / columns)
 		width = math.max(columns * 238 + 12, 560)
 		left = (width - columns * 238) / 2 + 4
-		page.Size = UDim2.fromOffset(width, 74 + rows * 238)
+		page.Size = UDim2.fromOffset(width, 74 + rows * 238 + 90)
 		heading.Size, count.Size = UDim2.fromOffset(width - 300, 32), UDim2.fromOffset(width - 300, 24)
 		for name, x in { Previous = width - 140, Next = width - 68 } do
 			local b = page:FindFirstChild(name) :: any
@@ -82,6 +83,24 @@ function UiFriends.show(gui: Instance, onBack: () -> ())
 		local met = UiFriends.met()
 		heading.Text = Level.nameOf(id)
 		count.Text = `Знакомые: {Friends.count(met)}/{Friends.total}`
+		-- Найденные открытки с историей, остальные ещё спрятаны.
+		local found = PetData.view and PetData.view.cards
+		for i, words in Postcards.story[id] or {} do
+			local has = Postcards.has(found, id, i)
+			local w = (width - 24) / 3
+			local paper = Instance.new("Frame")
+			paper.Name, paper.BorderSizePixel = "Postcard" .. i, 0
+			paper.Position, paper.Size = UDim2.fromOffset(8 + (i - 1) * (w + 4), rows * 238 + 4), UDim2.fromOffset(w, 80)
+			paper.BackgroundColor3 = if has then CREAM else INK
+			corner(paper, 12)
+			local text = label(paper, 8, 4, w - 16, 72, 17, if has then INK else rgb(120, 134, 165))
+			text.TextWrapped, text.Font, text.TextScaled = true, Enum.Font.GothamBold, true
+			local limit = Instance.new("UITextSizeConstraint")
+			limit.MaxTextSize = 17
+			limit.Parent = text
+			text.Text = if has then words else "Открытка спрятана на карте"
+			paper.Parent = cards
+		end
 		for i, route in Level.routesOf(id) do
 			local times = met[route.id]
 			local card = Instance.new("Frame")

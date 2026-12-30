@@ -6,6 +6,7 @@ local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local Level = require(Shared:WaitForChild("Level"))
 local PetModel = require(Shared:WaitForChild("PetModel"))
 local Pace = require(Shared:WaitForChild("Pace"))
+local Postcards = require(Shared:WaitForChild("Postcards"))
 local MapTrim = require(script.Parent:WaitForChild("MapTrim"))
 
 local world = workspace:WaitForChild("EchoCouriersWorld", math.huge)
@@ -113,6 +114,9 @@ local function byWall(): (number?, number)
 		end
 		for _, p in taken do
 			fits = fits and (p - V(x, 0, z)).Magnitude > 16
+		end
+		for _, p in Postcards.places[Level.id] or {} do -- жители не стоят на спрятанных открытках
+			fits = fits and (p[1] - x) ^ 2 + (p[2] - z) ^ 2 > 36
 		end
 		if fits then
 			table.insert(taken, V(x, 0, z))

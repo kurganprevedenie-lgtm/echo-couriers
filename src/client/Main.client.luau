@@ -28,6 +28,7 @@ local ItemsView = require(script.Parent:WaitForChild("ItemsView"))
 local UiNext = require(script.Parent:WaitForChild("UiNext"))
 local UiPets = require(script.Parent:WaitForChild("UiPets"))
 local PetData = require(script.Parent:WaitForChild("PetData"))
+local PostcardView = require(script.Parent:WaitForChild("PostcardView"))
 local Travel = require(script.Parent:WaitForChild("Travel"))
 local Continue = require(script.Parent:WaitForChild("Continue"))
 local Race = require(script.Parent:WaitForChild("Race")) -- после Ui: он ждёт, пока закроют меню
@@ -165,6 +166,7 @@ local function startRoute()
 	Silly.stop()
 	items = if Race.active then {} else Items.place(routeIndex) -- в гонке без предметов
 	ItemsView.show(world, items)
+	PostcardView.show(world, Race.active) -- спрятанные открытки
 	for i, model in cellModels do
 		model.Parent = if i == routeIndex and not taken[i] then world else nil
 	end
@@ -768,5 +770,9 @@ RunService.RenderStepped:Connect(function(dt)
 		race = Race.active,
 		hint = hint ~= nil,
 	})
+	if PostcardView.update(dt, body.x, body.z, state == "drive" and not Race.active) then
+		Sounds.pickup()
+	end
+	PostcardView.read(state == "ready" and not UiInvite.open and not Race.active, state == "drive")
 	Race.update(dt, body.x, body.z, body.yaw, crashes, state)
 end)

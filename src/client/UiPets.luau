@@ -1354,6 +1354,9 @@ PetData.changed:Connect(function(extra)
 		local quest = extra.quest
 		popNews("✅ " .. table.concat(quest.texts, ", "), `+{quest.coins} монет` .. (if quest.spins > 0 then `  и  +{quest.spins} спин 🎁` else ""))
 	end
+	if extra.card then
+		popNews(`Открытка {extra.card.count}/3!`, `+{extra.card.coins} монет` .. (if extra.card.spins > 0 then `  и  +{extra.card.spins} спин 🎁` else ""))
+	end
 	if extra.steps and #extra.steps > 0 then
 		popNews(`Ступень {Season.level(view.season.xp)}!`, "Награда сезона уже у тебя")
 	end

@@ -1,6 +1,7 @@
 -- Правила питомцев: что лежит в сохранении игрока, как открывается сундук, за что дают монеты и спины.
 -- Без Roblox API: решает только сервер (Pets.server.luau), тест tests/pets.luau проверяет без Studio.
 local Pets = require("./Pets")
+local Postcards = require("./Postcards")
 local Friends = require("./Friends")
 local Shop = require("./Shop")
 local Quests = require("./Quests")
@@ -26,6 +27,7 @@ export type Profile = {
 	funnel: number, -- до какой ступени статистики дошёл
 	calm: boolean, -- без тряски камеры и вспышек
 	twist: Twist.Progress, -- «Смена дня»
+	cards: { [string]: boolean }, -- найденные открытки
 }
 
 local PetRules = {
@@ -43,7 +45,7 @@ local PetRules = {
 
 function PetRules.new(): Profile
 	return { version = 1, coins = 200, free = 0, keys = 0, pets = {}, worn = {}, trails = {}, trail = "", pity = {}, opened = 0,
-		day = 0, streak = 0, today = 0, codes = {}, bought = {}, receipts = {}, trips = 0, maps = {}, quests = Quests.new(), skins = {}, skin = "", signs = {}, season = Season.new(), friends = {}, funnel = 0, calm = false, twist = Twist.new() }
+		day = 0, streak = 0, today = 0, codes = {}, bought = {}, receipts = {}, trips = 0, maps = {}, quests = Quests.new(), skins = {}, skin = "", signs = {}, season = Season.new(), friends = {}, funnel = 0, calm = false, twist = Twist.new(), cards = {} }
 end
 
 -- Старое сохранение без новых полей не ломается.
@@ -71,6 +73,7 @@ function PetRules.repair(saved: any): Profile
 	fresh.maps = Stars.repair(fresh.maps)
 	fresh.quests = Quests.repair(fresh.quests)
 	fresh.twist = Twist.repair(fresh.twist)
+	fresh.cards = Postcards.repair(fresh.cards)
 	fresh.season = Season.repair(fresh.season)
 	fresh.friends = Friends.repair(fresh.friends, fresh.maps)
 	return fresh

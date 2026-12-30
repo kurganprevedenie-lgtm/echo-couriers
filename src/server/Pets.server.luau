@@ -18,6 +18,7 @@ local Shop = require(Shared:WaitForChild("Shop"))
 local Stars = require(Shared:WaitForChild("Stars"))
 local Quests = require(Shared:WaitForChild("Quests"))
 local Twist = require(Shared:WaitForChild("Twist"))
+local Postcards = require(Shared:WaitForChild("Postcards"))
 local Purchases = require(script.Parent:WaitForChild("Purchases"))
 local Rewards = require(script.Parent:WaitForChild("Rewards"))
 local Stats = require(script.Parent:WaitForChild("Stats"))
@@ -113,7 +114,7 @@ local function view(session: Session)
 	return {
 		coins = p.coins, free = p.free, keys = p.keys, pets = p.pets, worn = p.worn, trails = p.trails, trail = p.trail,
 		pity = p.pity, bought = p.bought, streak = p.streak, today = p.today, paid = session.paid, passes = session.passes,
-		trips = p.trips, maps = p.maps, friends = p.friends, calm = p.calm, quests = p.quests, twist = p.twist, skins = p.skins, skin = p.skin, season = p.season, signs = p.signs, opened = p.opened, slots = slots(session), saves = session.saves or STUDIO, stored = session.saves, nextFree = math.max(session.freeAt - os.clock(), 0),
+		trips = p.trips, maps = p.maps, friends = p.friends, calm = p.calm, quests = p.quests, twist = p.twist, cards = p.cards, skins = p.skins, skin = p.skin, season = p.season, signs = p.signs, opened = p.opened, slots = slots(session), saves = session.saves or STUDIO, stored = session.saves, nextFree = math.max(session.freeAt - os.clock(), 0),
 	}
 end
 
@@ -305,6 +306,18 @@ end
 function actions.calm(player, session, on)
 	session.profile.calm = on == true
 	announce(player, session)
+	return nil
+end
+
+-- Нашёл спрятанную открытку. Награда маленькая и один раз за каждую.
+function actions.card(player, session, map, index)
+	local found = Postcards.find(session.profile.cards, map, index)
+	if found then
+		session.profile.coins += found.coins
+		PetRules.addFree(session.profile, found.spins)
+		Stats.event(player, "Card", `{found.map} {found.index}`)
+		announce(player, session, { card = found })
+	end
 	return nil
 end
 
