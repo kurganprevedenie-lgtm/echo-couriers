@@ -11,6 +11,10 @@ local FaceRig = require(script.Parent:WaitForChild("FaceRig"))
 local PetModel = require(Shared:WaitForChild("PetModel"))
 local Pets = require(Shared:WaitForChild("Pets"))
 
+local TravelExtras = require(script.Parent:WaitForChild("TravelExtras"))
+local TravelPlan = require(Shared:WaitForChild("TravelPlan"))
+local Dances = require(script.Parent:WaitForChild("Dances"))
+
 local Travel = {}
 
 local LEAVE, ROAD, ARRIVE, FINISH = 3.4, 4.5, 8.4, 12.2 -- секунды: поехали, дорога, прибытие, конец
@@ -626,7 +630,7 @@ local pad = Instance.new("UIPadding")
 pad.PaddingLeft, pad.PaddingRight = UDim.new(0, 26), UDim.new(0, 26)
 pad.Parent = title
 
-type Rider = { model: Model, seat: CFrame, size: number, landed: number, face: FaceRig.Rig }
+type Rider = { model: Model, seat: CFrame, size: number, landed: number, face: FaceRig.Rig, animate: (number) -> any, at: CFrame }
 local crew: { Rider } = {}
 local pieces: { Piece } = {}
 local vehicle: any = nil
@@ -685,8 +689,20 @@ function Travel.show(from: string, to: string, name: string, ids: { string })
 		local column, second = (i - 1) % columns, i > columns
 		-- Второй ряд стоит выше и сзади, между головами первого.
 		local seat = move((column - (columns - 1) / 2) * 3.3 * tight + (if second then 0.8 else -0.8), vehicle.deck + (if second then 1.1 else 0), if second then 1.3 else -1.2)
-		table.insert(crew, { model = model, seat = seat, size = size, landed = 0, face = face })
+		local rider: Rider = { model = model, seat = seat, size = size, landed = 0, face = face, animate = nil :: any, at = CFrame.identity }
+		rider.animate = Dances.rig(model, { beat = 1, sounds = {}, colors = {}, groups = Dances.get(id).groups, dance = function(t)
+			-- В дороге по очереди машут рукой, на прибытии все вместе.
+			local up, wave = TravelPlan.wave(i, t)
+			if t >= ARRIVE + 2.6 then
+				up, wave = 2.5, math.sin(t * 10 + i) * 0.35
+			elseif t < LEAVE then
+				up = 0
+			end
+			return { root = rider.at, armR = turn(up, 0, wave), armL = turn(up * 0.15, 0, 0), wingL = turn(0, 0, wave), wingR = turn(0, 0, -wave) }
+		end }, CFrame.identity)
+		table.insert(crew, rider)
 	end
+	TravelExtras.show(stage, HERE, WAY, THERE, from, to, name)
 	stage.Parent = workspace
 	gui.Enabled = true
 	SoundFx.ambience(from)
@@ -782,7 +798,8 @@ function Travel.update(t: number)
 				cf = move(ground) * move(0, math.abs(math.sin(b * math.pi)) * 0.8, 0) * turn(0, 0, math.sin(b * math.pi) * 0.12)
 			end
 		end
-		rider.model:PivotTo(cf)
+		rider.at = cf
+		rider.animate(t)
 		FaceRig.update(rider.face, t, i, if t >= ROAD and t < ARRIVE and math.abs(t - BUMP) < 0.45 then 1 else 0, true) -- над помехой все кричат «ух!»
 	end
 
@@ -808,6 +825,8 @@ function Travel.update(t: number)
 		say(4, function() SoundFx.cue("applause", 0.12, 1.05, 2.2) end)
 	end
 
+	TravelExtras.update(t)
+	title.Visible = t < ARRIVE -- дальше имя карты на титрах
 	setText(title, if t < ARRIVE then `Едем: {toName}` else `{toName}!`)
 	local cut = math.max(1 - math.abs(t - ROAD) / 0.28, 1 - math.abs(t - ARRIVE) / 0.35, 1 - t / 0.35, (t - FINISH + 0.4) / 0.4, 0)
 	dark.BackgroundTransparency = 1 - math.min(cut, 1)
@@ -830,6 +849,7 @@ function Travel.hide()
 	stage.Parent = nil
 	stage:ClearAllChildren()
 	way:Destroy()
+	TravelExtras.hide()
 	table.clear(crew)
 	table.clear(pieces)
 	flies = {}
