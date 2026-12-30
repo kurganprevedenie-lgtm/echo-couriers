@@ -9,6 +9,8 @@ local Riders = require(Shared:WaitForChild("Riders"))
 local PetModel = require(Shared:WaitForChild("PetModel"))
 local DoorModel = require(Shared:WaitForChild("DoorModel"))
 local Places = require(Shared:WaitForChild("Doorstep"))
+local Porch = require(Shared:WaitForChild("Porch"))
+local PorchView = require(script.Parent:WaitForChild("PorchView"))
 local Cutscene = require(script.Parent:WaitForChild("Cutscene"))
 local Dances = require(script.Parent:WaitForChild("Dances"))
 local FaceRig = require(script.Parent:WaitForChild("FaceRig"))
@@ -42,7 +44,7 @@ local CONFETTI = {
 local folder = Instance.new("Folder")
 folder.Name = "Doorstep"
 
-type Scene = { key: string, door: any, doorAt: CFrame, actor: Model, animate: (t: number) -> any, at: Vector3, tall: number, pops: number, lamp: PointLight, start: Vector3, out: number, yaw: number, face: FaceRig.Rig }
+type Scene = { key: string, door: any, doorAt: CFrame, actor: Model, animate: (t: number) -> any, at: Vector3, tall: number, pops: number, lamp: PointLight, start: Vector3, out: number, yaw: number, face: FaceRig.Rig, joy: number, bored: number }
 local scene: Scene? = nil
 local mode, since = "wait", 0 -- wait: ждёт, happy: посылка летит и поймана
 local from = Vector3.zero
@@ -68,8 +70,20 @@ local function dance(t: number, _b: number): any
 	end
 	local k = t * 1.9
 	if mode == "happy" and since > FLY then
-		local up = math.abs(math.sin((since - FLY) * 9))
-		return { root = move(0, up * 1.1, 0) * turn(0, math.sin((since - FLY) * 5) * 0.35, 0), head = turn(-0.15, 0, 0), armL = turn(2.5, 0, 0), armR = turn(2.5, 0, 0), wingL = turn(0, 0, up * 0.7), wingR = turn(0, 0, -up * 0.7) }
+		local j = Porch.joys[if s then s.joy else 1](since - FLY) -- радость по характеру
+		local flap = 0.35 + math.sin(since * 12) * 0.35
+		return {
+			root = move(0, j.up, 0) * turn(j.lean, j.spin, j.side), head = turn(-0.15, 0, 0),
+			armL = turn(j.arms, 0, j.wave), armR = turn(j.arms, 0, -j.wave), wingL = turn(0, 0, flap), wingR = turn(0, 0, -flap),
+		}
+	end
+	if s and s.bored > Porch.BORED then -- заждался: ходит туда-сюда и поглядывает на дорогу
+		local x, face, step = Porch.pace(s.bored)
+		local g = Gait.pose(s.bored * 9, step, false)
+		return {
+			root = move(x, g.bob, 0) * turn(0, -face, g.roll * 0.6), head = turn(0, face * 0.7, 0),
+			armL = turn(g.armL, 0, 0), armR = turn(if step < 0.4 then 2.4 else g.armR, 0, 0),
+		}
 	end
 	local wave = math.sin(t * 9) * 0.35
 	return {
@@ -83,11 +97,16 @@ function Doorstep.hide()
 	folder:ClearAllChildren()
 	folder.Parent = nil
 	scene = nil
+	PorchView.hide()
 end
 
 -- Новая поездка. Та же поездка заново: дверь и получатель остаются на месте.
 function Doorstep.show(parent: Instance, index: number)
 	mode, since = "wait", 0
+	if scene then
+		scene.bored = 0
+		PetModel.place(scene.door, scene.doorAt, {})
+	end
 	for _, p in parcel do
 		p.Parent = nil
 	end
@@ -130,7 +149,7 @@ function Doorstep.show(parent: Instance, index: number)
 	scene = {
 		lamp = lamp, start = start, out = 0, yaw = spot.yaw,
 		key = key, door = door, doorAt = move(spot.doorX, 0.05, spot.doorZ) * turn(0, spot.doorYaw, 0),
-		actor = actor, at = Vector3.new(spot.x, 0.3, spot.z), tall = box.Y, pops = 0, face = face,
+		actor = actor, at = Vector3.new(spot.x, 0.3, spot.z), tall = box.Y, pops = 0, face = face, joy = Porch.style(route.id), bored = 0,
 		animate = Dances.rig(actor, { beat = 1, sounds = {}, colors = {}, groups = groups, dance = function(t, b)
 			local pose = dance(t, b)
 			local me = scene
@@ -149,6 +168,7 @@ function Doorstep.show(parent: Instance, index: number)
 	}
 	local s = scene :: Scene
 	PetModel.place(door, s.doorAt, {})
+	PorchView.show(folder, Level.id, index, route.name, spot)
 	s.animate(0)
 	folder.Parent = parent
 end
@@ -204,14 +224,18 @@ function Doorstep.update(dt: number, focus: Vector3, cheering: boolean)
 			s.pops = 1
 			confetti(s)
 		end
-		PetModel.place(s.door, s.doorAt, { door = turn(0, math.clamp((since - FLY) * 5, 0, 1) * 1.6, 0) })
+		PetModel.place(s.door, s.doorAt, { door = turn(0, Porch.open(since - FLY) * 1.6, 0) })
 	end
 	seen += dt
 	if s.out < 1 and (mode == "happy" or (focus - s.at).Magnitude < MEET) then
 		s.out = math.min(s.out + dt / WALK * (if mode == "happy" then 3 else 1), 1) -- посылка уже летит: бегом
 	end
 	if mode == "happy" or (focus - s.at).Magnitude < 75 then
+		if mode == "wait" and s.out >= 1 then
+			s.bored += dt
+		end
 		s.animate(seen)
+		PorchView.update(dt, if mode == "happy" then from else focus, if mode == "happy" then since - FLY else -1)
 		FaceRig.update(s.face, seen, 1, if mode == "happy" and since > FLY then math.abs(math.sin(since * 9)) else 0) -- моргает, а поймал: смеётся
 	end
 end
