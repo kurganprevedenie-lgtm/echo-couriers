@@ -11,6 +11,7 @@ local SoundService = game:GetService("SoundService")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Chase = require(Shared:WaitForChild("Chase"))
 local Drones = require(Shared:WaitForChild("ChaseDrones"))
+local Crew = require(Shared:WaitForChild("ChaseCrew"))
 local Sky = require(Shared:WaitForChild("ChaseSky"))
 local Places = require(Shared:WaitForChild("ChasePlaces"))
 local Rules = require(Shared:WaitForChild("ChaseRules"))
@@ -23,6 +24,7 @@ local Theme = require(Shared:WaitForChild("Theme"))
 local ChaseCity = require(script.Parent:WaitForChild("ChaseCity"))
 local ChaseDroneView = require(script.Parent:WaitForChild("ChaseDroneView"))
 local calm = require(script.Parent:WaitForChild("ChaseCalm"))
+local ChaseRider = require(script.Parent:WaitForChild("ChaseRider"))
 local ChaseWeather = require(script.Parent:WaitForChild("ChaseWeather"))
 local ChaseFx = require(script.Parent:WaitForChild("ChaseFx"))
 local ChaseGadgets = require(script.Parent:WaitForChild("ChaseGadgets"))
@@ -132,6 +134,8 @@ function ChaseMode.run()
 	local smoke = Effects.smoke(robot)
 	local fx = ChaseFx.new(world)
 	local weather, sky = ChaseWeather.new(world), nil :: Sky.Sky?
+	local rider = ChaseRider.new(world, robot)
+	local crew: Crew.Driver = Crew.list[1]
 	local showBars = ChaseHud.bars(robot)
 	local gadgets = ChaseGadgets.new(world, function(kind)
 		return ChaseParcels.model(kind, 0.6)
@@ -346,6 +350,11 @@ function ChaseMode.run()
 		bossOut = false
 		pocket, errand, jump = nil, nil, nil
 		score = Rules.new()
+		score.wait = crew.streak
+		pocket = crew.pocket
+		if crew.shield then
+			effects.shield = crew.shield
+		end
 		fx.clear()
 		-- Погода каждый раунд новая. Только вид: езда та же.
 		local today = Sky.pick(sky and sky.id, rng:NextNumber())
@@ -371,6 +380,15 @@ function ChaseMode.run()
 		end
 	end
 	local showLevels = ChaseHud.levels(gui, choose)
+	-- Водителя меняем только до старта. Он остаётся и на следующий раунд.
+	local function turnCrew(side: number)
+		if state == "ready" then
+			crew = Crew.list[Crew.turn(table.find(Crew.list, crew) or 1, side)]
+			rider.set(crew.id)
+			restart()
+		end
+	end
+	local showCrew = ChaseHud.crew(gui, turnCrew)
 
 	-- Конец раунда: карточка с итогом. Рекорд живёт, пока игрок на сервере.
 	local function finish(won: boolean)
@@ -422,7 +440,7 @@ function ChaseMode.run()
 		parcel.back = math.huge
 		parcel.model.Parent = nil
 		parcel.double = inEvent("double", parcel.x, parcel.z)
-		parcel.due = if parcel.kind == "urgent" then clock + Rules.URGENT_TIME else nil
+		parcel.due = if parcel.kind == "urgent" then clock + Rules.URGENT_TIME + (crew.urgent or 0) else nil
 		table.insert(carried, parcel)
 		Sounds.pickup()
 		local hint = Rules.KINDS[parcel.kind].hint
@@ -582,7 +600,7 @@ function ChaseMode.run()
 			sendHelper()
 		end
 		if info.time > 0 then
-			effects[kind] = clock + info.time
+			effects[kind] = clock + info.time * (if info.good then crew.boost or 1 else 1)
 		elseif kind == "life" then
 			lives = math.min(lives + 1, 5)
 		elseif kind == "wave" then
@@ -689,6 +707,7 @@ function ChaseMode.run()
 	-- Рывок: W два раза, на телефоне кнопка.
 	local function dash(now: number)
 		if state == "drive" and not has("anchor") and not has("spikes") and not jump and Driving.pressDash(body, now) then
+			body.dashReadyAt = (body.dashReadyAt or now) - (crew.dash or 0)
 			local behind = Vector3.new(body.x + math.sin(body.yaw) * 2, 0.45, body.z + math.cos(body.yaw) * 2)
 			Effects.burst(world, behind, { Color = rgb(239, 193, 139), Material = Enum.Material.SmoothPlastic }, 6)
 		end
@@ -770,6 +789,7 @@ function ChaseMode.run()
 		level = function(side)
 			choose(math.clamp(chosen + side, 1, #Rules.LEVELS))
 		end,
+		crew = turnCrew,
 	})
 	table.insert(connections, UserInputService.InputBegan:Connect(function(input, processed)
 		if processed then
@@ -783,6 +803,10 @@ function ChaseMode.run()
 		end
 		if state == "over" and input.KeyCode == Enum.KeyCode.R then
 			restart()
+		elseif state == "ready" and (input.KeyCode == Enum.KeyCode.A or input.KeyCode == Enum.KeyCode.Left) then
+			turnCrew(-1)
+		elseif state == "ready" and (input.KeyCode == Enum.KeyCode.D or input.KeyCode == Enum.KeyCode.Right) then
+			turnCrew(1)
 		elseif state == "ready" and LEVEL_KEYS[input.KeyCode] then
 			choose(LEVEL_KEYS[input.KeyCode])
 		elseif state == "ready" and (usesTouch or gas()) then
@@ -826,7 +850,7 @@ function ChaseMode.run()
 			brake = false
 		end
 		lean += (turn * 0.09 * math.min(body.speed / 20, 1) - lean) * math.min(dt * 8, 1)
-		body.power = 0.85 * Rules.load(carried :: any) * (if has("turbo") then 1.45 elseif has("pad") then 1.4 else 1) * (if has("slime") then 0.5 elseif has("spikes") then 0.65 else 1)
+		body.power = 0.85 * Rules.load(carried :: any, crew.strong) * (if has("turbo") then 1.45 elseif has("pad") then 1.4 else 1) * (if has("slime") then 0.5 elseif has("spikes") then 0.65 else 1)
 		if jump then
 			-- Летит по дуге над стеной.
 			local k = math.min((clock - jump.from) / 0.7, 1)
@@ -840,7 +864,7 @@ function ChaseMode.run()
 			body.speed = 0
 		else
 			if Driving.step(body, turn, brake, dt, not usesTouch and not gas()) then
-				local cracked = Rules.crack(carried :: any)
+				local cracked = if crew.gentle then 0 else Rules.crack(carried :: any)
 				if cracked > 0 then
 					Sounds.crash()
 					say(if cracked == 1 then "Хрупкая треснула!" else "Хрупкие треснули!")
@@ -916,7 +940,7 @@ function ChaseMode.run()
 		elseif not hidden and Places.bush(body.x, body.z) then
 			hidden = true
 			for _, d in drones do
-				if d.wait <= 0 and (d.x - body.x) ^ 2 + (d.z - body.z) ^ 2 < 14 ^ 2 then
+				if d.wait <= 0 and (d.x - body.x) ^ 2 + (d.z - body.z) ^ 2 < (crew.bush or Crew.BUSH) ^ 2 then
 					hidden = false
 				end
 			end
@@ -963,7 +987,7 @@ function ChaseMode.run()
 			if d.close and gap > Rules.NEAR_GAP + 3 then
 				d.close = false
 				if hunted and not has("freeze") then
-					local earned = Rules.near(score, rate())
+					local earned = Rules.near(score, rate(), crew.near)
 					ChaseScreen.fly(world, Vector3.new(body.x, 5, body.z), `На волоске +{earned}`, rgb(150, 230, 255))
 					fx.near()
 				end
@@ -1025,7 +1049,8 @@ function ChaseMode.run()
 		for n, parcel in carried do
 			load[n] = if parcel.broken then "broken" else parcel.kind
 		end
-		showStack(load, robot.CFrame, lean)
+		local base = rider.update(robot.CFrame, if state == "drive" then math.abs(body.speed) else 0, has("phantom") or inBush or (state == "drive" and clock < safe), dt)
+		showStack(load, base, lean)
 		showDrones(pack, state == "drive")
 		showPlaces(spots, focus)
 		weather.update(focus, dt)
@@ -1104,10 +1129,10 @@ function ChaseMode.run()
 		showNearest(target ~= nil and state ~= "over", body.x, body.z, if target then target.x else 0, if target then target.z else 0, target and ChaseParcels.COLORS[target.kind])
 		showScore(score, clock)
 		showLevels(state == "ready", chosen)
+		showCrew(state == "ready", crew.name, crew.about)
 		showArrow(#carried > 0 and state ~= "over", body.x, body.z, 0, 0)
 		dashButton.Visible = usesTouch and state == "drive"
 		dashButton.BackgroundTransparency = if os.clock() >= (body.dashReadyAt or 0) then 0 else 0.6
-		robot.Transparency = if has("phantom") or inBush or (state == "drive" and clock < safe) then 0.5 else 0
 		smoke.Enabled = has("slime")
 
 		local wantedFocus = Vector3.new(body.x, 0, body.z)

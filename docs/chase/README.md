@@ -13,20 +13,23 @@
 | `src/client/ChaseView.luau`, `ChaseCity.luau`, `ChasePlacesView.luau` | дома, украшения и особые места |
 | `src/client/ChaseDroneView.luau`, `ChaseParcels.luau`, `ChaseGadgets.luau` | модели дронов, посылок и предметов в действии |
 | `src/shared/ChaseSky.luau`, `src/client/ChaseWeather.luau` | шесть погод, каждый раунд новая; на езду не влияют |
+| `src/shared/ChaseCrew.luau`, `src/client/ChaseRider.luau` | десять водителей: у каждого одна польза, скорость у всех одна |
 | `src/client/ChaseFx.luau` | фары, пыль, камера, грузчики, салют |
 | `src/client/ChaseHud.luau`, `ChaseScreen.luau`, `ChasePad.luau` | надписи, подсказки, кнопки телефона |
 | `src/client/ChaseCalm.luau` | спокойный режим: без тряски, вращения и мигания |
 
 ## Проверки
 - `luau tests/chase.luau`: правила, дроны, места, предметы.
+- `luau tests/chasecrew.luau`: у каждого водителя одна своя польза.
 - `luau tests/chasesky.luau`: свет не темнее нормы, погода не повторяется подряд.
 - `luau -O2 --codegen tests/chase_round.luau`: простой водитель проходит раунд на каждой сложности. Если поменять
   `Chase.DRONES`, `Chase.SPEED` или `Rules.LEVELS` и раунд станет непроходимым, тест упадёт. Одну сложность проверяет
   `luau -O2 --codegen tests/chase_round.luau -a hard`.
 
 ## Подключить к ветке `gameplay/night`
-После объединения веток: `git apply --3way docs/chase/connect.patch`. Патч добавляет английский перевод 84 надписей в
-`LangEn.luau` и три теста в `check.yml`. Сам я эти файлы не трогал: у них другие хозяева.
+После объединения веток: `git apply --3way docs/chase/connect.patch`. Патч добавляет английский перевод 95 надписей в
+`LangEn.luau` и четыре теста в `check.yml`. Сам я эти файлы не трогал: у них другие хозяева.
+Новый водитель: строка в `ChaseCrew.luau`, его модель должна лежать в `Characters`, а езда в `Riders.luau`.
 Новую надпись «Облавы» сразу добавляй в `LangEn.luau`, иначе `tests/lang.py` не пройдёт.
 
 ## Сколько деталей

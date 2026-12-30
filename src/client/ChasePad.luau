@@ -2,7 +2,7 @@
 local UserInputService = game:GetService("UserInputService")
 
 export type Pad = { turn: number, gas: boolean, brake: boolean, active: boolean }
-export type Actions = { pocket: () -> (), dash: () -> (), pause: () -> (), go: () -> (), level: (number) -> () }
+export type Actions = { pocket: () -> (), dash: () -> (), pause: () -> (), go: () -> (), level: (number) -> (), crew: (number) -> () }
 
 local ChasePad = {}
 local K = Enum.KeyCode
@@ -43,6 +43,10 @@ function ChasePad.new(connections: { RBXScriptConnection }, actions: Actions): P
 			actions.level(-1)
 		elseif input.KeyCode == K.DPadRight then
 			actions.level(1)
+		elseif input.KeyCode == K.DPadUp then
+			actions.crew(-1)
+		elseif input.KeyCode == K.DPadDown then
+			actions.crew(1)
 		elseif input.KeyCode == K.ButtonA or input.KeyCode == K.ButtonR2 then
 			actions.go()
 		end

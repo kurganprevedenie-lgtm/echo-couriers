@@ -56,7 +56,7 @@ function ChaseHud.score(gui: Instance): (Rules.Score, number) -> ()
 		local left = Rules.streakLeft(score, clock)
 		setText(points, Rules.write(score.points))
 		setText(streak, if left > 0 then `Серия {score.streak} · дальше x{Rules.multiplier(score.streak + 1)}` else "Серии нет")
-		fill.Size = UDim2.fromScale(left / Rules.STREAK_TIME, 1)
+		fill.Size = UDim2.fromScale(left / (Rules.STREAK_TIME + (score.wait or 0)), 1)
 	end
 end
 
@@ -173,6 +173,42 @@ function ChaseHud.levels(gui: Instance, choose: (number) -> ()): (boolean, numbe
 				b.BackgroundColor3 = if n == chosen then GOLD else CREAM
 				b.BackgroundTransparency = if n == chosen then 0 else 0.35
 			end
+		end
+	end
+end
+
+-- Выбор водителя над сложностями: стрелки, имя и чем он полезен.
+function ChaseHud.crew(gui: Instance, turn: (number) -> ()): (boolean, string, string) -> ()
+	local row = Instance.new("Frame")
+	row.Name = "Crew"
+	row.AnchorPoint = Vector2.new(0.5, 1)
+	row.Position, row.Size = UDim2.new(0.5, 0, 1, -118), UDim2.new(0.94, 0, 0, 54)
+	row.BackgroundColor3, row.BackgroundTransparency, row.BorderSizePixel = CREAM, 0.1, 0
+	round(row, 14)
+	row.Parent = gui
+	local most = Instance.new("UISizeConstraint")
+	most.MaxSize = Vector2.new(420, 54)
+	most.Parent = row
+	for _, side in { -1, 1 } do
+		local b = Instance.new("TextButton")
+		b.Name = if side < 0 then "Left" else "Right"
+		b.AnchorPoint = Vector2.new(if side < 0 then 0 else 1, 0)
+		b.Position, b.Size = UDim2.fromScale(if side < 0 then 0 else 1, 0), UDim2.new(0, 54, 1, 0)
+		b.BackgroundColor3, b.BorderSizePixel, b.TextColor3 = GOLD, 0, INK
+		b.Font, b.TextSize, b.Text = Enum.Font.GothamBlack, 24, if side < 0 then "<" else ">"
+		round(b, 14)
+		b.Parent = row
+		b.Activated:Connect(function()
+			turn(side)
+		end)
+	end
+	local name = words(row, UDim2.fromOffset(58, 6), UDim2.new(1, -116, 0, 22), 17, INK)
+	local about = words(row, UDim2.fromOffset(58, 28), UDim2.new(1, -116, 0, 20), 12, INK)
+	return function(visible, who, what)
+		row.Visible = visible
+		if visible then
+			setText(name, who)
+			setText(about, what)
 		end
 	end
 end

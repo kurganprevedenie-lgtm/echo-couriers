@@ -3,7 +3,7 @@ local Rules = {}
 
 export type Kind = { name: string, value: number, weight: number, hint: string? }
 export type Cargo = { kind: string, broken: boolean?, due: number?, double: boolean? } -- due: до какой секунды срочную ждут
-export type Score = { points: number, streak: number, best: number, soldAt: number, near: number, cracked: number, late: number }
+export type Score = { points: number, streak: number, best: number, soldAt: number, near: number, cracked: number, late: number, wait: number? } -- wait: лишние секунды серии
 
 -- weight: во сколько обычных посылок обходится скорость робота.
 Rules.KINDS = {
@@ -67,7 +67,7 @@ end
 
 -- Сколько секунд ещё ждёт серия. 0: серии нет.
 function Rules.streakLeft(score: Score, clock: number): number
-	return if score.streak > 0 then math.max(score.soldAt + Rules.STREAK_TIME - clock, 0) else 0
+	return if score.streak > 0 then math.max(score.soldAt + Rules.STREAK_TIME + (score.wait or 0) - clock, 0) else 0
 end
 
 -- Сдача на склад. Меняет счёт, возвращает заработанные очки.
@@ -92,8 +92,9 @@ function Rules.sell(score: Score, cargo: { Cargo }, clock: number, level: Level)
 	return earned
 end
 
-function Rules.near(score: Score, level: Level): number
-	local earned = math.floor(Rules.NEAR * level.points + 0.5)
+-- times: во сколько раз дороже, зависит от водителя (ChaseCrew.luau).
+function Rules.near(score: Score, level: Level, times: number?): number
+	local earned = math.floor(Rules.NEAR * level.points * (times or 1) + 0.5)
 	score.near += 1
 	score.points += earned
 	return earned
@@ -120,10 +121,11 @@ function Rules.crack(cargo: { Cargo }): number
 end
 
 -- Во сколько раз груз замедляет робота. Медленнее 70% не бывает: иначе от дронов не уйти.
-function Rules.load(cargo: { Cargo }): number
+-- strong: водителю тяжёлые посылки нипочём.
+function Rules.load(cargo: { Cargo }, strong: boolean?): number
 	local weight = 0
 	for _, c in cargo do
-		weight += Rules.KINDS[c.kind].weight
+		weight += if strong then 1 else Rules.KINDS[c.kind].weight
 	end
 	return math.max(1 - 0.05 * weight, 0.7)
 end
