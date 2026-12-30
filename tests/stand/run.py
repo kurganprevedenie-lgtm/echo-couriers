@@ -21,6 +21,7 @@
   python3 tests/stand/run.py pets              все питомцы у машины: дождь, снег, стоянка, вечер
   python3 tests/stand/run.py chests            комнаты сундуков: ожидание, выход питомцев, закрытие
   python3 tests/stand/run.py garage            гараж курьера: новичок и полная коллекция
+  python3 tests/stand/run.py menu              меню: созвездие, прохожие, витрина, карточки, облака на старте
   python3 tests/stand/run.py weight            сколько у карт деталей и теней
 Нужен luau (или путь к нему в переменной LUAU). Картинку, звук и настоящую скорость стенд не проверяет: Play в Studio всё равно нужен.
 """
@@ -50,7 +51,8 @@ def run(what, name, folder):
     # Меню пропускаем, батареи хватает на всю смену: бот ездит не так ловко, как человек.
     menu = "wantsRace, level, twist = started.Event:Wait()"
     assert menu in code, "в UiMenu поменялся выбор карты: поправь tests/stand/run.py"
-    code = code.replace(menu, "wantsRace, level, twist = false, R.pick, nil")
+    wait = "do local got started.Event:Connect(function(...) got = got or table.pack(...) end) while not got do task.wait() end wantsRace, level, twist = got[1], got[2], got[3] end"
+    code = code.replace(menu, wait if what == "menu" else "wantsRace, level, twist = false, R.pick, nil")
     code = re.sub(r"^return Level$", "Level.batteryOf=function() return 900 end Level.battery=900 return Level", code, flags=re.M)
     code = code.replace("Battery = 30,", "Battery = 900,", 1)
     open(out, "w", encoding="utf-8").write('PICK="%s" ' % name + code)
@@ -62,11 +64,13 @@ def run(what, name, folder):
 
 def main():
     what = sys.argv[1] if len(sys.argv) > 1 else "drive"
-    assert what in ("drive", "weight", "boss", "guest", "people", "weather", "wet", "party", "car", "far", "water", "echo", "door", "cell", "scene", "travel", "decor", "wild", "traffic", "pets", "chests", "garage"), __doc__
+    assert what in ("drive", "weight", "boss", "guest", "people", "weather", "wet", "party", "car", "far", "water", "echo", "door", "cell", "scene", "travel", "decor", "wild", "traffic", "pets", "chests", "garage", "menu"), __doc__
     names, bad = sys.argv[2:] or ids(), 0
     with tempfile.TemporaryDirectory() as folder, ThreadPoolExecutor(min(5, os.cpu_count() or 2)) as pool:
         for name, text in pool.map(lambda n: run(what, n, folder), names):
-            broken = re.findall(r"^(?:HANG|BOOT\t\S+\tERR).*", text, re.M)[:3]
+            broken = re.findall(r"^(?:HANG|BOOT\t\S+\tERR).*", text, re.M)
+            if what == "menu":  # игра ждёт, пока выберут карту: так и надо
+                broken = [b for b in broken if not re.match(r"HANG\t(Main|.*EchoCouriersWorld)", b)]
             if what == "weight":
                 line = re.search(r"^WEIGHT.*", text, re.M)
                 ok, note = bool(line) and not broken, line.group(0)[7:] if line else ""
@@ -81,7 +85,7 @@ def main():
             if not ok:
                 bad += 1
                 trace = re.search(r"^.*\n?stacktrace:(?:\n.*){0,3}", text, re.M)
-                print("\n".join(broken) or (trace.group(0) if trace else text[-400:]))
+                print("\n".join(broken[:3]) or (trace.group(0) if trace else text[-400:]))
     sys.exit(1 if bad else 0)
 
 main()

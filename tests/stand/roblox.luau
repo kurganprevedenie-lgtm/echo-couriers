@@ -88,7 +88,7 @@ R.os={clock=function() return T end,time=function() return 1798590000+math.floor
 R.tick=R.os.clock R.time=R.os.clock
 -- instances
 local I={} R.count=0 R.errors={}
-local GUI={ScreenGui=1,Frame=1,TextLabel=1,TextButton=1,ImageLabel=1,CanvasGroup=1,ScrollingFrame=1}
+local GUI={ScreenGui=1,Frame=1,ViewportFrame=1,TextLabel=1,TextButton=1,ImageLabel=1,CanvasGroup=1,ScrollingFrame=1}
 local PART={Part=1,MeshPart=1,WedgePart=1,CornerWedgePart=1}
 local ISA={JointInstance={Weld=1,Motor6D=1,ManualWeld=1},LuaSourceContainer={ModuleScript=1,Script=1,LocalScript=1},Light={PointLight=1,SpotLight=1,SurfaceLight=1},GuiButton={TextButton=1,ImageButton=1},BasePart=PART,GuiObject={Frame=1,TextLabel=1,TextButton=1,ImageLabel=1,CanvasGroup=1,ScrollingFrame=1},Model={Model=1},PVInstance={Model=1,Part=1,MeshPart=1,WedgePart=1},Instance=nil}
 local EVENTS={PlayerRemoving=1,ChatMakeSystemMessage=1,Touched=1,TouchEnded=1,Idled=1,FocusLost=1,Focused=1,Stopped=1,DidLoop=1,Destroying=1,PromptProductPurchaseFinished=1,PromptGamePassPurchaseFinished=1,PromptPurchaseFinished=1,Stepped=1,PreSimulation=1,PreAnimation=1,MenuClosed=1,DescendantRemoving=1,WindowFocused=1,TouchEnded=1,TouchMoved=1,TouchStarted=1,SelectionGained=1,SelectionLost=1,Activated=1,WindowFocusReleased=1,MenuOpened=1,Changed=1,ChildAdded=1,ChildRemoved=1,DescendantAdded=1,Destroying=1,RenderStepped=1,Heartbeat=1,PreRender=1,PostSimulation=1,InputBegan=1,InputEnded=1,InputChanged=1,Ended=1,Completed=1,MouseEnter=1,MouseLeave=1,MouseButton1Down=1,MouseButton1Up=1,PlayerAdded=1,AncestryChanged=1,CharacterAdded=1,Event=1,OnClientEvent=1,TouchTap=1,GamepadConnected=1,GamepadDisconnected=1,LastInputTypeChanged=1}
