@@ -91,6 +91,7 @@ jobs:
           luau tests/waters.luau
           luau tests/echoshow.luau
           luau tests/porch.luau
+          luau tests/cellshow.luau
           python3 tests/startup.py
           python3 tests/layers.py
           python3 tests/lang.py
