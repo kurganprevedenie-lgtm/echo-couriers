@@ -88,14 +88,19 @@ local function drift(body: Body, dt: number): number
 	return way
 end
 
--- Ледокол зашёл на машину: мягко сдвигаем её на берег, это не авария. true: сдвинули.
+-- Ледокол зашёл на машину или в броде поднялась лава: мягко сдвигаем её на берег, это не авария. true: сдвинули.
 local function shoved(body: Body, dt: number): boolean
 	local wall = Level.inMoving(body.x, body.z, Config.Radius)
 	if not wall then
 		return false
 	end
-	local side = if body.z ~= wall.z then math.sign(body.z - wall.z) else (if math.cos(body.yaw) > 0 then -1 else 1)
-	body.z += side * Config.ShoveSpeed * dt
+	if wall.push == "x" then
+		local side = if body.x ~= wall.x then math.sign(body.x - wall.x) else (if math.sin(body.yaw) > 0 then -1 else 1)
+		body.x += side * Config.ShoveSpeed * dt
+	else
+		local side = if body.z ~= wall.z then math.sign(body.z - wall.z) else (if math.cos(body.yaw) > 0 then -1 else 1)
+		body.z += side * Config.ShoveSpeed * dt
+	end
 	body.speed = math.min(body.speed, Config.SlideSpeed)
 	body.dashRemaining = 0
 	return true
@@ -109,6 +114,11 @@ function Driving.step(body: Body, turn: number, brake: boolean, dt: number, coas
 	end
 	local ride = body.ride or Riders.get(nil) -- у каждого персонажа своя езда
 	local top = speedLimit(body) * VillageTerrain.speedFactor(Level, body.x, body.z) -- в деревне грязь и ямы
+	-- Гейзер подбросил: дальше машину немного несёт, как после рывка.
+	if not brake and Level.lift(body.x, body.z) > 1 then
+		body.dashRemaining = math.max(body.dashRemaining or 0, Config.GeyserPush)
+		body.speed = math.max(body.speed, top * Config.DashMultiplier)
+	end
 	-- Рывок: недолго быстрее обычного, потом скорость сразу возвращается.
 	local remaining = body.dashRemaining or 0
 	local dashing = remaining > 0 and not brake

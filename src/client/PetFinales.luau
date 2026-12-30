@@ -296,6 +296,58 @@ return function(part, BASE: CFrame): ({ [string]: (Instance) -> (number) -> () }
 			end
 		end
 	end
+	-- Кот Магмур: из пола вырастают огненные когти-столбы, между ними по кругу бегут кошачьи следы.
+	function F.magmur(parent)
+		local claws, paws = {}, {}
+		for i = 1, 8 do
+			claws[i] = {}
+			for j = 1, 4 do claws[i][j] = part(parent, "ball", V(1.7 - j * 0.3, 1.7 - j * 0.3, 1.7 - j * 0.3), AWAY, if j == 4 then rgb(255, 226, 120) else (if (i + j) % 2 == 0 then rgb(255, 110, 40) else rgb(255, 160, 56)), true) end
+		end
+		for i = 1, 6 do
+			paws[i] = {}
+			for j = 1, 4 do paws[i][j] = part(parent, "tube", V(0.1, if j == 1 then 0.9 else 0.42, if j == 1 then 0.9 else 0.42), AWAY, rgb(255, 180, 80), true) end
+		end
+		return function(t)
+			for i, claw in claws do
+				local up = rise(t, i * 0.07, 0.6) * (1 + sin(t * 5 + i) * 0.12)
+				local a = pi * (i - 0.5) / 8
+				for j, p in claw do
+					p.CFrame = if up > 0.02 then BASE * at(cos(a) * (8.4 - j * 0.35), (j * 1.35 - 0.8) * up - 0.4, 3 + sin(a) * 4) else AWAY
+				end
+			end
+			for i, paw in paws do
+				local a = i * pi / 3 + math.floor(t * 4) / 4 * 0.8
+				local spot = BASE * at(cos(a) * 4, 0.12, sin(a) * 4) * turn(0, -a, 0)
+				for j, p in paw do
+					p.CFrame = if t > 0.6 then spot * (if j == 1 then at(0, 0, 0) else at((j - 3) * 0.42, 0, -0.62)) * UP else AWAY
+				end
+			end
+		end
+	end
+	-- Трицератопс Топа: за спиной вырастают папоротники, и раскрывается огромный веер-воротник с шипами.
+	function F.topa(parent)
+		local fan, ferns = {}, {}
+		for i = 1, 9 do fan[i] = { part(parent, "box", V(1.9, 5, 0.4), AWAY, ({ rgb(255, 170, 90), rgb(110, 200, 170), rgb(255, 214, 110) })[i % 3 + 1]), part(parent, "ball", V(1.1, 1.1, 1.1), AWAY, rgb(255, 250, 232)) } end
+		for i = 1, 6 do
+			ferns[i] = {}
+			for j = 1, 5 do ferns[i][j] = part(parent, "box", V(2.3 - j * 0.3, 0.3, 0.8), AWAY, if j % 2 == 0 then rgb(80, 170, 96) else rgb(112, 200, 110)) end
+		end
+		return function(t)
+			for i, f in fan do
+				local open = rise(t, 0.2, 0.9)
+				local spot = BASE * at(0, 2, 6.5) * turn(0, 0, (i - 5) * 0.34 * open + sin(t * 2) * 0.04)
+				f[1].CFrame = if open > 0.05 then spot * at(0, 4.4 * open, (i % 2) * 0.1) else AWAY
+				f[2].CFrame = if open > 0.05 then spot * at(0, 7.1 * open, 0) else AWAY
+			end
+			for i, fern in ferns do
+				local side = if i % 2 == 0 then 1 else -1
+				local up = rise(t, 0.5 + i * 0.1, 0.7)
+				for j, p in fern do
+					p.CFrame = if up > 0.05 then BASE * at(side * (7.4 + i // 2 * 0.9), (j * 1.1 - 1) * up, 5 - i // 2 * 1.4) * turn(0, 0, sin(t * 1.8 + i + j * 0.3) * 0.14) else AWAY
+				end
+			end
+		end
+	end
 
 	-- Добавки к концовкам легендарных
 	local L = {}
@@ -467,6 +519,26 @@ return function(part, BASE: CFrame): ({ [string]: (Instance) -> (number) -> () }
 			for i, p in flakes do
 				local k = (t * 0.16 + i * 0.618) % 1
 				p.CFrame = BASE * at(((i * 0.754) % 1 - 0.5) * 22 + sin(t + i) * 0.8, 13 * (1 - k) - 0.5, 2 + i % 5)
+			end
+		end
+	end
+	-- Тирекс Вулкаша: по бокам встают пальмы, над полом летят угольки.
+	function L.vulkasha(parent)
+		local palms, sparks = {}, floats(parent, 16, 0.32, { rgb(255, 196, 80), rgb(255, 110, 50) }, true, 0.32)
+		for i = 1, 2 do
+			palms[i] = { trunk = {}, leaves = {} }
+			for j = 1, 4 do palms[i].trunk[j] = part(parent, "tube", V(1.7, 0.9 - j * 0.09, 0.9 - j * 0.09), AWAY, if j % 2 == 0 then rgb(160, 110, 74) else rgb(180, 128, 86)) end
+			for j = 1, 6 do palms[i].leaves[j] = part(parent, "box", V(1, 0.2, 3.4), AWAY, if j % 2 == 0 then rgb(76, 160, 90) else rgb(108, 190, 104)) end
+		end
+		return function(t)
+			sparks(t)
+			for i, p in palms do
+				local side = i * 2 - 3
+				local up = rise(t, 0.3 + i * 0.2, 0.8)
+				local sway = sin(t * 1.6 + i) * 0.05
+				local base = BASE * at(side * 8.4, -1, 4.5) * turn(0, 0, sway - side * 0.08)
+				for j, trunk in p.trunk do trunk.CFrame = if up > 0.05 then base * at(0, (j * 1.6 - 0.8) * up, 0) * UP else AWAY end
+				for j, leaf in p.leaves do leaf.CFrame = if up > 0.05 then base * at(0, 6.6 * up, 0) * turn(0, j * pi / 3, 0) * turn(-0.4, 0, 0) * at(0, 0.1, -1.6) else AWAY end
 			end
 		end
 	end

@@ -252,6 +252,7 @@ local function shiftOk()
 
 	local echoes, battery = {}, Level.battery
 	for index, r in Level.routes do
+		Level.tick(0)
 		local path, stops = planPath(r)
 		local cellTaken = false
 		local car = { x = r.sx, z = r.sz, yaw = r.yaw, speed = 0, ride = Riders.get(Level.rider(index)) }
@@ -279,11 +280,11 @@ local function shiftOk()
 			Level.tick(clock)
 			-- Ледокол в проходе или вот-вот придёт: водитель ждёт на берегу.
 			local wait = false
-			for _, later in if Level.maps[Level.id].moving then { 0, 0.5, 1 } else {} do
+			for _, later in if Level.maps[Level.id].moving then { 0, 0.5, 1, 1.5 } else {} do
 				for _, w in Level.maps[Level.id].moving(clock + later) do
 					local ahead = 9 + later * 6
 					local px, pz = car.x - math.sin(car.yaw) * ahead, car.z - math.cos(car.yaw) * ahead
-					wait = wait or (math.abs(px - w.x) < w.w / 2 + 3 and math.abs(pz - w.z) < w.d / 2 + 3 and math.abs(car.z) > 11)
+					wait = wait or (math.abs(px - w.x) < w.w / 2 + 3 and math.abs(pz - w.z) < w.d / 2 + 3 and not Level.maps[Level.id].crossing(car.x, car.z))
 				end
 			end
 			if Driving.step(car, diff / (Config.TurnSpeed * dt), wait or (math.abs(diff) > 1 and car.speed > 8), dt) then

@@ -11,7 +11,7 @@ local ChestModel = {}
 -- Главный цвет сундука: им светится комната.
 ChestModel.glow = {
 	dock = rgb(90, 220, 255), moscow = rgb(255, 90, 90), garden = rgb(130, 235, 120),
-	abyss = rgb(60, 230, 210), village = rgb(255, 190, 110), kitchen = rgb(255, 160, 200), attic = rgb(170, 150, 255), iceport = rgb(140, 230, 255), gold = rgb(255, 214, 80),
+	abyss = rgb(60, 230, 210), village = rgb(255, 190, 110), kitchen = rgb(255, 160, 200), attic = rgb(170, 150, 255), iceport = rgb(140, 230, 255), volcano = rgb(255, 140, 60), gold = rgb(255, 214, 80),
 }
 
 -- Ящик с крышкой. Передняя стенка смотрит в -Z.
@@ -168,6 +168,23 @@ function builds.iceport(k)
 	for i, x in { -1.75, 1.75 } do
 		k.up(x + (i - 1.5) * 1.3, 0.3, -1.5, 0.5, 0.9, rope)
 		k.box(x + (i - 1.5) * 1.6, 0.5, -0.6, 0.9, 1.4, 0.9, rgb(170, 226, 248), turn(0.1, i, 0.2))
+	end
+end
+-- Каменный сундук вулкана: трещины с лавой, на крышке маленький вулкан с пальмой
+function builds.volcano(k)
+	local rock, lava = rgb(104, 88, 100), rgb(255, 124, 44)
+	box(k, { color = rock, trim = rgb(196, 148, 84), light = rgb(255, 176, 80), material = M.Slate })
+	for i = 0, 2 do k.up(-0.3, 3.85 + i * 0.4, 0, 0.42, 1.9 - i * 0.45, if i % 2 == 0 then rgb(124, 104, 112) else rock) end
+	k.up(-0.3, 4.95, 0, 0.16, 0.75, lava, M.Neon)
+	k.up(1.1, 4.3, 0.1, 1.1, 0.22, rgb(156, 106, 70))
+	for i = 0, 4 do k.egg(1.1 + math.cos(i * 1.257) * 0.42, 4.85, 0.1 + math.sin(i * 1.257) * 0.42, 0.95, 0.16, 0.34, rgb(80, 164, 92), turn(0, -i * 1.257, 0)) end
+	k.g("body")
+	for i, c in { { -1, 0.9, 0.5 }, { -0.55, 1.35, -0.7 }, { 0.6, 0.75, -0.4 }, { 1.05, 1.3, 0.6 } } do -- трещины
+		k.box(c[1], c[2], -1.52, 0.16, 1, 0.08, if i % 2 == 0 then rgb(255, 190, 80) else lava, turn(0, 0, c[3]), M.Neon)
+	end
+	for _, x in { -2.1, 2.1 } do
+		k.egg(x, 0.3, -1.4, 1, 0.8, 0.9, rgb(122, 104, 112))
+		k.egg(x * 1.12, 0.35, -0.4, 0.8, 0.7, 0.8, rock)
 	end
 end
 function builds.gold(k)

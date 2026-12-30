@@ -164,7 +164,7 @@ for _, map in Level.ids do
 	Rules.tick(g, 0, 3) Rules.tick(g, 0, 3) Rules.tick(g, g.startAt, 3)
 	assert(g.map == map and g.phase == "running")
 	local at = g.startAt
-	for i = 1, 8 do
+	for i = 1, #Level.routesOf(map) do
 		assert(not Rules.deliver(g, 1, i, at + Rules.minTime(i, map) * 0.9), "слишком быстро")
 		at += Rules.minTime(i, map) + 0.1
 		assert(Rules.deliver(g, 1, i, at))

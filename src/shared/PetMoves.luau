@@ -99,5 +99,11 @@ function pattern.aurora(i, n, t)
 	local x = (u - 0.5) * 15
 	return x, 4.4 + band * 1.7 + sin(x * 0.45 + t * 1.6 + band) * 1.4, 3 + cos(x * 0.4 + t + band * 2) * 1.1, min(t * 0.9, 1) * (0.5 + 0.5 * sin(u * pi))
 end
+-- Извержение: искры бьют вверх из-за спины толчками, раскрываются зонтом и падают.
+function pattern.eruption(i, n, t)
+	local p, a = fract(t * 0.42 + (i % 6) / 6 + i / n * 0.1), i * 2.39996
+	local r = (1.4 + (i % 5) * 1.1) * p
+	return cos(a) * r * 1.5, 1 + 26 * p * (1 - p) + (i % 5) * 0.3, 3 + sin(a) * r * 0.6, min(p * 5, (1 - p) * 3, 1)
+end
 
 return { enter = enter, act = act, pattern = pattern }

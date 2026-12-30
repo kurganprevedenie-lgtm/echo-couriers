@@ -9,11 +9,13 @@ local IcePort = require("./IcePort")
 local Kitchen = require("./Kitchen")
 local Moscow = require("./Moscow")
 local Village = require("./LevelVillage")
+local Volcano = require("./Volcano")
 
 -- Круглая стена. Дуга вокруг x, z: r радиус, t половина толщины, from и to углы в градусах (0 вправо, 90 вниз по карте).
 -- r = 0: просто круг радиусом t.
 export type Curve = { x: number, z: number, r: number, t: number, from: number?, to: number? }
-export type Wall = { x: number, z: number, w: number, d: number }
+-- push: в какую сторону движущаяся стена сдвигает машину, "x" или "z"
+export type Wall = { x: number, z: number, w: number, d: number, push: string? }
 -- id: имя модели в папке Characters, after: фраза в сцене после доставки
 export type Route = { id: string, name: string, line: string, after: string, sx: number, sz: number, yaw: number, gx: number, gz: number, cx: number, cz: number }
 
@@ -56,11 +58,13 @@ local maps: { [string]: any } = {
 	kitchen = { name = "Ночная кухня", badge = "КУХНЯ", walls = Kitchen.walls, routes = Kitchen.routes, firstRider = "village_rooster" },
 	attic = { name = "Чердак после полуночи", badge = "ЧЕРДАК", walls = Attic.walls, routes = Attic.routes, curves = Attic.curves, firstRider = "kit_mayak" },
 	iceport = { name = "Ледяной порт", badge = "ПОРТ", size = IcePort.size, battery = IcePort.battery, walls = IcePort.walls, routes = IcePort.routes, firstRider = "attic_uh",
-		terrainAt = IcePort.terrainAt, moving = IcePort.moving },
+		terrainAt = IcePort.terrainAt, moving = IcePort.moving, crossing = IcePort.crossing },
+	volcano = { name = "Остров Вулкан", badge = "ВУЛКАН", size = Volcano.size, battery = Volcano.battery, walls = Volcano.walls, routes = Volcano.routes, firstRider = "aisberg",
+		moving = Volcano.moving, crossing = Volcano.crossing, lift = Volcano.lift },
 }
 
 local NONE: { Wall } = {}
-local Level = { moving = NONE, clock = 0, icy = false, id = "dock", badge = maps.dock.badge, ids = { "dock", "moscow", "garden", "abyss", "village", "kitchen", "attic", "iceport" }, size = 204, battery = Config.Battery, walls = walls, routes = routes, curves = {} :: { Curve }, rim = nil :: number?, firstRider = nil :: string? }
+local Level = { moving = NONE, clock = 0, icy = false, id = "dock", badge = maps.dock.badge, ids = { "dock", "moscow", "garden", "abyss", "village", "kitchen", "attic", "iceport", "volcano" }, size = 204, battery = Config.Battery, walls = walls, routes = routes, curves = {} :: { Curve }, rim = nil :: number?, firstRider = nil :: string? }
 
 -- Все персонажи со всех карт: по этому списку Cutscene проверяет имена моделей.
 Level.couriers = { village_courier = true } :: { [string]: boolean }
@@ -189,6 +193,12 @@ function Level.blocked(x: number, z: number, radius: number): boolean
 		end
 	end
 	return Level.inMoving(x, z, radius) ~= nil
+end
+
+-- Насколько гейзер подбрасывает машину в этой точке. На картах без гейзеров всегда 0.
+function Level.lift(x: number, z: number): number
+	local lift = maps[Level.id].lift
+	return if lift then lift(x, z, Level.clock) else 0
 end
 
 -- Движущаяся стена, которая задела точку.

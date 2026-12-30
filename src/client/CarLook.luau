@@ -20,8 +20,9 @@ local DUST = {
 	kitchen = { SMOKE, rgb(255, 246, 225), 1.2, 2, 12 }, -- мука
 	attic = { SMOKE, rgb(222, 208, 228), 1.4, 2, 12 }, -- пушистая чердачная пыль
 	iceport = { SMOKE, rgb(238, 246, 255), 1.4, 3, 16 }, -- снежная пыль
+	volcano = { SMOKE, rgb(240, 214, 160), 1.5, 2, 14 }, -- песок
 }
-local TIRE = { moscow = rgb(120, 145, 185), kitchen = rgb(120, 85, 60), village = rgb(95, 65, 45), attic = rgb(78, 58, 74), iceport = rgb(96, 130, 180) }
+local TIRE = { moscow = rgb(120, 145, 185), kitchen = rgb(120, 85, 60), village = rgb(95, 65, 45), attic = rgb(78, 58, 74), iceport = rgb(96, 130, 180), volcano = rgb(150, 112, 78) }
 
 export type Look = { dust: ParticleEmitter, sparks: ParticleEmitter, skids: { Trail }, dashes: { Trail }, pieces: { Instance }, map: string, run: number, skid: boolean, dash: boolean, hurt: boolean }
 local motions: { [BasePart]: CarMotion.Motion } = setmetatable({}, { __mode = "k" }) :: any

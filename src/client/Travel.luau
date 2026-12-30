@@ -1,5 +1,5 @@
 -- Переезд между уровнями: все персонажи пройденной карты садятся в транспорт этой карты и едут на следующую.
--- «Док 7»: космолёт, «Москва»: вагон метро, «Садовый квартал»: воздушные шары, «Abyss 8»: батискаф, «Деревня»: трактор с прицепом.
+-- «Док 7»: космолёт, «Москва»: вагон метро, «Садовый квартал»: воздушные шары, «Abyss 8»: батискаф, «Деревня»: трактор с прицепом. У новых карт свой транспорт, список в vehicles.
 -- Три части: посадка на старой карте, дорога, прибытие на новую. Места сцен и модели берём у Cutscene.
 local setText = require(script.Parent:WaitForChild("SetText"))
 local Players = game:GetService("Players")
@@ -309,6 +309,29 @@ function vehicles.iceport(k)
 		leave = function(a) return move(52 * a * a, math.sin(a * 9) * 0.4, 0) * turn(0, 0, math.sin(a * 9) * 0.04) end,
 		arrive = function(a) return move(-52 * (1 - a), math.sin(a * 9) * 0.4 * (1 - a), 0) end }
 end
+-- Каменный плот на лаве: два паруса из листьев, под днищем всё булькает
+function vehicles.volcano(k)
+	local basalt, lava, leaf, bamboo = rgb(84, 72, 86), rgb(255, 112, 40), rgb(80, 162, 88), rgb(214, 176, 96)
+	k.egg(move(0, 0.2, 0), V(29, 1.4, 11), lava, M.Neon, function(t) return move(0, math.sin(t * 6) * 0.15, 0) end)
+	for i = -4, 4 do
+		k.tube(move(i * 2.5, 1.3, 0) * FACE, 7.4, 2.4, if i % 2 == 0 then bamboo else rgb(196, 156, 82))
+	end
+	for _, s in { -1, 1 } do
+		k.box(move(0, 2.5, s * 2.7), V(23, 0.35, 0.5), rgb(156, 106, 70), M.Wood)
+		k.tube(move(s * 11, 5.4, 1.6) * UP, 9, 0.7, rgb(156, 106, 70), M.Wood)
+		for i = -2, 2 do
+			k.egg(move(s * 11 - 1.6, 7 + i * 1.25, 1.5) * turn(0, 0, i * 0.2), V(5.2 - math.abs(i) * 0.7, 1.4, 0.5), if i % 2 == 0 then leaf else rgb(108, 188, 104))
+		end
+		k.egg(move(s * 11, 10.6, 1.6), V(1.3, 1.9, 1.3), rgb(255, 190, 70), M.Neon, flicker)
+		k.egg(move(s * 13, 1, s * 1.4), V(4, 2.4, 4), basalt)
+	end
+	for i = -2, 2 do -- брызги лавы
+		k.egg(move(i * 5, -0.2, -5), V(1, 1, 1) * (1 + i % 2 * 0.5), rgb(255, 176, 66), M.Neon, function(t) return move(0, math.max(math.sin(t * 5 + i * 2), 0) * 1.4, 0) end)
+	end
+	return { deck = 2.6, far = 22, start = "burner", ride = "wind",
+		leave = function(a) return move(56 * a * a, math.sin(a * 8) * 0.4, 0) * turn(0, 0, math.sin(a * 8) * 0.05) end,
+		arrive = function(a) return move(-56 * (1 - a), math.sin(a * 8) * 0.4 * (1 - a), 0) end }
+end
 
 -- Дорога: цвет вначале и в конце, что пролетает мимо
 type Fly = { part: BasePart, at: Vector3, speed: number, rise: number }
@@ -321,6 +344,7 @@ local ROADS: { [string]: { any } } = {
 	kitchen = { rgb(48, 30, 54), rgb(190, 128, 82), "stars" },
 	attic = { rgb(36, 32, 70), rgb(132, 92, 122), "stars" },
 	iceport = { rgb(236, 170, 196), rgb(40, 50, 116), "sea" },
+	volcano = { rgb(255, 160, 110), rgb(36, 26, 66), "lava" },
 }
 local function buildRoad(kind: string, parent: Instance): { Fly }
 	local list: { Fly } = {}
@@ -367,6 +391,20 @@ local function buildRoad(kind: string, parent: Instance): { Fly }
 			if i % 2 == 0 then -- айсберги вдали
 				fly(V(h * 1.3, h, h), V(i * 12 + 4, h * 0.25, 34), rgb(190, 226, 246), M.SmoothPlastic, 18, 0, true)
 				fly(V(h * 0.8, h * 0.7, h * 0.8), V(i * 12 + 8, h * 0.2, 32), WHITE, M.SmoothPlastic, 18, 0, true)
+			end
+		end
+		return list
+	end
+	if kind == "lava" then
+		local floor = newPart(parent, V(300, 1, 130), rgb(232, 92, 36), M.Neon)
+		floor.Position = WAY + V(0, -2, 40)
+		for i = 0, 11 do
+			fly(V(7 + i % 3 * 2, 1, 5), V(i * 12, -1.4, 9 + i % 2 * 4), rgb(74, 60, 74), M.Slate, 40, 0, true) -- островки базальта
+			fly(V(6, 0.5, 1.6), V(i * 12 + 5, -1.4, 5), rgb(255, 196, 80), M.Neon, 40, 0, true)
+			if i % 2 == 0 then
+				local h = random:NextNumber(12, 22)
+				fly(V(h * 1.7, h, h), V(i * 12 + 4, h * 0.2, 38), rgb(92, 74, 96), M.SmoothPlastic, 16, 0, true) -- горы
+				fly(V(h * 0.5, h * 0.3, h * 0.4), V(i * 12 + 4, h * 0.62, 36), rgb(255, 150, 60), M.Neon, 16, 0, true)
 			end
 		end
 		return list
@@ -448,6 +486,18 @@ function sleepers.iceport(k) -- белёк на льдине
 	k.egg(-0.8, 1.8, -0.5, 2, 1.8, 1.8, rgb(250, 252, 255))
 	k.egg(-0.8, 1.55, -1.4, 0.36, 0.28, 0.2, rgb(40, 34, 50))
 	k.both(function(s) k.egg(-0.8 + s * 0.42, 1.95, -1.36, 0.5, 0.12, 0.12, rgb(40, 34, 50)) end) -- белька ничем не разбудить
+end
+function sleepers.volcano(k) -- бегемот по уши в луже
+	local c = rgb(150, 128, 170)
+	k.egg(0, 0.1, 0, 6, 0.6, 4.4, rgb(255, 196, 80))
+	k.egg(0, 0.9, 0.4, 4, 2.2, 2.8, c)
+	k.egg(0, 1.5, -1, 2.6, 1.6, 1.8, c)
+	k.egg(0, 1, -1.7, 2.2, 1.3, 1.2, rgb(176, 152, 190))
+	k.both(function(s)
+		k.egg(s * 0.9, 2.4, -0.7, 0.5, 0.6, 0.4, c)
+		k.egg(s * 0.45, 1.3, -2.3, 0.3, 0.24, 0.2, rgb(90, 70, 110))
+		k.egg(s * 0.62, 1.95, -1.78, 0.6, 0.14, 0.14, rgb(40, 34, 50)) -- бегемота ничем не разбудить
+	end)
 end
 
 -- Подпись сверху и затемнение на стыках

@@ -112,6 +112,21 @@ function DOORS.iceport(k)
 	k.g("door")
 	for j = 0, 2 do k.box(0, 2.6, -0.48, 1.4, 0.2, 0.08, snow, turn(0, 0, j * pi / 3)) end
 end
+-- Хижина: бамбук, соломенная крыша, на двери солнце, сбоку факел
+function DOORS.volcano(k)
+	local straw, bamboo = rgb(232, 192, 108), rgb(206, 170, 92)
+	basic(k, { frame = bamboo, door = rgb(62, 176, 170), mat = rgb(226, 86, 74), inside = rgb(255, 216, 130) })
+	k.both(function(s)
+		k.up(s * 1.95, 2.5, -0.15, 5, 0.55, rgb(180, 142, 76))
+		k.box(s * 1.25, 5.3, -0.3, 3.4, 0.5, 2, straw, turn(0, 0, s * -0.45))
+		for i = 0, 3 do k.egg(s * (0.7 + i * 0.65), 5.1 - i * 0.3, -1.3, 0.6, 1, 0.4, if i % 2 == 0 then straw else rgb(214, 170, 88)) end
+	end)
+	k.up(2.9, 1.3, -0.6, 2.6, 0.35, rgb(150, 102, 66))
+	k.egg(2.9, 3.1, -0.6, 0.75, 1.2, 0.75, rgb(255, 150, 50), nil, M.Neon)
+	k.g("door")
+	k.egg(0, 2.6, -0.48, 1, 1, 0.1, rgb(255, 208, 86))
+	for i = 0, 7 do k.box(math.cos(i * pi / 4) * 0.78, 2.6 + math.sin(i * pi / 4) * 0.78, -0.48, 0.36, 0.14, 0.08, rgb(255, 208, 86), turn(0, 0, i * pi / 4)) end
+end
 
 local DoorModel = {}
 

@@ -89,6 +89,16 @@ local rides: { [string]: Ride } = {
 	plombir = heavy,
 	morzhiha = slow,
 	aisberg = slow,
+	-- «Остров Вулкан»
+	zharik = quick,
+	perchik = bolt,
+	pemza = slow,
+	kokos = quick,
+	tihonya = slow,
+	magma = usual,
+	kapi = usual,
+	dinya = heavy,
+	tumba = heavy,
 }
 
 function Riders.get(id: string?): Ride

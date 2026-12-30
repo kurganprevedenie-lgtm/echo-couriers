@@ -76,6 +76,11 @@ function IcePort.moving(t: number): { { x: number, z: number, w: number, d: numb
 	return { { x = IcePort.shipX(t), z = 0, w = SHIP.length, d = SHIP.width } }
 end
 
+-- На канале или в проходе: здесь нельзя останавливаться и ждать.
+function IcePort.crossing(_x: number, z: number): boolean
+	return math.abs(z) <= 11
+end
+
 IcePort.routes = {
 	{ id = "lastik", name = "Докер Ластик", line = "Ящик свежей рыбы. Пахнет завтраком.", after = "Рыба на месте! Одной не хватает. Это не я.", sx = -30, sz = 122, yaw = 0, gx = -30, gz = 22, cx = -46, cz = 64 },
 	{ id = "shlyop", name = "Тюлень Шлёп", line = "Мячик для чемпиона порта. Не уронить!", after = "Поймал носом! Почти с первого раза.", sx = 122, sz = 72, yaw = math.pi / 2, gx = 22, gz = 72, cx = 42, cz = 58 },

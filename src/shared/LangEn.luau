@@ -96,6 +96,7 @@ return {
 	["Печенька Крошка"] = "Crumbly Cookie", ["Ложкин"] = "Mr. Spoon", ["Луковка"] = "Little Onion", ["Солонка Соля"] = "Salty Shaker", ["Чайничек Пых"] = "Puffy Teapot", ["Тостер Хрустик"] = "Crunchy Toaster", ["Лимончик Кислинка"] = "Sour Lemon", ["Пончик Глазурь"] = "Glazy Donut", ["Перчинка Жгучка"] = "Spicy Pepper", ["Тортозавр"] = "Cakeosaur", ["Банка с печеньем"] = "Cookie jar", ["Кухонный"] = "Kitchen",
 	["Пуговка"] = "Buttons", ["Юла Вертушка"] = "Twirly Top", ["Катушка Мотя"] = "Spooly", ["Носок Потеряшка"] = "Lost Sock", ["Слоник Заплатка"] = "Patchy Elephant", ["Паровозик Чух"] = "Choo-Choo", ["Летучая мышка Ночка"] = "Midnight Bat", ["Шкатулка Динь"] = "Ding Music Box", ["Лошадка Качалка"] = "Rocking Horse", ["Грифон Полночь"] = "Midnight Griffin", ["Сундук с игрушками"] = "Toy chest", ["Лоскутный"] = "Patchwork",
 	["Снежок Пуф"] = "Puffy Snowball", ["Пингвинёнок Топ"] = "Waddle Penguin", ["Селёдка Блёстка"] = "Glitter Herring", ["Варежка Маша"] = "Masha Mitten", ["Песец Вьюжка"] = "Blizzard Fox", ["Белёк Плюх"] = "Plop the Seal Pup", ["Буёк Бульк"] = "Blub the Buoy", ["Нарвал Дзынь"] = "Ding Narwhal", ["Мамонтёнок Мороз"] = "Frosty Mammoth", ["Олень Аврора"] = "Aurora Deer", ["Морской рундук"] = "Sailor's chest", ["Полярный"] = "Polar",
+	["Уголёк Искрик"] = "Sparky Ember", ["Кокосик"] = "Little Coconut", ["Ананасик"] = "Little Pineapple", ["Геккон Липучка"] = "Sticky Gecko", ["Тукан Бананыч"] = "Banana Toucan", ["Факелок"] = "Little Torch", ["Лемурчик Полоска"] = "Stripy Lemur", ["Кот Магмур"] = "Magma Cat", ["Трицератопс Топа"] = "Stompy Triceratops", ["Тирекс Вулкаша"] = "Volcano T-Rex", ["Сундук вулкана"] = "Volcano chest", ["Вулканический"] = "Volcanic",
 	["НЛОшка"] = "Little Ufo", ["Золотой Петушок"] = "Golden Rooster", ["Королева Мёда"] = "Honey Queen", ["Китёнок Облачко"] = "Cloud Whale", ["Кот Сметанкин"] = "Creamy Cat",
 	["Космокапсула"] = "Space capsule", ["Расписной ларец"] = "Painted casket", ["Цветочный сундук"] = "Flower chest", ["Затонувший сундук"] = "Sunken chest", ["Бабушкин сундук"] = "Granny's chest", ["Золотой сундук"] = "Golden chest",
 	-- Карты и вывески
@@ -189,4 +190,15 @@ return {
 	["Айсберг Лёва"] = "Leo the Iceberg",
 	["Мороженое. Он говорит, что это родственники."] = "Ice cream. He says they are relatives.",
 	["Дядя Эскимо! Сколько зим!"] = "Uncle Popsicle! Long time no see!",
+	-- «Остров Вулкан»
+	["Остров Вулкан"] = "Volcano Island", ["ВУЛКАН"] = "VOLCANO",
+	["Саламандра Жарик"] = "Blaze the Salamander", ["Перец для супа. Нести в варежках!"] = "A pepper for the soup. Wear mittens!", ["Суп готов! Дымится. И я немного."] = "Soup's ready! It's smoking. So am I, a little.",
+	["Попугай Перчик"] = "Pepper the Parrot", ["Будильник. Он повторяет всё за мной."] = "An alarm clock. It repeats everything I say.", ["Доброе утро! Доброе утро! Ой, это же я."] = "Good morning! Good morning! Oh, that's me.",
+	["Черепаха Пемза"] = "Pumice the Turtle", ["Кеды для пробежки. Старт был вчера."] = "Sneakers for a race. It started yesterday.", ["Бегу! Видите? Вот сейчас. Уже почти."] = "I'm running! See? Right now. Almost.",
+	["Краб Кокос"] = "Coco the Crab", ["Кокос. Внутри, кажется, кто-то живёт."] = "A coconut. Someone seems to live inside.", ["Это мой дом! Спасибо, что с доставкой."] = "That's my house! Thanks for delivering it.",
+	["Ленивец Тихоня"] = "Snoozy the Sloth", ["Подушка. Срочно! Ну, как получится."] = "A pillow. Urgent! Well, whenever.", ["Быстро приехала. Я даже не успел уснуть."] = "That was fast. I didn't even fall asleep.",
+	["Профессор Магма"] = "Professor Magma", ["Градусник для вулкана. Держать под мышкой."] = "A thermometer for the volcano. Keep it under the arm.", ["Тридцать шесть и шесть! Вулкан здоров."] = "Perfectly normal! The volcano is healthy.",
+	["Капибара Нега"] = "Comfy the Capybara", ["Резиновая уточка для горячей ванны."] = "A rubber duck for the hot tub.", ["Плавает! Теперь нас в ванне двое."] = "It floats! Now there are two of us in the tub.",
+	["Динозаврик Диня"] = "Melon the Dino", ["Большое яйцо. Шевелится и хихикает."] = "A big egg. It wiggles and giggles.", ["Это братик! Он весь в меня, зелёный."] = "It's my little brother! He's green, just like me.",
+	["Идол Тумба"] = "Tiki Tumba", ["Крем от солнца. Стоит на пляже тысячу лет."] = "Sunscreen. He's been on the beach for a thousand years.", ["Ух, хорошо! Ещё тысячу лет простою."] = "Ooh, nice! I'm good for another thousand years.",
 } :: { [string]: string }

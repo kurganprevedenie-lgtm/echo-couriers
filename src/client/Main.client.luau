@@ -100,7 +100,7 @@ local function makeRobot(look: Look, transparency: number): Part
 end
 
 local function place(robot: Part, x: number, z: number, yaw: number, hop: number?)
-	robot.CFrame = CFrame.new(x, 1.5 + (hop or 0), z) * CFrame.Angles(0, yaw, 0)
+	robot.CFrame = CFrame.new(x, 1.5 + (hop or 0) + Level.lift(x, z), z) * CFrame.Angles(0, yaw, 0)
 end
 
 type Echo = { frames: { Recording.Frame }, robot: Part, joy: ParticleEmitter, smoke: ParticleEmitter, crashedAt: number?, crashes: { number }, hitUntil: number }

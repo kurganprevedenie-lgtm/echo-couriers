@@ -23,7 +23,7 @@ PetRoom.COLORS = {
 	common = rgb(150, 205, 235), rare = rgb(80, 150, 255), epic = rgb(190, 100, 255), legendary = rgb(255, 200, 60), shop = rgb(255, 110, 170),
 }
 -- У каждого легендарного свой цвет лучей, молний и комнаты.
-local LEGEND = { zvezdoryk = rgb(150, 110, 255), zharptica = rgb(255, 130, 30), cvetorog = rgb(255, 130, 200), leviafan = rgb(40, 220, 230), tortozavr = rgb(255, 130, 190), grifon = rgb(150, 140, 255), avrora = rgb(90, 240, 200), gorynych = rgb(255, 70, 40) }
+local LEGEND = { zvezdoryk = rgb(150, 110, 255), zharptica = rgb(255, 130, 30), cvetorog = rgb(255, 130, 200), leviafan = rgb(40, 220, 230), tortozavr = rgb(255, 130, 190), grifon = rgb(150, 140, 255), avrora = rgb(90, 240, 200), vulkasha = rgb(255, 110, 50), gorynych = rgb(255, 70, 40) }
 -- Сколько секунд сундук трясётся перед открытием, и сколько предметов летает вокруг.
 local WAIT = { common = 1.1, rare = 1.7, epic = 2.6, legendary = 5.4, shop = 1.1 }
 local COUNT = { common = 14, rare = 18, epic = 26, legendary = 48, shop = 24 }
@@ -219,6 +219,14 @@ local PROPS: { [string]: (any, number) -> () } = {
 		local c = pick(i, { rgb(150, 235, 255), rgb(150, 255, 215), rgb(215, 170, 255) })
 		k.box(0, 0, 0, 0.42, 0.42, 0.42, c, turn(0.6, 0, pi / 4), NEON)
 		k.box(0, 0.1, 0, 0.2, 1, 0.2, c, turn(0, pi / 4, 0), NEON)
+	end,
+	ember = function(k, i)
+		k.egg(0, 0, 0, 0.42, 0.62, 0.42, pick(i, { rgb(255, 130, 40), rgb(255, 196, 70), rgb(255, 84, 50) }), nil, NEON)
+		k.egg(0, 0.36, 0, 0.2, 0.36, 0.2, rgb(255, 224, 120), nil, NEON)
+	end,
+	banana = function(k)
+		for j = -1, 1 do k.egg(j * 0.32, math.abs(j) * 0.16, 0, 0.48, 0.32, 0.32, rgb(255, 220, 70), turn(0, 0, j * 0.5)) end
+		k.egg(0.62, 0.3, 0, 0.14, 0.2, 0.14, rgb(110, 80, 50))
 	end,
 	leaf = single("egg", 0.45, 0.85, 0.1, { rgb(110, 200, 90), rgb(240, 150, 50), rgb(230, 80, 60) }),
 	drop = function(k)
@@ -510,6 +518,53 @@ function FINALES.avrora(parent)
 			local grow = math.clamp((t - 1.2 - band * 0.35) / 1, 0, 1)
 			local x = (u - 0.5) * 24
 			p.CFrame = BASE * at(x, if grow > u * 0.6 then 11 + band * 1.6 + math.sin(x * 0.3 + t * 1.3 + band) * 1.5 else -80, 13 + band + math.cos(x * 0.25 + t) * 1.2) * turn(0, math.sin(x * 0.3 + t) * 0.3, 0)
+		end
+	end
+end
+-- Тирекс Вулкаша: за спиной вырастает вулкан, просыпается, открывает глаза и пускает в небо кольца дыма и салют из лавы.
+function FINALES.vulkasha(parent)
+	local tiers, streams, eyes, rings, bombs = {}, {}, {}, {}, {}
+	for i = 1, 7 do tiers[i] = part(parent, "tube", V(1.5, 1, 1), BASE, if i == 7 then rgb(255, 130, 40) else pick(i, { rgb(98, 80, 94), rgb(114, 92, 100) }), i == 7) end
+	for i = 1, 12 do streams[i] = part(parent, "ball", V(1.1, 1.1, 1.1), BASE, pick(i, { rgb(255, 120, 40), rgb(255, 186, 70) }), true) end
+	for i = 1, 2 do eyes[i] = { part(parent, "ball", V(1.7, 1.7, 1.7), BASE, rgb(255, 250, 236)), part(parent, "ball", V(0.9, 0.9, 0.9), BASE, rgb(40, 32, 44)) } end
+	for i = 1, 3 do
+		rings[i] = {}
+		for j = 1, 10 do rings[i][j] = part(parent, "ball", V(1, 1, 1), BASE, rgb(255, 214, 200), false, 0.2) end
+	end
+	for i = 1, 14 do bombs[i] = part(parent, "ball", V(0.7, 0.7, 0.7), BASE, pick(i, { rgb(255, 90, 40), rgb(255, 160, 50), rgb(255, 226, 110) }), true) end
+	return function(t)
+		local shiver = if t < 2.2 then math.sin(t * 50) * 0.06 else 0
+		for i, p in tiers do
+			local grow = math.clamp(t * 1.5 - (i - 1) * 0.22, 0, 1)
+			local d = (13 - i * 1.55) * grow + 0.05
+			p.Size = V(1.5, d, d)
+			p.CFrame = BASE * at(shiver, i * 1.4 - 1.8, 9.5) * UP
+		end
+		for i, p in streams do -- потёки ползут вниз
+			local k = (t * 0.22 + i / 12) % 1
+			local a = -pi / 2 + (i % 4 - 1.5) * 0.55
+			local r = 1.2 + k * 4.4
+			p.CFrame = if t > 1.7 then BASE * at(math.cos(a) * r, 7.4 - k * 8.6, 9.5 + math.sin(a) * r) else BASE * at(0, -80, 0)
+		end
+		local open = t > 2.2
+		for i, e in eyes do
+			local s = i * 2 - 3
+			e[1].CFrame = BASE * at(s * 1.25, if open then 4.8 else -80, 7.1)
+			e[2].CFrame = BASE * at(s * 1.25 + math.sin(t * 1.6) * 0.18, if open then 4.8 else -80, 6.4)
+		end
+		for i, ring in rings do
+			local k = ((t - 2.4) * 0.32 + i / 3) % 1
+			for j, p in ring do
+				local a = j * pi / 5
+				local r = 1.2 + k * 3
+				p.CFrame = if open then BASE * at(math.cos(a) * r, 9 + k * 8, 9.5 + math.sin(a) * r * 0.6) else BASE * at(0, -80, 0)
+				p.Transparency = 0.2 + k * 0.8
+			end
+		end
+		for i, p in bombs do
+			local k = ((t - 2.4) * 0.55 + i * 0.618) % 1
+			local a = i * 2.4
+			p.CFrame = if open then BASE * at(math.cos(a) * k * 9, 8.6 + 22 * k * (1 - k) - k * 7, 9 - math.abs(math.sin(a)) * k * 2) else BASE * at(0, -80, 0)
 		end
 	end
 end

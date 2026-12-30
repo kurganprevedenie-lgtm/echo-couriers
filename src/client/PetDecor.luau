@@ -187,6 +187,20 @@ function rooms.iceport(k)
 		k.box(at(i * 3.4 + 4, 14.5 + math.sin(i * 0.8) * 1.6, 27), V(2.4, 4.4, 0.3), ({ rgb(110, 240, 190), rgb(90, 200, 240), rgb(170, 130, 240) })[i % 3 + 1], M.Neon)
 	end
 end
+function rooms.volcano(k)
+	local rock, lava, leaf = rgb(96, 80, 94), rgb(255, 116, 44), rgb(74, 156, 90)
+	k.both(function(s)
+		for i = 0, 4 do -- два вулкана
+			k.up(s * 19, FLOOR + 1 + i * 2, 21, 2.1, 13 - i * 2.2, if i % 2 == 0 then rock else rgb(112, 92, 102))
+		end
+		k.up(s * 19, FLOOR + 11.2, 21, 0.5, 3.2, lava, M.Neon)
+		for j = 0, 3 do k.egg(at(s * (19 - s * j * 0.4), FLOOR + 10 - j * 2.2, 18.6 - j * 1.1), V(1.3, 2.8, 1), if j % 2 == 0 then lava else rgb(255, 170, 70), M.Neon) end
+		k.up(s * 13, FLOOR + 3.6, 12, 7.2, 1, rgb(160, 110, 74)) -- пальмы
+		for j = 0, 6 do k.egg(at(s * 13, FLOOR + 7.3, 12) * turn(0, j * 0.9, 0) * turn(-0.4, 0, 0) * at(0, 0.1, -2), V(1.3, 0.3, 4.4), if j % 2 == 0 then leaf else rgb(108, 190, 104)) end
+		for j = 0, 2 do k.egg(at(s * (12.6 + j * 1.6), FLOOR + 0.7, 8.4 + j % 2), V(1.7, 1.5, 1.7), if j == 1 then rgb(250, 190, 80) else rgb(122, 82, 56)) end -- кокосы
+	end)
+	k.disc(at(0, 14.5, 28), 8, rgb(255, 190, 110), M.Neon) -- закат
+end
 function rooms.gold(k)
 	local gold, deep = rgb(255, 205, 80), rgb(224, 150, 50)
 	k.both(function(s)

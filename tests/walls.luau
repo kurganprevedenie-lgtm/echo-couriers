@@ -10,6 +10,7 @@ end
 math.randomseed(3)
 for _, id in Level.ids do
 	Level.select(id)
+	Level.moving = {} -- лаву и ледокол проверяют их карты
 	local hits = 0
 	for i = 1, 6000 do
 		local x, z = math.random() * 260 - 130, math.random() * 260 - 130

@@ -1,6 +1,6 @@
 -- Живые мелочи карт: корабли, рыбы, бабочки, куры, снег. Только украшение: не твёрдое, на дорогу не ложится.
 -- Карту собираем один раз при первом заходе. Двигаем только то, что рядом с камерой: телефону легче.
--- Новой карте: своя функция в LIFE. Сами карты делают City, Moscow, Garden, Abyss, Village, Kitchen, Attic и IcePort.
+-- Новой карте: своя функция в LIFE. Сами карты делают City, Moscow, Garden, Abyss, Village, Kitchen, Attic, IcePort и Volcano.
 local RunService = game:GetService("RunService")
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local Level = require(Shared:WaitForChild("Level"))
@@ -896,6 +896,81 @@ function LIFE.iceport()
 	-- Пар над чашкой столовой и дым мастерской.
 	for _, at in { V(-66, 13, 103), V(-80, 13, 42) } do
 		emitter(at, SMOKE, { Rate = 4, Lifetime = NumberRange.new(2, 3), Speed = NumberRange.new(2, 3), Size = NumberSequence.new(1, 3.5), Transparency = NumberSequence.new(0.65, 1), Color = ColorSequence.new(rgb(250, 252, 255)) })
+	end
+end
+
+function LIFE.volcano()
+	-- Мартышки с бананами стоят у стен и радуются машине.
+	for i = 1, 9 do
+		neighbour(0.9, function(k)
+			local fur = ({ rgb(150, 100, 70), rgb(190, 130, 80), rgb(120, 90, 90) })[i % 3 + 1]
+			local face = rgb(250, 214, 176)
+			k.egg(0, 1.2, 0, 1.6, 2, 1.4, fur)
+			k.egg(0, 1.15, -0.35, 1.1, 1.4, 0.9, face)
+			k.both(function(s) k.egg(s * 0.4, 0.2, -0.2, 0.55, 0.4, 0.9, fur) end)
+			for j = 0, 3 do k.egg(0.3 + j * 0.15, 0.8 + j * 0.4, 0.8 + math.sin(j) * 0.2, 0.26, 0.5, 0.26, fur) end
+			k.g("head")
+			k.egg(0, 2.75, 0, 1.6, 1.5, 1.4, fur)
+			k.egg(0, 2.65, -0.4, 1.3, 1.1, 0.8, face)
+			k.both(function(s) k.egg(s * 0.9, 2.8, 0, 0.5, 0.6, 0.24, face) end)
+			k.eyes(0.3, 2.85, -0.75, 0.34)
+			k.egg(0, 2.4, -0.82, 0.4, 0.12, 0.1, rgb(110, 60, 50))
+			k.both(function(s)
+				k.g(if s < 0 then "armL" else "armR")
+				k.egg(s * 0.9, 1.3, -0.1, 0.4, 1.4, 0.45, fur)
+				if s > 0 then
+					for j = -1, 1 do k.egg(1 + j * 0.26, 0.55 + math.abs(j) * 0.12, -0.3, 0.4, 0.28, 0.28, rgb(255, 220, 70), turn(0, 0, j * 0.5)) end
+				end
+			end)
+		end)
+	end
+	-- Попугаи летают над островом.
+	for i = 1, 6 do
+		local c = ({ rgb(230, 80, 70), rgb(80, 160, 235), rgb(110, 200, 110) })[i % 3 + 1]
+		local bird = creature(1.2, WINGS, function(k)
+			k.egg(0, 0, 0, 0.8, 0.7, 1.6, c)
+			k.egg(0, 0.25, -0.85, 0.65, 0.65, 0.65, c)
+			k.egg(0, 0.18, -1.25, 0.3, 0.3, 0.4, rgb(70, 60, 74))
+			k.egg(0, 0, 1.3, 0.4, 0.14, 1.4, rgb(255, 210, 80))
+			k.both(function(s)
+				k.g(if s < 0 then "wingL" else "wingR")
+				k.egg(s * 0.95, 0.1, 0, 1.7, 0.12, 0.9, c:Lerp(rgb(255, 220, 90), 0.4))
+			end)
+		end)
+		local far, pace = 60 + i * 13, (if i % 2 == 0 then -1 else 1) * 0.17
+		add(V(0, 0, 0), nil, function(_, t: number)
+			local a = t * pace + i * 1.1
+			local wing = math.sin(t * 9 + i) * 0.6
+			PetModel.place(bird, move(math.cos(a) * far, 26 + i % 3 * 3 + math.sin(t + i), math.sin(a) * far * 0.8) * turn(0, facing(-math.sin(a) * pace, math.cos(a) * pace * 0.8), 0), { wingL = turn(0, 0, -wing), wingR = turn(0, 0, wing) })
+		end)
+	end
+	-- Дельфины прыгают в море за берегом.
+	for i = 1, 4 do
+		local dolphin = creature(2.2, {}, function(k)
+			k.egg(0, 0, 0, 1.1, 1.1, 3.4, rgb(98, 150, 205))
+			k.egg(0, -0.2, -0.2, 0.9, 0.8, 2.8, rgb(226, 240, 250))
+			k.egg(0, -0.05, -1.8, 0.4, 0.36, 1, rgb(98, 150, 205))
+			k.egg(0, 0.7, 0.2, 0.16, 0.7, 0.7, rgb(80, 128, 185), turn(-0.5, 0, 0))
+			k.egg(0, 0, 1.9, 1.5, 0.18, 0.7, rgb(80, 128, 185))
+			k.both(function(s) k.egg(s * 0.45, 0.15, -1.2, 0.14, 0.18, 0.18, rgb(30, 34, 50)) end)
+		end)
+		local side = if i % 2 == 0 then 1 else -1
+		add(V(0, 0, 0), nil, function(_, t: number)
+			local p = (t * 0.28 + i * 0.27) % 1
+			local z = ((i * 97) % 240 - 120) + (p - 0.5) * 34 * side
+			PetModel.place(dolphin, move(side * (196 + i * 4), math.sin(p * pi) * 13 - 6, z) * turn(0, if side > 0 then pi else 0, 0) * turn(math.cos(p * pi) * 0.9, 0, 0), {})
+		end)
+	end
+	-- Бабочки у цветов, пар над источниками и искры над лавой.
+	for i = 1, 8 do
+		local x, z = free(2)
+		butterfly(V(x, random:NextNumber(2.5, 5), z), ({ rgb(255, 150, 80), rgb(120, 220, 210), rgb(255, 130, 190) })[i % 3 + 1])
+	end
+	for _, at in { V(-100, 4, 46), V(-80, 4, 42), V(-75, 4, 52) } do
+		emitter(at, SMOKE, { Rate = 4, Lifetime = NumberRange.new(2, 3), Speed = NumberRange.new(2, 3), Size = NumberSequence.new(1.4, 4), Transparency = NumberSequence.new(0.65, 1), Color = ColorSequence.new(rgb(245, 252, 255)) })
+	end
+	for _, at in { V(-88, 1, -10), V(88, 1, -10), V(0, 1, 88), V(0, 34, -10), V(-32, 1, -10), V(32, 1, -10) } do
+		emitter(at, SPARKLE, { Rate = 5, Lifetime = NumberRange.new(1.5, 2.6), Speed = NumberRange.new(4, 8), Size = NumberSequence.new(0.6, 0), Color = ColorSequence.new(rgb(255, 210, 90), rgb(255, 90, 40)), LightEmission = 1, SpreadAngle = Vector2.new(50, 50) })
 	end
 end
 

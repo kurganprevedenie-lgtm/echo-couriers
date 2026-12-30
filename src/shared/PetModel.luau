@@ -1575,6 +1575,160 @@ function builds.avrora(k)
 	end
 end
 
+-- «Остров Вулкан»
+function builds.ugolek(k)
+	local coal, hot = rgb(66, 56, 70), rgb(255, 128, 40)
+	blob(k, { color = coal, feet = hot, y = 1.2 })
+	for i, p in { { -0.75, 0.75, 0.3 }, { 0.8, 1.7, -0.4 }, { 0.2, 2.1, 0.8 }, { -0.4, 1.95, -0.9 } } do
+		k.box(p[1], p[2], -0.55, 0.14, 0.7, 0.9, if i % 2 == 0 then rgb(255, 196, 80) else hot, turn(0, 0, p[3]), M.Neon)
+	end
+	k.g("head")
+	for i = -1, 1 do k.egg(i * 0.42, 2.55 - math.abs(i) * 0.2, 0, 0.5, 1 - math.abs(i) * 0.3, 0.5, if i == 0 then rgb(255, 210, 90) else hot, turn(0, 0, i * -0.3), M.Neon) end
+end
+function builds.kokosik(k)
+	blob(k, { color = rgb(134, 92, 64), feet = rgb(100, 66, 46), material = M.Wood })
+	k.egg(0, 1.1, -0.3, 1.75, 1.6, 1.65, rgb(255, 250, 238))
+	k.eyes(0.42, 1.45, -1.02, 0.5)
+	k.cheeks(0.66, 1.1, -1.02)
+	k.g("head")
+	for i = 0, 2 do k.egg(math.cos(i * 2.1) * 0.35, 2.55, math.sin(i * 2.1) * 0.35, 1, 0.16, 0.45, rgb(90, 172, 92), turn(0, -i * 2.1, 0.35)) end
+	k.box(0.7, 2.7, 0, 0.12, 1.2, 0.12, rgb(255, 110, 120), turn(0, 0, -0.35)) -- трубочка
+end
+function builds.ananas(k)
+	blob(k, { color = rgb(250, 190, 66), feet = rgb(214, 146, 46), h = 2.4, y = 1.35, w = 1.9, d = 1.8 })
+	for i = 0, 11 do
+		local a = i * pi / 3 + (i // 6) * 0.5
+		if math.sin(a) > -0.5 then k.egg(math.cos(a) * 0.88, 0.85 + i // 6 * 0.95, math.sin(a) * 0.84, 0.3, 0.3, 0.3, rgb(222, 150, 44)) end
+	end
+	k.g("head")
+	for i = 0, 6 do k.egg(math.cos(i * 0.9) * 0.3, 2.95 + (i % 2) * 0.2, math.sin(i * 0.9) * 0.3, 0.36, 1.2, 0.2, if i % 2 == 0 then rgb(80, 164, 90) else rgb(116, 196, 104), turn(math.sin(i * 0.9) * 0.5, 0, -math.cos(i * 0.9) * 0.5)) end
+	k.both(function(s) k.tube(s * 0.42, 1.62, -0.98, 0.1, 0.6, 0.6, rgb(60, 56, 80), turn(0, pi / 2, 0)) end) -- тёмные очки
+	k.box(0, 1.68, -0.98, 0.5, 0.1, 0.1, rgb(60, 56, 80))
+end
+function builds.gekkon(k)
+	quad(k, { color = rgb(112, 208, 120), light = rgb(240, 246, 190), ears = "none", tail = "curl", paw = rgb(255, 150, 90), nose = rgb(66, 140, 84), eye = 0.62 })
+	for i = 0, 3 do k.egg((i % 2 - 0.5) * 0.8, 1.6, 0 + i * 0.35, 0.4, 0.3, 0.4, rgb(255, 160, 80)) end
+	k.g("head")
+	k.both(function(s) k.egg(s * 0.45, 2.7, -0.6, 0.5, 0.36, 0.5, rgb(112, 208, 120)) end)
+end
+function builds.tukan(k)
+	bird(k, { color = rgb(48, 44, 62), light = rgb(255, 250, 236), wing = rgb(66, 60, 84), beak = rgb(255, 170, 50), beakWide = 0.56, beakLong = 1.5, tail = rgb(226, 78, 70) })
+	k.g("head")
+	k.egg(0, 1.98, -1.75, 0.5, 0.34, 0.6, rgb(230, 84, 66))
+	k.egg(0, 2.2, -1.2, 0.5, 0.2, 1.1, rgb(120, 206, 120))
+	k.both(function(s) k.egg(s * 0.36, 2.28, -0.86, 0.62, 0.66, 0.16, rgb(90, 190, 230)) end)
+	k.eyes(0.36, 2.28, -0.98, 0.42)
+end
+function builds.fakelok(k)
+	local wood, hot = rgb(160, 110, 72), rgb(255, 120, 40)
+	k.up(0, 0.75, 0, 1.3, 0.75, wood, M.Wood)
+	k.up(0, 1.45, 0, 0.35, 1.25, rgb(214, 170, 92))
+	k.egg(0, 2.3, 0, 1.75, 1.9, 1.6, hot, nil, M.Neon)
+	k.egg(0, 2.1, -0.25, 1.25, 1.3, 1.2, rgb(255, 196, 80), nil, M.Neon)
+	k.eyes(0.36, 2.25, -0.82, 0.44)
+	k.egg(0, 1.9, -0.9, 0.24, 0.14, 0.1, INK)
+	k.g("head")
+	for i = -1, 1 do k.egg(i * 0.42, 3.35 - math.abs(i) * 0.3, 0, 0.55, 1.2 - math.abs(i) * 0.3, 0.55, if i == 0 then rgb(255, 214, 100) else hot, turn(0, 0, i * -0.3), M.Neon) end
+	k.both(function(s)
+		k.g(if s < 0 then "wingL" else "wingR")
+		k.egg(s * 0.6, 0.95, 0, 0.7, 0.24, 0.3, wood)
+	end)
+	k.g("body")
+	return true
+end
+function builds.lemur(k)
+	quad(k, { color = rgb(168, 164, 182), light = rgb(250, 246, 240), ears = "round", inner = WHITE, tail = "none", eye = 0.56, face = rgb(196, 192, 206), nose = INK, cheek = rgb(255, 170, 120) })
+	k.g("head")
+	k.both(function(s) k.egg(s * 0.4, 2.15, -1.08, 0.78, 0.74, 0.3, rgb(80, 74, 96)) end)
+	k.eyes(0.4, 2.17, -1.22, 0.54)
+	k.g("tail")
+	for i = 0, 7 do k.egg(0, 1.3 + i * 0.34, 1.35 + math.sin(i * 0.55) * 0.75, 0.5, 0.42, 0.5, if i % 2 == 0 then rgb(70, 64, 86) else WHITE) end
+end
+-- Кот Магмур: чёрный камень, внутри светится лава
+function builds.magmur(k)
+	local rock, hot, sun = rgb(62, 52, 68), rgb(255, 116, 36), rgb(255, 200, 80)
+	quad(k, { color = rock, light = rgb(88, 74, 92), ears = "point", inner = hot, tail = "fluffy", tailColor = hot, tip = sun, paw = hot, nose = hot, cheek = hot })
+	for i = 0, 2 do k.box(0, 1.5, -0.05 + i * 0.5, 1.3, 0.5, 0.12, if i % 2 == 0 then hot else sun, turn(0, 0.2 - i * 0.2, 0), M.Neon) end
+	k.g("head")
+	for i = -1, 1 do k.egg(i * 0.28, 2.72 - math.abs(i) * 0.06, -0.72, 0.13, 0.42, 0.55, if i == 0 then sun else hot, nil, M.Neon) end
+	k.both(function(s) for i = 0, 1 do k.box(s * 1.05, 1.86 - i * 0.2, -1.12, 0.75, 0.06, 0.06, sun, turn(0, s * 0.25, s * (0.12 - i * 0.24)), M.Neon) end end)
+	k.g("tail")
+	k.egg(0, 2.7, 2.1, 0.42, 0.8, 0.42, sun, nil, M.Neon)
+end
+-- Трицератопс Топа: воротник-цветок, три рога, пятнышки
+function builds.topa(k)
+	local c, dark, horn = rgb(104, 190, 176), rgb(64, 140, 140), rgb(255, 248, 226)
+	k.egg(0, 1.35, 0.55, 2.2, 1.8, 2.7, c)
+	k.egg(0, 1.15, 0.2, 1.8, 1.4, 2.1, rgb(226, 244, 214))
+	for i, z in { -0.2, 1.3 } do
+		k.g(if i == 1 then "legA" else "legB")
+		k.both(function(s)
+			k.up(s * 0.66, 0.5, z, 1, 0.72, c)
+			k.egg(s * 0.66, 0.15, z - 0.2, 0.76, 0.3, 0.6, horn)
+		end)
+	end
+	k.g("body")
+	for i, p in { { -0.8, 1.9, 0.4 }, { 0.75, 2, 0.8 }, { 0, 2.25, 1.1 }, { -0.5, 2, 1.4 } } do k.egg(p[1], p[2], p[3], 0.55, 0.3, 0.55, if i % 2 == 0 then rgb(255, 170, 90) else dark) end
+	k.g("head")
+	for i = 0, 6 do -- воротник
+		local a = -0.25 + i * (pi + 0.5) / 6
+		k.egg(math.cos(a) * 1.15, 2.35 + math.sin(a) * 1.15, -0.45, 1, 1, 0.4, if i % 2 == 0 then rgb(255, 160, 86) else rgb(255, 206, 110))
+		k.egg(math.cos(a) * 1.6, 2.35 + math.sin(a) * 1.6, -0.45, 0.32, 0.32, 0.3, horn)
+	end
+	k.egg(0, 2.25, -0.95, 1.8, 1.6, 1.6, c)
+	k.egg(0, 1.9, -1.65, 1.1, 0.85, 0.9, c)
+	k.egg(0, 1.75, -2.02, 0.6, 0.5, 0.4, rgb(255, 206, 110))
+	k.eyes(0.48, 2.42, -1.56, 0.48)
+	k.cheeks(0.7, 2.02, -1.6)
+	k.both(function(s) k.egg(s * 0.45, 3.1, -1.5, 0.3, 1.15, 0.3, horn, turn(-0.7, 0, s * -0.15)) end)
+	k.egg(0, 2.4, -2, 0.26, 0.65, 0.26, horn, turn(-0.5, 0, 0))
+	k.g("tail")
+	k.egg(0, 1.2, 2.1, 0.8, 0.7, 1.4, c, turn(0.2, 0, 0))
+	k.egg(0, 1, 2.8, 0.4, 0.36, 0.9, dark, turn(0.2, 0, 0))
+end
+-- Тирекс Вулкаша: на спине цепочка маленьких вулканов, в пасти огонёк, корона
+function builds.vulkasha(k)
+	local c, belly, rock, hot, sun = rgb(214, 74, 62), rgb(255, 214, 140), rgb(92, 72, 88), rgb(255, 124, 36), rgb(255, 206, 86)
+	k.egg(0, 1.65, 0.35, 1.9, 2.1, 2.3, c)
+	k.egg(0, 1.55, -0.2, 1.45, 1.8, 1.7, belly)
+	for i, z in { 0.1, 0.45 } do
+		k.g(if i == 1 then "legA" else "legB")
+		local s = if i == 1 then -1 else 1
+		k.egg(s * 0.75, 0.85, 0.4, 0.85, 1.4, 1.1, c)
+		k.egg(s * 0.75, 0.2, z - 0.2, 0.8, 0.4, 1.2, c)
+		for j = -1, 1 do k.egg(s * 0.75 + j * 0.24, 0.14, z - 0.78, 0.2, 0.2, 0.3, WHITE) end
+	end
+	k.g("body")
+	for i, p in { { 2.75, 0.55, 1 }, { 2.35, 1.15, 0.85 }, { 1.75, 1.6, 0.65 } } do -- вулканы на спине
+		local d = p[3]
+		k.egg(0, p[1], p[2], d, d * 1.3, d, rock, turn(0.3 + i * 0.15, 0, 0))
+		k.egg(0, p[1] + d * 0.55, p[2] + d * 0.24, d * 0.5, d * 0.4, d * 0.5, if i % 2 == 0 then sun else hot, nil, M.Neon)
+	end
+	k.g("head")
+	k.egg(0, 3.2, -0.75, 1.9, 1.6, 1.8, c)
+	k.egg(0, 2.98, -1.65, 1.6, 1, 1.4, c)
+	k.egg(0, 2.55, -1.4, 1.3, 0.55, 1.4, belly) -- челюсть
+	k.egg(0, 2.72, -1.8, 1.15, 0.3, 0.9, hot, nil, M.Neon)
+	k.both(function(s)
+		for i = 0, 2 do k.egg(s * (0.62 - i * 0.2), 2.66, -1.8 - i * 0.2, 0.17, 0.32, 0.17, WHITE) end
+		k.egg(s * 0.32, 3.4, -2.22, 0.2, 0.16, 0.16, rock)
+		k.egg(s * 0.62, 3.95, -1.05, 0.7, 0.26, 0.6, rgb(170, 48, 52), turn(0, 0, s * -0.3)) -- брови
+	end)
+	k.eyes(0.56, 3.5, -1.45, 0.52)
+	k.cheeks(0.82, 3.02, -1.75, sun)
+	crown(k, 4.05, -0.55, 0.95)
+	k.both(function(s)
+		k.g(if s < 0 then "wingL" else "wingR") -- смешные короткие лапки
+		k.egg(s * 0.85, 2, -0.75, 0.32, 0.36, 0.8, c, turn(0.3, 0, 0))
+		k.egg(s * 0.85, 1.92, -1.15, 0.3, 0.28, 0.3, belly)
+	end)
+	k.g("tail")
+	for i = 0, 3 do
+		k.egg(0, 1.25 + i * 0.12, 1.6 + i * 0.55, 1.15 - i * 0.25, 1 - i * 0.2, 1, c)
+		k.egg(0, 1.8 + i * 0.02, 1.6 + i * 0.55, 0.3, 0.5 - i * 0.06, 0.36, if i % 2 == 0 then hot else sun, nil, M.Neon)
+	end
+end
+
 function builds.smetankin(k)
 	quad(k, { color = WHITE, light = rgb(255, 246, 226), ears = "point", tail = "fluffy", tailColor = WHITE, tip = rgb(255, 226, 170), nose = PINK, mood = "sleepy" })
 	k.egg(0, 0.98, -0.95, 0.85, 0.75, 0.75, rgb(190, 110, 70))

@@ -40,6 +40,10 @@
 
 Персонажи карты `src/shared/IcePort.luau`: `lastik` Докер Ластик, `shlyop` Тюлень Шлёп, `sosulka` Капитан Сосулька, `plombir` Боцман Пломбир, `migalych` Маячник Мигалыч, `rogach` Почтальон Рогач, `morzhiha` Моржиха Глыба, `aisberg` Айсберг Лёва. Их детали лежат в `src/shared/PortCharacter.luau`.
 
+## Остров Вулкан
+
+Персонажи карты `src/shared/Volcano.luau`: `zharik` Саламандра Жарик, `perchik` Попугай Перчик, `pemza` Черепаха Пемза, `kokos` Краб Кокос, `tihonya` Ленивец Тихоня, `magma` Профессор Магма, `kapi` Капибара Нега, `dinya` Динозаврик Диня, `tumba` Идол Тумба. Их детали лежат в `src/shared/VolcanoCharacter.luau`.
+
 ## Езда
 
 У каждого персонажа своя скорость, разгон, поворот и рост: `src/shared/Riders.luau`. Нового персонажа нужно вписать и туда.
