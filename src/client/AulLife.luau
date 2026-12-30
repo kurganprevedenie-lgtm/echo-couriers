@@ -30,7 +30,7 @@ function AulLife.smoke(kit: MapKit.Kit, place: CFrame, n: number)
 			puff.Size = V(size, size * 0.8, size)
 			puff.CFrame = place * at(a * a * 4 + math.sin(t + k) * 0.2, a * 7, 0)
 			puff.Transparency = 0.3 + a * 0.7
-		end)
+		end, 2)
 	end
 end
 
@@ -61,8 +61,7 @@ local function clouds(kit: MapKit.Kit)
 		local puffs = {}
 		for k = 0, 2 do
 			local size = wide * (1 - k * 0.26)
-			local puff = kit.make("Egg", V(size, size * 0.3, size * 0.62), at(x, y, z), WHITE:Lerp(rgb(255, 214, 196), k * 0.28), M.SmoothPlastic, 0.12)
-			puff.CastShadow = false
+			local puff = kit.make("Egg", V(size, size * 0.3, size * 0.62), at(x, y, z), WHITE:Lerp(rgb(255, 214, 196), k * 0.28)) -- непрозрачные: стекло и дым на телефоне дорогие
 			puffs[k + 1] = { part = puff, off = V((k - 0.6) * wide * 0.36, k * wide * 0.05, (k % 2 - 0.5) * wide * 0.2) }
 		end
 		local speed = random:NextNumber(0.8, 2)
@@ -71,7 +70,7 @@ local function clouds(kit: MapKit.Kit)
 			for _, p in puffs do
 				p.part.CFrame = at(now + p.off.X, y + p.off.Y + math.sin(t * 0.3 + n) * 0.5, z + p.off.Z)
 			end
-		end)
+		end, 3)
 	end
 end
 
@@ -259,7 +258,7 @@ local function evening(kit: MapKit.Kit, windows: { any })
 				pane.Material = if on then M.Neon else M.SmoothPlastic
 			end
 		end
-	end)
+	end, 10)
 end
 
 -- Чай на крыше гостевого дома: ковёр, подушки, столик и самовар с паром.
@@ -317,12 +316,16 @@ local function gate(kit: MapKit.Kit)
 		end
 		doves[n] = dove
 	end
-	local start = 99
+	local start, still = 99, false
 	kit.shown(function()
-		start = 0
+		start, still = 0, false
 	end)
 	kit.live(function(t, dt)
+		if still then
+			return -- ворота открыты, голуби сели
+		end
 		start += dt
+		still = start > 12
 		local open = smooth((start - 0.3) / 1.6)
 		for s, door in doors do
 			local hinge = at(s * 7.6, 0, 96.4) * turn(0, -s * open * 1.75, 0)
