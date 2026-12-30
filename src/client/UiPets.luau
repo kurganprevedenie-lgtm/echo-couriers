@@ -21,6 +21,7 @@ local PetData = require(script.Parent:WaitForChild("PetData"))
 local PetRoom = require(script.Parent:WaitForChild("PetRoom"))
 local PetSounds = require(script.Parent:WaitForChild("PetSounds"))
 local Sounds = require(script.Parent:WaitForChild("Sounds"))
+local UiGarage = require(script.Parent:WaitForChild("UiGarage"))
 
 local rgb, V2 = Color3.fromRGB, Vector2.new
 local INK, NIGHT, SLATE, CREAM = rgb(23, 30, 50), rgb(32, 40, 70), rgb(56, 74, 105), rgb(255, 241, 202)
@@ -757,7 +758,12 @@ end
 local skinsPanel = frame(page, 16, 66, 928, 462, INK, 18)
 skinsPanel.BackgroundTransparency = 0.08
 panels.skins = skinsPanel
-local garage = new("ScrollingFrame", skinsPanel, { Size = UDim2.fromOffset(616, 462), BackgroundTransparency = 1, BorderSizePixel = 0, ScrollBarThickness = 8, CanvasSize = UDim2.fromOffset(0, math.ceil(#Skins.list / 4) * 148 + 16) })
+local garage = new("ScrollingFrame", skinsPanel, { Size = UDim2.fromOffset(616, 462), BackgroundTransparency = 1, BorderSizePixel = 0, ScrollBarThickness = 8, CanvasSize = UDim2.fromOffset(0, math.ceil(#Skins.list / 4) * 148 + 80) })
+UiGarage.build(page, { frame = frame, text = text, button = button })
+button(garage, 14, 12, 592, 52, "Мой гараж и гаражи друзей", 20, GOLD, function()
+	Sounds.menu(true)
+	UiGarage.show()
+end)
 type SkinCell = { button: TextButton, stroke: UIStroke, how: TextLabel, coin: Frame, tick: TextLabel }
 local skinCells: { [string]: SkinCell } = {}
 local chosenSkin = Skins.list[1].id
@@ -800,7 +806,7 @@ local function refreshSkins()
 	for i, skin in Skins.list do
 		local cell = skinCells[skin.id]
 		if not cell then
-			local b = new("TextButton", garage, { Position = UDim2.fromOffset(14 + (i - 1) % 4 * 150, 12 + (i - 1) // 4 * 148), Size = UDim2.fromOffset(142, 140), BackgroundColor3 = NIGHT, Text = "", BorderSizePixel = 0 })
+			local b = new("TextButton", garage, { Position = UDim2.fromOffset(14 + (i - 1) % 4 * 150, 76 + (i - 1) // 4 * 148), Size = UDim2.fromOffset(142, 140), BackgroundColor3 = NIGHT, Text = "", BorderSizePixel = 0 })
 			round(b, 14)
 			local v = carWindow(b, skin.id)
 			v.Size = UDim2.new(1, 0, 0, 108)
@@ -969,7 +975,7 @@ local ICON = { season1 = "🎿", vip = "👑", second = "🐾", starter = "🎒"
 
 -- Витрина: товар крупно, на машине игрока, крутится пальцем или мышью. Цена и состав видны до покупки.
 local showcase = frame(page, 130, 66, 700, 462, INK, 18)
-showcase.Visible, showcase.ZIndex = false, 40
+showcase.Visible, showcase.ZIndex, showcase.Active = false, 40, true -- Active: нажатия не проходят к товарам под окном
 edge(showcase, CREAM, 3)
 local showBox = new("Frame", showcase, { Position = UDim2.fromOffset(16, 16), Size = UDim2.fromOffset(400, 430), BackgroundColor3 = NIGHT, BorderSizePixel = 0 })
 round(showBox, 14)
@@ -1361,6 +1367,9 @@ PetData.changed:Connect(function(extra)
 			popNews("Общая посылка сервера", `Довезли вместе: {extra.big.count}/{extra.big.goal}`)
 		end
 	end
+	if extra.like then
+		popNews(`❤ {extra.like}`, "Классный гараж!")
+	end
 	if extra.card then
 		popNews(`Открытка {extra.card.count}/3!`, `+{extra.card.coins} монет` .. (if extra.card.spins > 0 then `  и  +{extra.card.spins} спин 🎁` else ""))
 	end
@@ -1435,6 +1444,7 @@ function UiPets.hide()
 		return
 	end
 	UiPets.open = false
+	UiGarage.hide()
 	PetRoom.close()
 	clearPool()
 	flashGui.Enabled = false
@@ -1496,7 +1506,11 @@ RunService.RenderStepped:Connect(function(dt)
 	elseif showcase.Visible then
 		drawExhibit(dt)
 	end
-	if tab == "skins" and skinCar and not busy then
+	if tab ~= "skins" or busy then
+		UiGarage.hide()
+	end
+	UiGarage.update(os.clock())
+	if tab == "skins" and skinCar and not busy and not UiGarage.open then
 		SkinModel.pose(skinCar, CFrame.Angles(0, os.clock() * 0.7, 0), os.clock(), 0.4)
 	end
 	if tab == "chests" and not busy and os.clock() - lastSecond > 1 then

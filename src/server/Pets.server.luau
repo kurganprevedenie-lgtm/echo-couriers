@@ -19,6 +19,7 @@ local Stars = require(Shared:WaitForChild("Stars"))
 local Quests = require(Shared:WaitForChild("Quests"))
 local Twist = require(Shared:WaitForChild("Twist"))
 local Tape = require(Shared:WaitForChild("Tape"))
+local Garage = require(Shared:WaitForChild("Garage"))
 local Postcards = require(Shared:WaitForChild("Postcards"))
 local BigParcel = require(Shared:WaitForChild("BigParcel"))
 local Purchases = require(script.Parent:WaitForChild("Purchases"))
@@ -35,6 +36,7 @@ local SAVE_EVERY = 60
 type Session = {
 	profile: PetRules.Profile, saves: boolean, paid: boolean, passes: { [string]: boolean },
 	freeAt: number, tripAt: number, routes: { [number]: boolean }, map: string, time: number, crashes: number, honest: boolean, twist: number?, calls: number, callsAt: number, busy: boolean, closed: boolean, since: number, trips: number,
+	liked: { [number]: boolean }, -- кому уже поставил сердечко
 	fresh: { map: string, time: number }?, tapes: { [string]: buffer }, -- только что засчитанная смена и записи лучших смен для друзей
 }
 local sessions: { [Player]: Session } = {}
@@ -222,7 +224,7 @@ local function join(player: Player)
 	local session: Session = {
 		profile = profile or PetRules.new(), saves = profile ~= nil, paid = paid, passes = passes,
 		freeAt = os.clock() + PetRules.FREE_TIME, tripAt = 0, routes = {}, map = "", time = 0, crashes = 0, honest = false, calls = 0, callsAt = 0, busy = false, closed = false, since = os.clock(), trips = 0,
-		fresh = nil, tapes = {},
+		fresh = nil, tapes = {}, liked = {},
 	}
 	sessions[player] = session
 	Quests.roll(session.profile.quests, today())
@@ -348,13 +350,34 @@ function actions.tape(player, session, map, data)
 	return nil
 end
 
-function actions.tapeOf(_, _, id, map)
+-- Гараж другого игрока: только то, что не стыдно показать всем (Garage.card).
+local function byId(id: any): (Player?, Session?)
 	for owner, session in sessions do
-		if owner.UserId == id and type(map) == "string" then
-			return session.tapes[map]
+		if owner.UserId == id then
+			return owner, session
 		end
 	end
+	return nil, nil
+end
+
+function actions.garage(_, _, id)
+	local _, session = byId(id)
+	return if session then Garage.card(session.profile) else nil
+end
+
+-- Сердечко за гараж: одному игроку один раз за вход. Наград нет, слов писать нельзя.
+function actions.like(player, session, id)
+	local owner, theirs = byId(id)
+	if owner and theirs and owner ~= player and not session.liked[id] then
+		session.liked[id] = true
+		announce(owner, theirs, { like = player.DisplayName })
+	end
 	return nil
+end
+
+function actions.tapeOf(_, _, id, map)
+	local _, session = byId(id)
+	return if session and type(map) == "string" then session.tapes[map] else nil
 end
 
 function actions.trail(player, session, id)
