@@ -63,6 +63,7 @@ jobs:
           luau tests/pace.luau
           luau tests/aul.luau
           luau tests/boss.luau
+          luau tests/bossplace.luau
           luau tests/cast.luau
           luau tests/chase.luau
           luau tests/chase_round.luau

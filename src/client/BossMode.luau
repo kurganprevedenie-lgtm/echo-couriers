@@ -2,6 +2,7 @@
 -- Правила в BossRules, как победить каждого в BossWays (предметы рисует BossThings), список боссов в BossList, модели в shared/Bosses, появления в BossEntry.
 -- Проиграть смену здесь нельзя: монеты и звёзды уже начислены, босса можно пропустить.
 local Lighting = game:GetService("Lighting")
+local Players = game:GetService("Players")
 local UserInputService = game:GetService("UserInputService")
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local Config = require(Shared:WaitForChild("Config"))
@@ -32,6 +33,7 @@ local GREEN = Color3.fromRGB(96, 255, 176)
 local BossMode = { active = false }
 BossMode.state = "" -- intro | fight | break | lost | won: для стенда и проверок
 local run: any = nil
+Players.LocalPlayer:SetAttribute("Bosses", true) -- битвы включены: можно показывать предвестников
 
 local lighten: (any, boolean) -> ()
 local function rgb(t: { number }): Color3
@@ -447,6 +449,7 @@ function BossMode.events(r: any)
 			r.salvo = 0
 		elseif e.kind == "won" then
 			stage(r, "won")
+			Players.LocalPlayer:SetAttribute("BossFriend_" .. Level.id, true) -- теперь он живёт на карте: BossGuest.client.luau
 			r.salvo = 0
 			r.hud.shout("ПОСЛЕДНИЙ ЗАЛП!", GREEN, 1.8)
 			Kit.mood(r.rig, 3)

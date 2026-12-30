@@ -240,6 +240,31 @@ function BossKit.armor(rig: Rig, phase: number): { Group }
 	return list
 end
 
+-- Маленькая копия босса: всё меньше в k раз.
+function BossKit.shrink(rig: Rig, k: number)
+	local function near(place: CFrame): CFrame
+		return place - place.Position * (1 - k)
+	end
+	for _, g in rig.groups do
+		g.pivot, g.link = near(g.pivot), near(g.link)
+		for i, p in g.parts do
+			p.Size *= k
+			g.offsets[i] = near(g.offsets[i])
+		end
+		local rest = {}
+		for i, anim in g.rest do
+			rest[i] = table.clone(anim)
+			if anim[1] == "bob" or anim[1] == "beat" then -- эти двигают, а не крутят
+				rest[i][3] = (anim[3] or 0) * k
+			end
+		end
+		g.rest = rest
+	end
+	for _, b in rig.brows do
+		b.kind = near(b.kind)
+	end
+end
+
 function BossKit.get(id: string): Rig
 	local make = require(script.Parent:WaitForChild("Bosses"):WaitForChild(id)) :: any
 	return BossKit.build("Boss_" .. id, make)
