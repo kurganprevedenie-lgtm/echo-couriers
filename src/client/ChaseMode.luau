@@ -25,6 +25,7 @@ local ChaseCity = require(script.Parent:WaitForChild("ChaseCity"))
 local ChaseDroneView = require(script.Parent:WaitForChild("ChaseDroneView"))
 local calm = require(script.Parent:WaitForChild("ChaseCalm"))
 local ChaseRider = require(script.Parent:WaitForChild("ChaseRider"))
+local ChaseFit = require(script.Parent:WaitForChild("ChaseFit"))
 local stage = require(script.Parent:WaitForChild("ChaseStage"))
 local ChaseWeather = require(script.Parent:WaitForChild("ChaseWeather"))
 local ChaseFx = require(script.Parent:WaitForChild("ChaseFx"))
@@ -185,7 +186,7 @@ function ChaseMode.run()
 		l.Parent = gui
 		return l
 	end
-	local status, active, message = text(58, 20), text(148, 16), text(172, 26)
+	local status, active, message = text(58, 17), text(148, 16), text(172, 26)
 	-- Карточка сверху: сдано, груз, жизни.
 	status.Size = UDim2.fromOffset(430, 32)
 	status.BackgroundColor3, status.BackgroundTransparency = rgb(23, 30, 50), 0.12
@@ -195,14 +196,17 @@ function ChaseMode.run()
 	active.TextColor3 = rgb(255, 225, 120)
 	message.Size = UDim2.new(0.8, 0, 0, 100)
 	message.TextYAlignment = Enum.TextYAlignment.Top
+	local alarm = Instance.new("Frame")
+	alarm.BackgroundTransparency = 1
+	alarm.Parent = gui
 	local alarmBars: { Frame } = {} -- пять чёрточек тревоги
 	for n = 1, 5 do
 		local f = Instance.new("Frame")
 		f.AnchorPoint = Vector2.new(0.5, 0)
-		f.Position = UDim2.new(0.5, (n - 3) * 38, 0, 94)
+		f.Position = UDim2.new(0.5, (n - 3) * 38, 0, 0)
 		f.Size = UDim2.fromOffset(34, 8)
 		f.BorderSizePixel = 0
-		f.Parent = gui
+		f.Parent = alarm
 		alarmBars[n] = f
 	end
 
@@ -300,7 +304,7 @@ function ChaseMode.run()
 	local showPause = ChaseScreen.pause(gui, togglePause)
 	-- Подсказка новичку, один раз.
 	local function tip(key: string)
-		local words = ChaseScreen.hint(Players.LocalPlayer, key)
+		local words = ChaseScreen.hint(Players.LocalPlayer, key, UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled)
 		if words then
 			say(words, 4)
 		end
@@ -373,7 +377,9 @@ function ChaseMode.run()
 		respawn()
 		state = "ready"
 		showResult(nil)
-		say("Вози посылки на склад, до 5 за раз.\nТам дроны не достанут. Газ: W, рывок: W дважды", 1e9)
+		say(if UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
+			then "Вози посылки на склад, до 5 за раз.\nНажми на экран: старт. Держи слева или справа: поворот"
+			else "Вози посылки на склад, до 5 за раз.\nТам дроны не достанут. Газ: W, рывок: W дважды", 1e9)
 	end
 
 	local function choose(n: number)
@@ -737,8 +743,6 @@ function ChaseMode.run()
 		end
 	end)
 
-	local fit = ChaseScreen.fit(gui, map, { dashButton })
-
 	-- Выход в меню: все скрипты игрока запускаются заново, как при входе в игру.
 	local leave = button("В меню", Vector2.new(1, 0), UDim2.new(1, -12, 0, 60), UDim2.fromOffset(110, 38), rgb(255, 241, 202))
 	local sure = 0
@@ -764,6 +768,8 @@ function ChaseMode.run()
 		fresh.Parent = old.Parent
 		old:Destroy()
 	end)
+
+	local fit = ChaseFit(gui, { Status = status, Active = active, Message = message, Alarm = alarm, Map = map, Dash = dashButton, Leave = leave })
 
 	local LEVEL_KEYS = { [Enum.KeyCode.One] = 1, [Enum.KeyCode.Two] = 2, [Enum.KeyCode.Three] = 3 }
 	local function begin()
@@ -1103,7 +1109,7 @@ function ChaseMode.run()
 		showCount(if state == "count" then math.max(countdown / 0.7, 0.01) else nil)
 		showPause(state == "pause", state == "drive")
 		showLoad(carried :: any, clock)
-		fit(workspace.CurrentCamera.ViewportSize, usesTouch)
+		fit(workspace.CurrentCamera.ViewportSize, usesTouch, state)
 		zone.Visible = spots.event ~= nil and spots.event.kind == "double"
 		if spots.event then
 			zone.Position = UDim2.fromScale(if spots.event.district % 2 == 1 then 0 else 0.5, if spots.event.district <= 2 then 0 else 0.5)
@@ -1147,7 +1153,7 @@ function ChaseMode.run()
 
 		local wantedFocus = Vector3.new(body.x, 0, body.z)
 		local wantedEye = wantedFocus + fx.camera(CAMERA_OFFSET, look)
-		local near, aim = stage(state, os.clock())
+		local near, aim = stage(state, os.clock(), workspace.CurrentCamera.ViewportSize)
 		if near and aim then
 			wantedEye, wantedFocus = wantedFocus + near, wantedFocus + aim
 		end

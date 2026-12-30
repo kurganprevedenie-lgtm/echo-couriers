@@ -129,7 +129,8 @@ function ChaseHud.pocket(gui: Instance, use: () -> ()): (string?, Color3?) -> ()
 	round(dot, 15)
 	dot.Parent = b
 	local name = words(b, UDim2.fromOffset(52, 6), UDim2.new(1, -60, 0, 24), 14, CREAM, true)
-	words(b, UDim2.fromOffset(52, 28), UDim2.new(1, -60, 0, 18), 12, GOLD, true).Text = "Пробел: включить"
+	local hint = words(b, UDim2.fromOffset(52, 28), UDim2.new(1, -60, 0, 18), 12, GOLD, true)
+	hint.Name, hint.Text = "Hint", "Пробел: включить"
 	b.Activated:Connect(use)
 	return function(item: string?, color: Color3?)
 		b.Visible = item ~= nil
@@ -256,6 +257,7 @@ function ChaseHud.result(gui: Instance, again: () -> ()): (Result?) -> ()
 		b.Position, b.Size = UDim2.new(0.5, 0, 1, -12), UDim2.new(1, -56, 0, 42)
 		b.BackgroundColor3, b.TextColor3, b.BorderSizePixel = GOLD, INK, 0
 		b.Font, b.TextSize, b.Text = Enum.Font.GothamBlack, 18, "Ещё раз (R)"
+		b.Name = "Again"
 		round(b, 12)
 		b.Parent = made
 		b.Activated:Connect(again)

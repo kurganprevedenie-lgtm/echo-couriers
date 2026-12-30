@@ -143,40 +143,13 @@ local HINTS = {
 	pocket = "Предмет в кармане. Пробел включает его",
 	alert = "Чем больше сдано, тем выше тревога: пять чёрточек сверху",
 }
-function ChaseScreen.hint(player: Player, key: string): string?
+function ChaseScreen.hint(player: Player, key: string, touch: boolean): string?
 	local name = "ChaseHint_" .. key
 	if player:GetAttribute(name) then
 		return nil
 	end
 	player:SetAttribute(name, true)
-	return HINTS[key]
-end
-
--- Маленький экран: всё, кроме мини-карты, чуть меньше, кнопки под пальцы крупнее.
-function ChaseScreen.fit(gui: Instance, map: GuiObject, touch: { GuiButton })
-	local scales: { [GuiObject]: UIScale } = {}
-	local function scale(object: GuiObject, value: number)
-		local s = scales[object]
-		if not s then
-			s = Instance.new("UIScale")
-			s.Parent = object
-			scales[object] = s
-		end
-		s.Scale = value
-	end
-	return function(viewport: Vector2, usesTouch: boolean)
-		local small = viewport.Y < 520
-		scale(map, if small then 0.72 else 1)
-		for _, name in { "Score", "Event", "Slots", "Result" } do
-			local object = gui:FindFirstChild(name)
-			if object then
-				scale(object :: GuiObject, if small then 0.8 else 1)
-			end
-		end
-		for _, b in touch do
-			scale(b, if usesTouch then 1.2 else 1)
-		end
-	end
+	return if touch and key == "pocket" then "Предмет в кармане. Нажми на него слева внизу" else HINTS[key]
 end
 
 return ChaseScreen
