@@ -151,6 +151,8 @@ local shiftTricks = 0 -- трюков за смену
 local paradeTrips: { Parade.Trip } = {}
 local paradePlan: Parade.Plan? = nil
 local paradeTime, paradeShot = 0, 0
+local FOV, DASH_ZOOM = 70, 7 -- угол камеры и насколько он шире на рывке
+local zoom = 0
 local photoCar = 0 -- какая машина сейчас в фоторежиме
 local tricks = Tricks.new() -- «впритирку» в этой поездке
 
@@ -657,9 +659,6 @@ local function overview(): (Vector3, Vector3) -- чем больше карта,
 end
 local FOLLOW_OFFSET = Vector3.new(0, 52, 30)
 local eye, focus = overview()
-
-local FOV, DASH_ZOOM = 70, 7
-local zoom = 0
 
 local CLOSE_OFFSET = Vector3.new(0, 34, 22) -- крупный план парада
 
