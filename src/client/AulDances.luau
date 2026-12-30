@@ -17,7 +17,7 @@ return function(kit)
 			local map = ramp(t, 1.5, 1.8) * (1 - ramp(t, 2.9, 3.1))
 			local point = ramp(t, 3.1, 3.3)
 			return {
-				root = move(-16 * (1 - e), (if t < 0.7 then hop(t * 7) * 0.5 else 0) + point * hop(b) * 0.7, 0)
+				root = move(-16 * (1 - e), (if t < 0.7 then hop(t * 7) * 0.5 else 0) + slide * 0.35 + point * hop(b) * 0.7, 0)
 					* turn(0, -(1 - ramp(t, 0.7, 1.2)) * PI / 2 + map * math.sin(t * 5) * 0.6, slide * 0.35),
 				head = turn(-map * 0.35, map * math.sin(t * 9) * 0.3, 0),
 				armL = turn(map * 0.5 + point * hop(b) * 0.5, 0, 0),
@@ -38,7 +38,7 @@ return function(kit)
 			local pop = bump(t, 3.5, 4.2)
 			local party = ramp(t, 4.2, 4.4)
 			return {
-				root = move(14 * (1 - e), hop(t * 2.6) * 0.5 * (1 - e) - work * 0.25 + pop * 3 + party * hop(b) * 0.8, 0)
+				root = move(14 * (1 - e), hop(t * 2.6) * 0.5 * (1 - e) + work * 0.08 + pop * 3 + party * hop(b) * 0.8, 0)
 					* turn(-work * 0.16, (1 - e) * PI / 2 + ramp(t, 3.5, 4.2) * PI * 2, party * math.sin(b * PI) * 0.1),
 				head = turn(-work * 0.15 + pop * 0.3, 0, 0),
 				armL = turn(work * 0.55, 0, 0),
@@ -97,7 +97,7 @@ return function(kit)
 			local find = bump(t, 1.8, 3.1)
 			local party = ramp(t, 3.1, 3.3)
 			return {
-				root = move(12 * (1 - e) + party * math.sin(b * PI / 2) * 1.8, party * hop(b) * 1.1, 0)
+				root = move(12 * (1 - e) + party * math.sin(b * PI / 2) * 1.8, party * hop(b) * 1.1 + 0.5 * (1 - party), 0)
 					* turn(-0.2 * (1 - party), (1 - ramp(t, 1.5, 1.8)) * PI / 2 + ramp(t, 3.3, 4.1) * PI * 2 - ramp(t, 4.4, 5.2) * PI * 2, party * math.sin(b * PI) * 0.12),
 				head = turn(find * 0.2, find * math.sin(t * 6) * 0.35, party * math.sin(b * PI) * 0.15),
 				armL = turn(party * hop(b) * 0.8, 0, 0),
