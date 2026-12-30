@@ -11,6 +11,11 @@
 
 Порядок: 41, потом 42, потом 43 (каждый следующий содержит предыдущий). 40 и 44 когда угодно.
 
+Как подключить всё сразу, когда ветки уже объединены:
+1. `git apply --3way maps/aul/connect.patch` (подключает и шахту, и аул), `docs/chase/connect.patch`, `docs/paints/connect.patch`. Порядок не важен.
+2. `python3 tests/lang.py` и `python3 tests/startup.py`: переводы на месте, игра не зависнет на старте.
+3. Собрать и нажать Play в Studio.
+
 ## Правила для моих моделей
 - Персонажей рисует код: `python3 maps/characters/build.py`. Файлы в `*Cast/` руками не менять, менять `maps/characters/*.py`.
 - `luau -O2 --codegen tests/cast.luau` (Pull Request 43) проверяет персонажей шахты, аула и кухни: не больше 380 деталей у одного
