@@ -160,6 +160,7 @@ function ChaseMode.run()
 	-- Надписи и мини-карта.
 	local gui = Instance.new("ScreenGui")
 	gui.Name = "ChaseHud"
+	gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling -- иначе карточка итогов закрывает свой текст
 	gui.ResetOnSpawn = false
 	gui.IgnoreGuiInset = true
 	gui.Parent = playerGui

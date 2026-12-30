@@ -376,6 +376,110 @@ function LIFE.moscow()
 		local k = math.clamp((if p < 1 then p else 2 - p) * 1.3 - 0.15, 0, 1)
 		PetModel.place(tram, move(-98 + 196 * k * k * (3 - 2 * k), 12 + math.sin(t * 9) * 0.03, rail), {})
 	end)
+	-- Река: льдинки плывут по течению и прячутся под мостами. По берегам фонари, между ними гирлянды.
+	local river = {
+		{ V(-140, 0, -36), V(-102, 0, -36) },
+		{ V(-73, 0, -19), V(-66, 0, -9), V(-60, 0, 0), V(-54, 0, 9), V(-46, 0, 18), V(-36, 0, 28), V(-20, 0, 33), V(-8, 0, 36) },
+		{ V(16, 0, 37), V(30, 0, 33), V(45, 0, 25), V(53, 0, 14), V(61, 0, 4), V(69, 0, -2), V(80, 0, -7) },
+		{ V(98, 0, -10), V(122, 0, -12) },
+	}
+	local bulbs = { rgb(255, 120, 110), rgb(255, 214, 110), rgb(120, 205, 255), rgb(150, 235, 150) }
+	local lights = {} -- лампочки перемигиваются по цветам
+	local function garland(a: Vector3, b: Vector3, sag: number, count: number)
+		for i = 1, count do
+			local k = i / (count + 1)
+			local spot = a:Lerp(b, k) - V(0, math.sin(k * pi) * sag, 0)
+			local n = #lights + 1
+			lights[n] = part(Enum.PartType.Ball, V(0.55, 0.55, 0.55), move(spot), bulbs[n % 4 + 1], M.Neon)
+		end
+	end
+	local function lantern(at: Vector3): Vector3
+		box(V(0.9, 0.5, 0.9), move(at + V(0, 0.45, 0)), rgb(74, 66, 92))
+		part(Enum.PartType.Cylinder, V(5, 0.32, 0.32), move(at + V(0, 3, 0)) * turn(0, 0, pi / 2), rgb(74, 66, 92))
+		part(Enum.PartType.Ball, V(1.25, 1.25, 1.25), move(at + V(0, 5.9, 0)), rgb(255, 226, 160), M.Neon)
+		part(Enum.PartType.Ball, V(2.4, 2.4, 2.4), move(at + V(0, 5.9, 0)), rgb(255, 214, 140), M.Neon, 0.82) -- мягкий ореол
+		return at + V(0, 5.2, 0)
+	end
+	for _, line in river do
+		local long = 0
+		for i = 2, #line do
+			long += (line[i] - line[i - 1]).Magnitude
+		end
+		local function at(way: number): (Vector3, Vector3)
+			for i = 2, #line do
+				local step = line[i] - line[i - 1]
+				if way <= step.Magnitude or i == #line then
+					return line[i - 1] + step.Unit * way, step.Unit
+				end
+				way -= step.Magnitude
+			end
+			return line[1], V(1, 0, 0)
+		end
+		for i = 1, math.floor(long / 6) do
+			local wide, shift = random:NextNumber(1.3, 2.4), (if i % 2 == 0 then 1 else -1) * random:NextNumber(2.9, 4) -- посередине кораблик
+			local ice = part(Enum.PartType.Cylinder, V(0.5, wide, wide), move(0, -60, 0), rgb(226, 243, 255))
+			local snow = part(Enum.PartType.Cylinder, V(0.16, wide * 0.72, wide * 0.72), move(0, -60, 0), rgb(255, 255, 255))
+			local start, pace = i * 6, random:NextNumber(0.7, 1)
+			add(V(0, 0, 0), nil, function(_, t: number)
+				local way = (start + t * pace) % long
+				local spot, along = at(way)
+				local under = math.min(way, long - way, 2) / 2 -- у мостов уходит под воду
+				local place = move(spot + V(-along.Z, 0, along.X) * shift + V(0, 0.2 - (1 - under) * 0.9 + math.sin(t * 1.4 + i) * 0.05, 0)) * turn(math.sin(t + i) * 0.04, t * 0.1 + i, pi / 2)
+				ice.CFrame, snow.CFrame = place, place * move(0.3, 0, 0)
+			end)
+		end
+		for _, side in { -1, 1 } do
+			local last: Vector3? = nil
+			for i = 0, math.floor(long / 13) do
+				local spot, along = at(1.5 + i * (long - 3) / math.max(1, math.floor(long / 13)))
+				local post = nil
+				for far = 6.5, 3, -0.5 do -- ближе к берегу, но так, чтобы никто не задел
+					local try = spot + V(-along.Z, 0, along.X) * far * side
+					if Level.blocked(try.X, try.Z, 0.1) and not Level.blocked(try.X - along.Z * side * 2.5, try.Z + along.X * side * 2.5, 0.1) then
+						post = try
+						break
+					end
+				end
+				if post then
+					local top = lantern(post)
+					if last and (top - last).Magnitude < 24 then
+						garland(last, top, 1.3, 6)
+					end
+					last = top
+				else
+					last = nil
+				end
+			end
+		end
+	end
+	-- Ёлка на площади Кремля: ярусы, шары, звезда и гирлянда по спирали.
+	local tree = V(6, 0, 2)
+	part(Enum.PartType.Cylinder, V(2.4, 1.3, 1.3), move(tree + V(0, 1.2, 0)) * turn(0, 0, pi / 2), rgb(120, 82, 60))
+	for i = 0, 4 do
+		local wide = 8.4 - i * 1.6
+		part(Enum.PartType.Cylinder, V(1.1, wide, wide), move(tree + V(0, 2.8 + i * 2, 0)) * turn(0, 0, pi / 2), rgb(44, 122, 86))
+		part(Enum.PartType.Cylinder, V(1, wide * 0.72, wide * 0.72), move(tree + V(0, 3.8 + i * 2, 0)) * turn(0, 0, pi / 2), rgb(58, 146, 100))
+		part(Enum.PartType.Cylinder, V(0.18, wide * 0.66, wide * 0.66), move(tree + V(0, 4.35 + i * 2, 0)) * turn(0, 0, pi / 2), rgb(240, 248, 255))
+	end
+	for i = 0, 27 do
+		local a, up = i * 0.95, i / 27
+		local far = 4.35 - up * 3.3
+		lights[#lights + 1] = part(Enum.PartType.Ball, V(0.7, 0.7, 0.7), move(tree + V(math.cos(a) * far, 2.9 + up * 8.6, math.sin(a) * far)), bulbs[i % 4 + 1], M.Neon)
+	end
+	local star = box(V(1.5, 1.5, 0.5), move(0, -60, 0), rgb(255, 214, 90), M.Neon)
+	local star2 = box(V(1.5, 1.5, 0.5), move(0, -60, 0), rgb(255, 214, 90), M.Neon)
+	local blink = -1
+	add(V(0, 0, 0), nil, function(_, t: number)
+		star.CFrame = move(tree + V(0, 13.6, 0)) * turn(0, t * 0.8, 0)
+		star2.CFrame = star.CFrame * turn(0, 0, pi / 4)
+		local now = math.floor(t / 0.9)
+		if now ~= blink then
+			blink = now
+			for n, light in lights do
+				light.Color = bulbs[(n + now) % 4 + 1]
+			end
+		end
+	end)
 	for i, color in { rgb(255, 110, 120), rgb(255, 205, 90), rgb(120, 190, 255) } do
 		local ball = creature(1.5, {}, function(k)
 			k.egg(0, 6.4, 0, 6, 6.8, 6, color)

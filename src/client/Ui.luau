@@ -129,13 +129,23 @@ badge.TextSize = 17
 badge.TextColor3 = ink
 badge.Text = "ДОК 7"
 badge.Parent = flap
+local wings: { [Frame]: { x: number, direction: number } } = {}
 for _, direction in { -1, 1 } do
 	for row = 0, 2 do
 		local width = 23 - row * 5
 		local x = if direction == 1 then 163 else 93 - width
-		panel(flap, "Wing", x, 9 + row * 5, width, 3, cream, 2)
+		wings[panel(flap, "Wing", x, 9 + row * 5, width, 3, cream, 2)] = { x = x, direction = direction }
 	end
 end
+-- Длинное название карты раздвигает полоски, чтобы они не лежали на буквах.
+local function spread()
+	local shift = math.clamp(badge.TextBounds.X / scale.Scale / 2 - 31, 0, 24)
+	for wing, home in wings do
+		wing.Position = UDim2.fromOffset(home.x + home.direction * shift, wing.Position.Y.Offset)
+	end
+end
+badge:GetPropertyChangedSignal("TextBounds"):Connect(spread)
+spread()
 
 local pocket = panel(bag, "BatteryPocket", 12, 53, 240, 30, ink, 8)
 local track = panel(pocket, "Track", 9, 8, 222, 14, webbing, 4)

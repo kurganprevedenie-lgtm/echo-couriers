@@ -1304,7 +1304,7 @@ refresh = function()
 end
 
 -- Кнопка с лапкой в игре и всплывающие монеты. ------------------------------------------------
-local hud = new("ScreenGui", nil, { Name = "PetsHud", ResetOnSpawn = false, DisplayOrder = 7 })
+local hud = new("ScreenGui", nil, { Name = "PetsHud", ResetOnSpawn = false, DisplayOrder = 7, ZIndexBehavior = Enum.ZIndexBehavior.Sibling })
 local paw = new("TextButton", hud, { AnchorPoint = V2(0, 0.5), Position = UDim2.new(0, 14, 0.5, 0), Size = UDim2.fromOffset(60, 60), BackgroundColor3 = GOLD, Text = "🐾", TextSize = 32, Visible = false })
 round(paw, 18)
 edge(paw, INK, 4)
@@ -1364,12 +1364,13 @@ popNews = function(first, second)
 	box.Name, box.AnchorPoint, box.ZIndex = "QuestDone", V2(0.5, 0.5), 60
 	edge(box, MINT, 3)
 	local size = hud.AbsoluteSize
-	new("UIScale", box, { Scale = math.clamp(size.X / 900, 0.7, 1.2) })
+	local grow = math.clamp(size.X / 900, 0.7, 1.2)
+	new("UIScale", box, { Scale = grow })
 	text(box, 10, 6, 360, 26, first, 17, CREAM, Enum.Font.GothamBlack).TextTruncate = Enum.TextTruncate.AtEnd
 	text(box, 10, 32, 360, 26, second, 17, GOLD, Enum.Font.GothamBlack)
 	questPop = box
 	box.Position = UDim2.fromScale(0.5, -0.1)
-	TweenService:Create(box, TweenInfo.new(0.4, Enum.EasingStyle.Back), { Position = UDim2.fromScale(0.5, 0.17) }):Play()
+	TweenService:Create(box, TweenInfo.new(0.4, Enum.EasingStyle.Back), { Position = UDim2.new(0.5, 0, 0, 70 + 32 * grow) }):Play() -- ниже слов персонажа в сцене
 	PetSounds.play("coins", 0.6)
 	task.delay(2.6, function()
 		questPop = nil

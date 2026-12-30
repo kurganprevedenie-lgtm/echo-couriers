@@ -1,9 +1,12 @@
 -- Английские надписи для тех, у кого Roblox не на русском. Следит за всеми текстами на экране и в мире и переводит их.
 local Players = game:GetService("Players")
 local LocalizationService = game:GetService("LocalizationService")
-local Lang = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("Lang"))
+local RunService = game:GetService("RunService")
+local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
+local Config = require(Shared:WaitForChild("Config"))
+local Lang = require(Shared:WaitForChild("Lang"))
 
-if Lang.isRussian(LocalizationService.RobloxLocaleId) then
+if Lang.isRussian(LocalizationService.RobloxLocaleId) or (RunService:IsStudio() and not Config.TestEnglish) then
 	return
 end
 

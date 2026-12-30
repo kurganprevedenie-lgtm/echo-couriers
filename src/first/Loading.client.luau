@@ -16,7 +16,7 @@ local TIPS = {
 	{ "Собери всех питомцев карты: дадут особый след", "Collect every pet on a map for a special trail" },
 }
 local lang = string.sub(string.lower(LocalizationService.RobloxLocaleId), 1, 2)
-local russian = lang == "ru" or lang == "be" or lang == "kk"
+local russian = lang == "ru" or lang == "be" or lang == "kk" or RunService:IsStudio() -- в Studio команде удобнее по-русски
 
 local player = Players.LocalPlayer or Players.PlayerAdded:Wait()
 local playerGui = player:WaitForChild("PlayerGui")

@@ -84,6 +84,15 @@ function Cutscene.build(id: string, parent: Instance, center: Vector3)
 	else
 		buildDock(parent, center)
 	end
+	-- Задник и земля шире: на вытянутом экране телефона иначе виден их край.
+	for _, p in parent:GetDescendants() do
+		if p:IsA("Part") and p.Shape == Enum.PartType.Block and p.Size.X >= 200 and p.Size.X < 600 and not p:GetAttribute("Wide") then
+			p:SetAttribute("Wide", true)
+			local up = if p.Size.Y >= 50 then p.Size.Y * 0.8 else 0 -- высокая стена ещё и растёт вверх
+			p.Size = Vector3.new(p.Size.X * 2.2, p.Size.Y + up, p.Size.Z)
+			p.CFrame *= CFrame.new(0, up / 2, 0)
+		end
+	end
 end
 -- Прожектор спереди, чтобы лицо персонажа было видно ночью.
 local lamp = Instance.new("Part")

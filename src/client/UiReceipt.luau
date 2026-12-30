@@ -8,6 +8,7 @@ local gui = Instance.new("ScreenGui")
 gui.Name = "ReceiptUi"
 gui.ResetOnSpawn = false
 gui.DisplayOrder = 7
+gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 gui.Parent = Players.LocalPlayer:WaitForChild("PlayerGui")
 
 local paper = Instance.new("Frame")
