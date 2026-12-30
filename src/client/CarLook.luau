@@ -295,6 +295,15 @@ function CarLook.motion(root: BasePart, dt: number): CarMotion.Motion
 	return m
 end
 
+-- Кузов на пружинах: SkinFollow.client.luau считает, водитель в Costume.client.luau подпрыгивает вместе с ним.
+local lifts: { [BasePart]: number } = setmetatable({}, { __mode = "k" }) :: any
+function CarLook.setLift(root: BasePart, y: number)
+	lifts[root] = y
+end
+function CarLook.lift(root: BasePart): number
+	return lifts[root] or 0
+end
+
 function CarLook.tilt(root: BasePart): CFrame
 	local m = motions[root]
 	return if m then CFrame.Angles(m.pitch, 0, m.roll) else CFrame.identity

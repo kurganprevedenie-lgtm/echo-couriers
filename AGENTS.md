@@ -96,6 +96,7 @@
 - Праздник у дома: куда привезли посылку, там до конца смены украшение и гирлянда. Места `src/shared/Festive.luau` (тест `tests/festive.luau`), вид `src/client/Festive.client.luau`, новой карте нужно своё украшение в `FestiveModels.luau`.
 - Большое событие раз за смену: `src/shared/MapEvents.luau` (тест `tests/mapevents.luau`), вид `src/client/MapShow.client.luau`. Новой карте нужны строка в `MapEvents.maps` и модель в `ShowModels.luau`.
 - Занятия жителей: `src/shared/Chores.luau` (тест `tests/chores.luau`), вещи и значки `src/client/ChoreProps.luau`. Всё это вместе проверяет `python3 tests/stand/run.py party`.
+- Кузов машины (пружины, грязь, снег на посылке, дым): `src/shared/CarBody.luau` (тест `tests/carbody.luau`), показывает `SkinFollow.client.luau`. Настроение водителя: `src/shared/DriverMood.luau` (тест `tests/drivermood.luau`), позы ставит `Costume.client.luau`. Рука с большой вещью почти не поднимается. Проверка: `python3 tests/stand/run.py car`.
 - Товары за Robux: `src/shared/Shop.luau`. `id = 0`: в Studio покупка пробная и бесплатная, в игре карточка скрыта. Все покупки идут через `src/server/Purchases.luau`, второй `ProcessReceipt` не заводить. Шансы в сундуках обязаны быть видны до открытия, монеты за Robux не продаём: этого требуют правила Roblox о платных случайных предметах и наша схема бесплатных спинов.
 - Проверить гонку одному: в Studio режим Server & Clients, 2 игрока.
 - Рекорды и награды, если появятся, обязан проверять сервер.

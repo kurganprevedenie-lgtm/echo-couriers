@@ -12,6 +12,9 @@ local Riders = require(Shared:WaitForChild("Riders"))
 local Theme = require(Shared:WaitForChild("Theme"))
 local CarPaint = require(Shared:WaitForChild("CarPaint"))
 local CarLook = require(script.Parent:WaitForChild("CarLook"))
+local FaceRig = require(script.Parent:WaitForChild("FaceRig"))
+local CarMotion = require(Shared:WaitForChild("CarMotion"))
+local DriverMood = require(Shared:WaitForChild("DriverMood"))
 -- Мир появляется только после меню, ждать можно сколько угодно.
 local world = workspace:WaitForChild("EchoCouriersWorld", math.huge)
 local goal = world:WaitForChild("Goal")
@@ -23,7 +26,7 @@ local STEP, SWAY, BOB = 0.45, 0.12, 0.35 -- частота шага, накло�
 
 -- Живые части водителя: голова смотрит в поворот, руки рулят. joint: вокруг чего крутится, нет сустава: стоит как в модели.
 type Limb = { weld: Weld, rest: CFrame, group: string }
-type Costume = { model: Model, walk: Weld, glow: Highlight?, limbs: { Limb }, joint: { [string]: Vector3 }, steer: number, lean: number }
+type Costume = { model: Model, walk: Weld, glow: Highlight?, limbs: { Limb }, joint: { [string]: Vector3 }, steer: number, lean: number, face: FaceRig.Rig?, mood: DriverMood.Mood, crashes: number, tricks: number, empty: boolean, acting: boolean, free: { [string]: number } }
 local LIMBS = { Head = "head", Eye_Neon = "head", Arm_L = "armL", Arm_R = "armR" }
 type Rider = { root: BasePart, seat: number, id: string?, costume: Costume?, hidden: { [BasePart]: number }, last: Vector3, phase: number }
 
@@ -80,6 +83,8 @@ local function makeCostume(id: string, root: BasePart, isEcho: boolean): Costume
 	walk.C0 = FEET
 	walk.Parent = hub
 
+	-- Лицо ищем, пока детали стоят на своих местах: веки поедут вместе с головой.
+	local face = if isEcho then nil else FaceRig.new(model)
 	local limbs: { Limb } = {}
 	local low: { [string]: Vector3 }, high: { [string]: Vector3 } = {}, {}
 	for _, d in model:GetDescendants() do
@@ -113,6 +118,13 @@ local function makeCostume(id: string, root: BasePart, isEcho: boolean): Costume
 			joint[group] = Vector3.new((a.X + b.X) * 0.35, b.Y - (b.Y - a.Y) * 0.1, (a.Z + b.Z) / 2)
 		end
 	end
+	-- В руке корзина или черпак: высоко её не поднимаем, чтобы вещь не переворачивалась.
+	local free = { armL = 1, armR = 1 }
+	for group in free do
+		if high[group] and (high[group] - low[group]).Magnitude > scaled.Y * 0.5 then
+			free[group] = 0.14
+		end
+	end
 	hub.Parent = model
 
 	-- Текстуры закрывают цвет корпуса, поэтому удар показываем красной подсветкой.
@@ -129,7 +141,7 @@ local function makeCostume(id: string, root: BasePart, isEcho: boolean): Costume
 		glow = h
 	end
 	model.Parent = root
-	return { model = model, walk = walk, glow = glow, limbs = limbs, joint = joint, steer = 0, lean = 0 }
+	return { model = model, walk = walk, glow = glow, limbs = limbs, joint = joint, steer = 0, lean = 0, face = face, mood = DriverMood.new(), crashes = root:GetAttribute("Crashes") or 0, tricks = 0, empty = root:GetAttribute("Empty") == true, acting = false, free = free }
 end
 
 -- id = nil возвращает обычного курьера.
@@ -221,22 +233,41 @@ end
 goal:GetPropertyChangedSignal("Position"):Connect(dressPlayer)
 
 -- Водитель смотрит туда, куда поворачивает, крутит руками руль и клюёт носом при торможении.
+-- Что он чувствует, решает DriverMood.luau: держит шапку, хватается за голову, радуется, машет, поёт, устаёт.
 local function drive(rider: Rider, costume: Costume, dt: number)
+	local m = CarLook.motion(rider.root, 0)
+	local root = rider.root
+	local crashes, tricks, empty = root:GetAttribute("Crashes") or 0, root:GetAttribute("Tricks") or 0, root:GetAttribute("Empty") == true
+	if crashes > costume.crashes then
+		DriverMood.crash(costume.mood)
+	elseif tricks > costume.tricks or (empty and not costume.empty) then
+		DriverMood.joy(costume.mood)
+	end
+	costume.crashes, costume.tricks, costume.empty = crashes, tricks, empty
+	local mood = DriverMood.step(costume.mood, {
+		speed = math.abs(m.speed), steer = m.steer, dash = CarMotion.dashing(m), fall = world:GetAttribute("Fall"),
+		hello = world:GetAttribute("Hello") == true, part = #echoes / math.max(#Level.routes - 1, 1),
+	}, math.min(dt, 0.1))
+	if costume.face then
+		FaceRig.update(costume.face, os.clock(), 3, mood.mouth, true)
+	end
 	if #costume.limbs == 0 then
 		return
 	end
-	local m = CarLook.motion(rider.root, 0)
 	local k = 1 - math.exp(-9 * dt)
 	local steer = costume.steer + (m.steer - costume.steer) * k
 	local lean = costume.lean + (m.pitch - costume.lean) * k
-	if math.abs(steer - costume.steer) + math.abs(lean - costume.lean) < 0.0005 then
+	local acts = math.abs(mood.nod) + math.abs(mood.turn) + math.abs(mood.tilt) + mood.armL + mood.armR
+	local still = acts < 0.003 and not costume.acting
+	costume.acting = acts >= 0.003
+	if still and math.abs(steer - costume.steer) + math.abs(lean - costume.lean) < 0.0005 then
 		return -- ничего не изменилось: телефону легче
 	end
 	costume.steer, costume.lean = steer, lean
 	local pose = {
-		head = CFrame.Angles(math.clamp(lean * 1.6, -0.25, 0.25), steer * 1.1, steer * 0.25),
-		armL = CFrame.Angles(-steer * 0.7, 0, 0),
-		armR = CFrame.Angles(steer * 0.7, 0, 0),
+		head = CFrame.Angles(math.clamp(lean * 1.6, -0.25, 0.25) + mood.nod, steer * 1.1 + mood.turn, steer * 0.25 + mood.tilt),
+		armL = CFrame.Angles(-steer * 0.7 + mood.armL * costume.free.armL, 0, 0),
+		armR = CFrame.Angles(steer * 0.7 + mood.armR * costume.free.armR, 0, mood.spread * costume.free.armR),
 	}
 	for group, turn in pose do
 		local at = costume.joint[group]
@@ -265,7 +296,7 @@ local function animate(rider: Rider, dt: number)
 	if rider.seat > 0 then -- на машине не шагает, а кренится вместе с ней и немного пружинит
 		power *= 0.35
 	end
-	costume.walk.C0 = FEET * CarLook.tilt(rider.root) * CFrame.new(0, rider.seat + math.abs(swing) * BOB * power, 0) * CFrame.Angles(0, 0, swing * SWAY * power)
+	costume.walk.C0 = FEET * CarLook.tilt(rider.root) * CFrame.new(0, rider.seat + CarLook.lift(rider.root) * 1.3 + math.abs(swing) * BOB * power, 0) * CFrame.Angles(0, 0, swing * SWAY * power)
 	if costume.glow then
 		costume.glow.Enabled = rider.root.Color == Theme.HitColor
 	end

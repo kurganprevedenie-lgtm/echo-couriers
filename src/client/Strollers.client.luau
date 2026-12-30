@@ -420,6 +420,15 @@ RunService.RenderStepped:Connect(function(dt)
 		car = { x = at.X, z = at.Z, speed = (at - last).Magnitude / math.max(step, 1e-3) }
 		last = at
 	end
+	-- Кто-то рядом машет: водитель машет в ответ (Costume.client.luau).
+	local hello = false
+	for _, p in people do
+		local w = p.walker
+		hello = hello or (car ~= nil and w.mode == "wave" and (w.x - car.x) ^ 2 + (w.z - car.z) ^ 2 < 260)
+	end
+	if (world:GetAttribute("Hello") == true) ~= hello then
+		world:SetAttribute("Hello", hello)
+	end
 	for _, p in people do
 		local w = p.walker
 		Strolls.step(w, step, car, random)

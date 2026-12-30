@@ -85,6 +85,8 @@ jobs:
           luau tests/festive.luau
           luau tests/mapevents.luau
           luau tests/chores.luau
+          luau tests/carbody.luau
+          luau tests/drivermood.luau
           python3 tests/startup.py
           python3 tests/layers.py
           python3 tests/lang.py
