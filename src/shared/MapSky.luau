@@ -15,7 +15,7 @@ local MapSky = { LIMIT = 50, WIDE = 52, DEEP = 46, HIGH = 30 }
 local WATER = { { 190, 220, 255 } }
 MapSky.maps = {
 	dock = { { from = 0.2, to = 1, fall = "star", drops = 6, speed = 90, wind = 60, color = { { 200, 235, 255 }, { 255, 230, 180 } }, gloom = 0 } },
-	moscow = { { from = 0.15, to = 0.6, fall = "leaf", drops = 30, speed = 5, wind = 7, color = { { 236, 150, 60 }, { 214, 92, 60 }, { 240, 200, 90 } }, gloom = 0 } },
+	moscow = { { from = 0.15, to = 0.6, fall = "snow", drops = 40, speed = 8, wind = 6, color = { { 250, 252, 255 } }, gloom = 0.3 } }, -- снегопад: зима там и так
 	garden = { { from = 0.25, to = 0.6, fall = "rain", drops = 44, speed = 46, wind = 5, color = WATER, gloom = 0.7, rainbow = true } },
 	abyss = { { from = 0.2, to = 1, fall = "glint", drops = 26, speed = -5, wind = 1, color = { { 190, 245, 255 }, { 120, 250, 220 } }, gloom = 0 } },
 	village = { { from = 0.3, to = 0.65, fall = "rain", drops = 40, speed = 42, wind = -6, color = WATER, gloom = 0.6, rainbow = true } },
