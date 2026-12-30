@@ -4,6 +4,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared:WaitForChild("Config"))
 local Level = require(Shared:WaitForChild("Level"))
+local Cheers = require(Shared:WaitForChild("Cheers"))
 local RobotModel = require(Shared:WaitForChild("RobotModel"))
 local Theme = require(Shared:WaitForChild("Theme"))
 local Effects = require(script.Parent:WaitForChild("Effects"))
@@ -17,7 +18,7 @@ local me = Players.LocalPlayer.UserId
 -- Свой робот оранжевый, эхо голубое, финиш зелёный: у соперников другие цвета.
 local COLORS = { Color3.fromRGB(255, 215, 60), Color3.fromRGB(160, 90, 255), Color3.fromRGB(240, 240, 250), Color3.fromRGB(255, 130, 200) }
 
-type Rival = { robot: Part, smoke: ParticleEmitter, x: number, z: number, yaw: number, tx: number, tz: number, tyaw: number }
+type Rival = { robot: Part, smoke: ParticleEmitter, x: number, z: number, yaw: number, tx: number, tz: number, tyaw: number, done: number, glad: number } -- done, glad: сколько посылок довёз и когда обрадовался
 local rivals: { [number]: Rival } = {}
 
 local Race = {
@@ -58,7 +59,7 @@ local function addRival(id: number, name: string, color: Color3, x: number, z: n
 	text.Parent = tag
 	tag.Parent = robot
 	robot.Parent = workspace
-	return { robot = robot, smoke = Effects.smoke(robot), x = x, z = z, yaw = yaw, tx = x, tz = z, tyaw = yaw }
+	return { robot = robot, smoke = Effects.smoke(robot), x = x, z = z, yaw = yaw, tx = x, tz = z, tyaw = yaw, done = 0, glad = -9 }
 end
 
 local function myPlace(list: { any }): any
@@ -190,7 +191,16 @@ function Race.update(dt: number, x: number, z: number, yaw: number, crashes: num
 			rival.z += (rival.tz - rival.z) * k
 			rival.yaw += turn * k
 		end
-		rival.robot.CFrame = CFrame.new(rival.x, 1.5 + Level.lift(rival.x, rival.z), rival.z) * CFrame.Angles(0, rival.yaw, 0)
+		-- Соперник довёз посылку: видно его танец.
+		if racer.done > rival.done then
+			rival.done, rival.glad = racer.done, now
+		end
+		local up, pitch, roll = 0, 0, 0
+		if now - rival.glad < Config.CheerTime then
+			local owner = Players:GetPlayerByUserId(id)
+			up, pitch, roll = Cheers.pose(Cheers.of(owner and owner:GetAttribute("Skin") or ""), now - rival.glad)
+		end
+		rival.robot.CFrame = CFrame.new(rival.x, 1.5 + up + Level.lift(rival.x, rival.z), rival.z) * CFrame.Angles(0, rival.yaw, 0) * CFrame.Angles(pitch, 0, roll)
 	end
 	UiRace.update({
 		me = me,
