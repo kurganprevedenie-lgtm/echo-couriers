@@ -295,4 +295,55 @@ do
 	assert(came and fresh.event == nil and Rules.value({ kind = "gold", double = true }, 0) == 600)
 end
 
+-- 31-40. Предметы.
+do
+	local listed = {}
+	for _, list in { Chase.GOOD, Chase.BAD } do
+		for _, kind in list do
+			local info = Chase.ITEMS[kind]
+			assert(info, kind)
+			assert(info.good == (list == Chase.GOOD), kind)
+			assert(not info.keep or info.good, "помеху в карман не кладём")
+			listed[kind] = true
+		end
+	end
+	for kind in Chase.ITEMS do
+		assert(listed[kind], kind .. " нигде не лежит")
+	end
+	-- Приманка уводит стаю, часы её замедляют.
+	local n = 5
+	local function roll(): number
+		n = n * 48271 % 2147483647
+		return n / 2147483647
+	end
+	local function near(decoy: any): number
+		local pack = Drones.new(roll)
+		for _ = 1, 5 do
+			Drones.add(pack)
+		end
+		local x, z = Chase.world(27, 27)
+		local close = 0
+		for _ = 1, 20 * 60 do
+			Drones.step(pack, 0.05, { x = x, z = z, yaw = 0, alert = 5, power = 1, hidden = false, decoy = decoy })
+		end
+		for _, d in pack.drones do
+			close += if (d.x - x) ^ 2 + (d.z - z) ^ 2 < 40 ^ 2 then 1 else 0
+		end
+		return close
+	end
+	assert(near(nil) >= 4 and near({ 5, 5 }) == 0, "приманка не работает")
+	local function far(slow: number): number
+		local pack = Drones.new(roll)
+		local d = Drones.add(pack)
+		local way = 0
+		for _ = 1, 200 do
+			local x, z = d.x, d.z
+			Drones.step(pack, 0.05, { x = 0, z = 200, yaw = 0, alert = 3, power = 1, hidden = false, slow = slow })
+			way += math.sqrt((d.x - x) ^ 2 + (d.z - z) ^ 2)
+		end
+		return way
+	end
+	assert(far(0.45) < far(1) * 0.6, "часы не замедляют")
+end
+
 print("chase OK")

@@ -78,6 +78,68 @@ function ChaseHud.event(gui: Instance): ({ kind: string, district: number, till:
 	end
 end
 
+-- Полоски над роботом: сколько ещё действуют предметы. Не больше четырёх, самые короткие сверху.
+export type Bar = { name: string, color: Color3, share: number }
+function ChaseHud.bars(robot: BasePart): ({ Bar }) -> ()
+	local gui = Instance.new("BillboardGui")
+	gui.Name = "Bars"
+	gui.Size = UDim2.fromOffset(112, 60)
+	gui.StudsOffsetWorldSpace = Vector3.new(0, 11, 0)
+	gui.AlwaysOnTop = true
+	gui.Parent = robot
+	local rows = {}
+	for n = 1, 4 do
+		local back = Instance.new("Frame")
+		back.Position, back.Size = UDim2.new(0, 0, 1, -14 * n), UDim2.new(1, 0, 0, 9)
+		back.BackgroundColor3, back.BackgroundTransparency, back.BorderSizePixel, back.Visible = INK, 0.25, 0, false
+		round(back, 5)
+		back.Parent = gui
+		local fill = Instance.new("Frame")
+		fill.BorderSizePixel = 0
+		round(fill, 5)
+		fill.Parent = back
+		rows[n] = { back, fill }
+	end
+	return function(bars: { Bar })
+		table.sort(bars, function(a, b)
+			return a.share < b.share
+		end)
+		for n, row in rows do
+			local bar = bars[n]
+			row[1].Visible = bar ~= nil
+			if bar then
+				row[2].Size = UDim2.fromScale(math.clamp(bar.share, 0, 1), 1)
+				row[2].BackgroundColor3 = bar.color
+			end
+		end
+	end
+end
+
+-- Карман: предмет, который можно включить когда нужно. Возвращает функцию: вид, название и цвет, nil прячет.
+function ChaseHud.pocket(gui: Instance, use: () -> ()): (string?, Color3?) -> ()
+	local b = Instance.new("TextButton")
+	b.Name = "Pocket"
+	b.AnchorPoint = Vector2.new(0, 1)
+	b.Position, b.Size = UDim2.new(0, 12, 1, -20), UDim2.fromOffset(190, 54)
+	b.BackgroundColor3, b.BorderSizePixel, b.Text = INK, 0, ""
+	round(b, 14)
+	b.Parent = gui
+	local dot = Instance.new("Frame")
+	dot.Position, dot.Size, dot.BorderSizePixel = UDim2.fromOffset(12, 12), UDim2.fromOffset(30, 30), 0
+	round(dot, 15)
+	dot.Parent = b
+	local name = words(b, UDim2.fromOffset(52, 6), UDim2.new(1, -60, 0, 24), 14, CREAM, true)
+	words(b, UDim2.fromOffset(52, 28), UDim2.new(1, -60, 0, 18), 12, GOLD, true).Text = "Пробел: включить"
+	b.Activated:Connect(use)
+	return function(item: string?, color: Color3?)
+		b.Visible = item ~= nil
+		if item and color then
+			setText(name, item)
+			dot.BackgroundColor3 = color
+		end
+	end
+end
+
 -- Выбор сложности перед стартом. Возвращает функцию: показать ли и какая выбрана.
 function ChaseHud.levels(gui: Instance, choose: (number) -> ()): (boolean, number) -> ()
 	local row = Instance.new("Frame")

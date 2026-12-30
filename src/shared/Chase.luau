@@ -201,8 +201,16 @@ Chase.ITEMS = {
 	anchor = { name = "Якорь", good = false, time = 1.5 },
 	portal = { name = "Портал", good = false, time = 0 },
 	thief = { name = "Воришка: -3 посылки", good = false, time = 0 },
-}
-Chase.GOOD = { "turbo", "shield", "phantom", "freeze", "jammer", "magnet", "radar", "wave", "turbo", "life" }
-Chase.BAD = { "oil", "slime", "glitch", "fog", "alarm", "anchor", "portal", "thief" }
+	-- keep: кладётся в карман и включается пробелом.
+	decoy = { name = "Приманка", good = true, time = 8, keep = true },
+	smoke = { name = "Дымовая завеса", good = true, time = 6, keep = true },
+	spring = { name = "Пружина", good = true, time = 0, keep = true },
+	watch = { name = "Часы: дроны медленнее", good = true, time = 6, keep = true },
+	helper = { name = "Помощник", good = true, time = 0 },
+	spikes = { name = "Колючки: колесо спустило", good = false, time = 5 },
+	mark = { name = "Наклейка: тебя видно издалека", good = false, time = 12 },
+} :: { [string]: { name: string, good: boolean, time: number, keep: boolean? } }
+Chase.GOOD = { "turbo", "shield", "phantom", "freeze", "jammer", "magnet", "radar", "wave", "turbo", "life", "decoy", "smoke", "spring", "watch", "helper" }
+Chase.BAD = { "oil", "slime", "glitch", "fog", "alarm", "anchor", "portal", "thief", "spikes", "mark" }
 
 return Chase
