@@ -670,14 +670,17 @@ function Travel.show(from: string, to: string, name: string, ids: { string })
 	light.Parent = holder
 	lamp = holder
 
+	-- Больше восьми пассажиров: ряды длиннее, а все чуть меньше, чтобы никто не сидел друг в друге.
+	local columns = math.max(math.ceil(#ids / 2), 4)
+	local tight = 4 / columns
 	for i, id in ids do
 		local size = Riders.get(id).size
-		local model = Cutscene.actor(id, i, 3.7 * size, 3.7)
+		local model = Cutscene.actor(id, i, 3.7 * size * tight, 3.7 * tight)
 		local face = FaceRig.new(model)
 		model.Parent = stage
-		local column, second = (i - 1) % 4, i > 4
+		local column, second = (i - 1) % columns, i > columns
 		-- Второй ряд стоит выше и сзади, между головами первого.
-		local seat = move((column - 1.5) * 3.3 + (if second then 0.8 else -0.8), vehicle.deck + (if second then 1.1 else 0), if second then 1.3 else -1.2)
+		local seat = move((column - (columns - 1) / 2) * 3.3 * tight + (if second then 0.8 else -0.8), vehicle.deck + (if second then 1.1 else 0), if second then 1.3 else -1.2)
 		table.insert(crew, { model = model, seat = seat, size = size, landed = 0, face = face })
 	end
 	stage.Parent = workspace
@@ -763,7 +766,7 @@ function Travel.update(t: number)
 			cf = place * rider.seat * move(0, math.abs(math.sin(t * 4 + i * 1.7)) * 0.3, 0) * turn(0, math.sin(t * 1.6 + i) * 0.4, math.sin(t * 4 + i) * 0.06)
 		else
 			local k = (t - ARRIVE - 1.25 - (i - 1) * 0.12) / 0.7
-			local ground = origin + V((i - 4.5) * 3.1, 0, -4.4 + (i % 2) * 1.2)
+			local ground = origin + V((i - (#crew + 1) / 2) * math.min(3.1, 25 / #crew), 0, -4.4 + (i % 2) * 1.2)
 			if k <= 0 then
 				cf = place * rider.seat
 			elseif k < 1 then
