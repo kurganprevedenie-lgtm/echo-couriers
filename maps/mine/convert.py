@@ -73,7 +73,7 @@ def index(table, key):
 def main(path):
     data = parse(source(path, "AbyssMapData"))
     shapes, materials, colors, rows = {}, {}, {}, []
-    marks = 0
+    marks, tops = 0, {}
     for name, shape, size, place, color, material, alpha in data["parts"]:
         x, y, z = place[:3]
         if name in ("Panel", "Band", "Filigree") and y < 0.7 and max(size) < 9 and any((x - a) ** 2 + (z - b) ** 2 < 21 for a, b in MARKS):
@@ -86,6 +86,12 @@ def main(path):
             shape = "Egg"
         if shape == "Cylinder" and abs(size[1] - size[2]) > 0.01:
             shape = "Can"
+        # Плита на плите в одной плоскости мерцает: та, что лежит позже, чуть выше.
+        if shape == "Block" and max(size[0], size[2]) > 6:
+            key = (round(x, 2), round(y + size[1] / 2, 2), round(z, 2))
+            if key in tops:
+                place = [x, y + 0.04 * tops[key], z] + list(place[3:])
+            tops[key] = tops.get(key, 0) + 1
         row = [index(shapes, shape), index(materials, material), index(colors, tuple(int(c) for c in color)), alpha]
         row += [max(0.05, s) for s in size] + place[:3]
         if any(abs(a - b) > 1e-4 for a, b in zip(place[3:], (1, 0, 0, 0, 1, 0, 0, 0, 1))):
