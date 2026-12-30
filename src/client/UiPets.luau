@@ -6,14 +6,23 @@ local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local ChestModel = require(Shared:WaitForChild("ChestModel"))
+local Collections = require(Shared:WaitForChild("Collections"))
 local PetModel = require(Shared:WaitForChild("PetModel"))
 local PetRules = require(Shared:WaitForChild("PetRules"))
 local Pets = require(Shared:WaitForChild("Pets"))
+local Quests = require(Shared:WaitForChild("Quests"))
+local Season = require(Shared:WaitForChild("Season"))
 local Shop = require(Shared:WaitForChild("Shop"))
+local UiReceipt = require(script.Parent:WaitForChild("UiReceipt"))
+local SkinModel = require(Shared:WaitForChild("SkinModel"))
+local Skins = require(Shared:WaitForChild("Skins"))
+local Stars = require(Shared:WaitForChild("Stars"))
 local PetData = require(script.Parent:WaitForChild("PetData"))
 local PetRoom = require(script.Parent:WaitForChild("PetRoom"))
 local PetSounds = require(script.Parent:WaitForChild("PetSounds"))
 local Sounds = require(script.Parent:WaitForChild("Sounds"))
+local UiGarage = require(script.Parent:WaitForChild("UiGarage"))
+local Pad = require(script.Parent:WaitForChild("Pad"))
 
 local rgb, V2 = Color3.fromRGB, Vector2.new
 local INK, NIGHT, SLATE, CREAM = rgb(23, 30, 50), rgb(32, 40, 70), rgb(56, 74, 105), rgb(255, 241, 202)
@@ -72,6 +81,25 @@ local function coin(parent: Instance, x: number, y: number, d: number)
 end
 
 -- Окошко с моделью: питомец или сундук.
+-- Модели в окошках собираем понемногу каждый кадр, иначе на телефоне вкладка открывается рывком.
+local waiting: { () -> () } = {}
+local function soon(holder: GuiObject, make: () -> ViewportFrame)
+	table.insert(waiting, function()
+		if holder.Parent then -- карточку могли уже убрать
+			make().ZIndex = 0 -- надписи карточки остаются сверху
+		end
+	end)
+end
+local function buildSome()
+	local start = os.clock()
+	repeat
+		local make = table.remove(waiting, 1)
+		if make then
+			make()
+		end
+	until not make or os.clock() - start > 0.003
+end
+
 type Window = { gui: ViewportFrame, body: any, isChest: boolean }
 local function window(parent: Instance, id: string, dark: boolean?): Window
 	local v = new("ViewportFrame", parent, {
@@ -101,6 +129,7 @@ gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(fit)
 local flashGui = new("ScreenGui", nil, { Name = "PetsFlash", ResetOnSpawn = false, DisplayOrder = 190, Enabled = false, ScreenInsets = Enum.ScreenInsets.None })
 local flash = new("Frame", flashGui, { Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.new(1, 1, 1), BackgroundTransparency = 1, BorderSizePixel = 0 })
 
+local closing = 0
 local busy = false -- идёт лента или появление
 local tab = "chests"
 local chestIndex = 1
@@ -135,10 +164,17 @@ local function selectTab(name: string)
 	Sounds.menu(true)
 	refresh()
 end
-for i, info in { { "chests", "Сундуки" }, { "pets", "Питомцы" }, { "shop", "Магазин" } } do
-	tabs[info[1]] = button(header, 16 + (i - 1) * 134, 10, 126, 42, info[2], 18, SLATE, function()
+for i, info in { { "chests", "Сундуки" }, { "pets", "Питомцы" }, { "skins", "Машины" }, { "season", "Сезон" }, { "quests", "Задания" }, { "shop", "Магазин" } } do
+	tabs[info[1]] = button(header, 12 + (i - 1) * 87, 10, 83, 42, info[2], 13, SLATE, function()
 		selectTab(info[1])
 	end)
+end
+-- На телефоне окно уменьшается, поэтому вкладки делаем выше: по ним легче попасть пальцем.
+local phone = UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
+if phone then
+	for _, b in tabs do
+		b.Position, b.Size = UDim2.fromOffset(b.Position.X.Offset, 2), UDim2.fromOffset(b.Size.X.Offset, 60)
+	end
 end
 local function chip(x: number, w: number): TextLabel
 	local f = frame(header, x, 12, w, 38, INK, 19)
@@ -153,7 +189,7 @@ local freeLabel = chip(666, 82)
 text(freeLabel.Parent, 6, 0, 30, 38, "🎁", 20)
 local keyLabel = chip(756, 82)
 text(keyLabel.Parent, 6, 0, 30, 38, "🔑", 20)
-local closeButton = button(header, 896, 10, 46, 42, "X", 22, rgb(255, 105, 125), function()
+local closeButton = button(header, if phone then 878 else 896, if phone then 2 else 10, if phone then 64 else 46, if phone then 60 else 42, "X", 22, rgb(255, 105, 125), function()
 	UiPets.hide()
 end)
 
@@ -213,8 +249,11 @@ local function drawCards(chest: Pets.Chest)
 			local pet = Pets.byId[id]
 			local card = frame(cardsRow, left + (i - 1) * (w + 6), 9, w, 108, NIGHT, 10)
 			edge(card, COLORS[pet.rarity], 3)
-			local view = window(card, id)
-			view.gui.Size = UDim2.new(1, 0, 0, 80)
+			soon(card, function()
+				local view = window(card, id).gui
+				view.Size = UDim2.new(1, 0, 0, 80)
+				return view
+			end)
 			local odds = text(card, 0, 82, w, 22, "", if w > 70 then 15 else 13, COLORS[pet.rarity]:Lerp(CREAM, 0.35), Enum.Font.GothamBlack)
 			table.insert(cards, card)
 			table.insert(cardOdds, { label = odds, id = id })
@@ -544,9 +583,19 @@ end
 local petsPanel = frame(page, 16, 66, 928, 462, INK, 18)
 petsPanel.BackgroundTransparency = 0.08
 panels.pets = petsPanel
-local countLabel = text(petsPanel, 16, 8, 300, 28, "", 18, CREAM, Enum.Font.GothamBlack)
+local countLabel = text(petsPanel, 16, 8, 182, 28, "", 18, CREAM, Enum.Font.GothamBlack)
 countLabel.TextXAlignment = Enum.TextXAlignment.Left
 local list = new("ScrollingFrame", petsPanel, { Position = UDim2.fromOffset(12, 40), Size = UDim2.fromOffset(596, 412), BackgroundTransparency = 1, BorderSizePixel = 0, ScrollBarThickness = 8, CanvasSize = UDim2.new() })
+-- Наборы карт: сколько собрано. Нажал: узнал награду.
+local setChips: { [string]: { button: TextButton, stroke: UIStroke } } = {}
+for i, set in Collections.sets do
+	local b = new("TextButton", petsPanel, { Position = UDim2.fromOffset(200 + (i - 1) * 59, 3), Size = UDim2.fromOffset(55, 35), BackgroundColor3 = NIGHT, TextColor3 = CREAM, TextSize = 13, Font = Enum.Font.GothamBlack, Text = "", BorderSizePixel = 0 })
+	round(b, 10)
+	setChips[set.id] = { button = b, stroke = edge(b, SLATE, 2) }
+	b.Activated:Connect(function()
+		toast(`Все 10: след «{set.name}» и знак {set.badge}`)
+	end)
+end
 type Cell = { button: TextButton, stroke: UIStroke, level: TextLabel, badge: TextLabel, view: Window?, owned: boolean? }
 local cells: { [string]: Cell } = {}
 local chosen = "boltik"
@@ -564,7 +613,7 @@ local sideWear = button(side, 47, 288, 200, 46, "", 17, MINT, function()
 	end
 end)
 text(side, 8, 344, 278, 20, "След за машиной", 14, GREY)
-local trailRow = new("Frame", side, { Position = UDim2.fromOffset(8, 368), Size = UDim2.fromOffset(278, 60), BackgroundTransparency = 1 })
+local trailRow = new("ScrollingFrame", side, { Position = UDim2.fromOffset(8, 364), Size = UDim2.fromOffset(280, 70), BackgroundTransparency = 1, BorderSizePixel = 0, ScrollBarThickness = 4, CanvasSize = UDim2.new() })
 local trailButtons: { [string]: { button: TextButton, stroke: UIStroke } } = {}
 
 local function colorsOf(id: string): ColorSequence
@@ -655,6 +704,12 @@ local function refreshPets()
 		cell.button.BackgroundColor3 = if level then NIGHT:Lerp(COLORS[pet.rarity], 0.22) else NIGHT
 	end
 	countLabel.Text = `Собрано {owned} из {#ordered}`
+	for _, set in Collections.sets do
+		local have, all = Collections.count(if view then view.pets else {}, set.id)
+		local chip = setChips[set.id]
+		chip.button.Text = `{set.badge} {have}/{all}`
+		chip.stroke.Color = if have >= all then GOLD else SLATE
+	end
 	local pet = Pets.byId[chosen]
 	local level = if view then view.pets[chosen] else nil
 	local key = chosen .. (if level then "+" else "-")
@@ -678,8 +733,8 @@ local function refreshPets()
 		local has = view ~= nil and view.trails[id] == true
 		local entry = trailButtons[id]
 		if has and not entry then
-			local b = new("TextButton", trailRow, { Size = UDim2.fromOffset(40, 40), BackgroundColor3 = Color3.new(1, 1, 1), Text = "", BorderSizePixel = 0 })
-			round(b, 20)
+			local b = new("TextButton", trailRow, { Size = UDim2.fromOffset(30, 30), BackgroundColor3 = Color3.new(1, 1, 1), Text = "", BorderSizePixel = 0 })
+			round(b, 15)
 			new("UIGradient", b, { Color = colorsOf(id), Rotation = 45 })
 			entry = { button = b, stroke = edge(b, INK, 3) }
 			trailButtons[id] = entry
@@ -689,11 +744,252 @@ local function refreshPets()
 		end
 		if entry then
 			entry.button.Visible = has
-			entry.button.Position = UDim2.fromOffset(4 + x * 46, 6)
+			entry.button.Position = UDim2.fromOffset(4 + x % 7 * 38, 3 + x // 7 * 36)
 			entry.stroke.Color = if view.trail == id then MINT else INK
 			x += if has then 1 else 0
 		end
 	end
+	trailRow.CanvasSize = UDim2.fromOffset(0, math.ceil(x / 7) * 36)
+end
+
+-- Примерка: одна поездка на вещи, которой ещё нет. Видит только сам игрок, сервер о ней не знает.
+local me = Players.LocalPlayer
+function UiPets.try(what: { skin: string?, pet: string?, trail: string? })
+	me:SetAttribute("TrySkin", what.skin)
+	me:SetAttribute("TryPets", what.pet)
+	me:SetAttribute("TryTrail", what.trail)
+	UiPets.hide()
+end
+function UiPets.endTry()
+	for _, name in { "TrySkin", "TryPets", "TryTrail" } do
+		me:SetAttribute(name, nil)
+	end
+end
+
+-- Вкладка «Машины» -------------------------------------------------------------------------
+local function carWindow(parent: Instance, id: string, dark: boolean?): (ViewportFrame, SkinModel.Car)
+	local v = new("ViewportFrame", parent, {
+		Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Ambient = rgb(190, 190, 205), LightColor = rgb(255, 250, 240), LightDirection = Vector3.new(0.5, -1, 1),
+	})
+	local car = SkinModel.new(id, 1, dark)
+	SkinModel.pose(car, CFrame.Angles(0, -0.6, 0), 0.4, 0)
+	car.body.model.Parent = v
+	v.CurrentCamera = new("Camera", v, { FieldOfView = 34, CFrame = CFrame.lookAt(Vector3.new(0, 9.5, -15.5), Vector3.new(0, 1.7, 0)) })
+	return v, car
+end
+
+local skinsPanel = frame(page, 16, 66, 928, 462, INK, 18)
+skinsPanel.BackgroundTransparency = 0.08
+panels.skins = skinsPanel
+local garage = new("ScrollingFrame", skinsPanel, { Size = UDim2.fromOffset(616, 462), BackgroundTransparency = 1, BorderSizePixel = 0, ScrollBarThickness = 8, CanvasSize = UDim2.fromOffset(0, math.ceil(#Skins.list / 4) * 148 + 80) })
+UiGarage.build(page, { frame = frame, text = text, button = button })
+button(garage, 14, 12, 592, 52, "Мой гараж и гаражи друзей", 20, GOLD, function()
+	Sounds.menu(true)
+	UiGarage.show()
+end)
+type SkinCell = { button: TextButton, stroke: UIStroke, how: TextLabel, coin: Frame, tick: TextLabel }
+local skinCells: { [string]: SkinCell } = {}
+local chosenSkin = Skins.list[1].id
+local skinSide = frame(skinsPanel, 622, 12, 294, 438, NIGHT, 16)
+local skinBox = new("Frame", skinSide, { Position = UDim2.fromOffset(12, 6), Size = UDim2.fromOffset(270, 226), BackgroundTransparency = 1 })
+local skinName = text(skinSide, 8, 240, 278, 32, "", 23, CREAM, Enum.Font.GothamBlack)
+local skinInfo = text(skinSide, 8, 274, 278, 44, "", 15, CREAM)
+local skinShown, skinCar = "", nil :: SkinModel.Car?
+local skinItem: { [string]: Shop.Item } = {}
+for _, item in Shop.items do
+	for _, id in item.skins or {} do
+		skinItem[id] = item
+	end
+end
+local skinButton = button(skinSide, 37, 332, 220, 54, "", 18, MINT, function()
+	local view, item = PetData.view, skinItem[chosenSkin]
+	if not view then
+		return
+	elseif Skins.byId[chosenSkin].season and not view.skins[chosenSkin] then
+		selectTab("season")
+		return
+	elseif item and not view.skins[chosenSkin] then
+		PetData.buy(item)
+		return
+	end
+	local answer = PetData.ask("skin", chosenSkin)
+	if answer and answer.error then
+		toast(answer.error)
+	else
+		PetSounds.play("coins", 0.5)
+	end
+end)
+local skinTry = button(skinSide, 37, 392, 220, 36, "Примерить: 1 поездка", 15, BLUE, function()
+	UiPets.try({ skin = chosenSkin })
+end)
+
+local function refreshSkins()
+	local view = PetData.view
+	local total = if view then Stars.total(view.maps) else 0
+	for i, skin in Skins.list do
+		local cell = skinCells[skin.id]
+		if not cell then
+			local b = new("TextButton", garage, { Position = UDim2.fromOffset(14 + (i - 1) % 4 * 150, 76 + (i - 1) // 4 * 148), Size = UDim2.fromOffset(142, 140), BackgroundColor3 = NIGHT, Text = "", BorderSizePixel = 0 })
+			round(b, 14)
+			soon(b, function()
+				local v = carWindow(b, skin.id)
+				v.Size = UDim2.new(1, 0, 0, 108)
+				return v
+			end)
+			local mark = frame(b, 28, 113, 20, 20, GOLD, 10)
+			edge(mark, rgb(214, 140, 40), 2)
+			cell = {
+				button = b, stroke = edge(b, SLATE, 2), coin = mark,
+				how = text(b, 0, 108, 142, 30, "", 16, CREAM, Enum.Font.GothamBlack),
+				tick = text(b, 112, 4, 26, 26, "✅", 18),
+			}
+			skinCells[skin.id] = cell
+			b.Activated:Connect(function()
+				chosenSkin = skin.id
+				Sounds.menu(true)
+				refresh()
+			end)
+		end
+		local owned = view ~= nil and view.skins[skin.id] == true
+		local item = skinItem[skin.id]
+		cell.coin.Visible = not owned and skin.coins ~= nil
+		cell.how.Position = UDim2.fromOffset(if cell.coin.Visible then 12 else 0, 108)
+		cell.how.Text = if owned then "Твоя" elseif skin.coins then tostring(skin.coins) elseif skin.stars then `★ {math.min(total, skin.stars)}/{skin.stars}` elseif skin.season then "Сезон" elseif PetData.offered(item) then `{PetData.prices[item.key] or item.price} Robux` else "Скоро"
+		cell.how.TextColor3 = if owned then MINT elseif skin.stars then GOLD else CREAM
+		cell.tick.Visible = view ~= nil and view.skin == skin.id
+		cell.stroke.Color = if skin.id == chosenSkin then MINT else SLATE
+		cell.stroke.Thickness = if skin.id == chosenSkin then 4 else 2
+		cell.button.BackgroundColor3 = if owned then NIGHT:Lerp(MINT, 0.16) else NIGHT
+	end
+	if skinShown ~= chosenSkin then
+		skinShown = chosenSkin
+		skinBox:ClearAllChildren()
+		local _, car = carWindow(skinBox, chosenSkin)
+		skinCar = car
+	end
+	local skin, item = Skins.byId[chosenSkin], skinItem[chosenSkin]
+	local owned, worn = view ~= nil and view.skins[skin.id] == true, view ~= nil and view.skin == skin.id
+	skinName.Text = skin.name
+	local can = view ~= nil
+	if owned then
+		skinInfo.Text = if worn then "Ты едешь на ней" else "Стоит в гараже"
+		skinButton.Text = if worn then "Снять" else "Поехали!"
+	elseif skin.season then
+		skinInfo.Text = "Награда сезонного пути"
+		skinButton.Text = "Открыть путь"
+	elseif skin.stars then
+		skinInfo.Text = `Откроется за звёзды смен.\nУ тебя {total} из {skin.stars}`
+		skinButton.Text = if total >= skin.stars then "Забрать" else `Нужно ★ {skin.stars}`
+		can = total >= skin.stars
+	elseif skin.coins then
+		skinInfo.Text = "Покупается за монеты.\nИх дают за доставки и задания"
+		skinButton.Text = `{skin.coins} монет`
+		can = view ~= nil and view.coins >= skin.coins
+	else
+		can = PetData.offered(item)
+		skinInfo.Text = item.about
+		skinButton.Text = if not can then "Скоро" elseif item.id == 0 then `Тест ({item.price} R$)` else `{PetData.prices[item.key] or item.price} Robux`
+	end
+	enable(skinButton, can, if worn then ORANGE else MINT)
+	skinTry.Visible = not owned
+end
+
+-- Вкладка «Сезон»: тридцать ступеней, сверху бесплатные награды, снизу золотые ------------------
+local seasonPanel = frame(page, 16, 66, 928, 462, INK, 18)
+seasonPanel.BackgroundTransparency = 0.08
+panels.season = seasonPanel
+text(seasonPanel, 20, 10, 420, 34, Season.NAME, 25, CREAM, Enum.Font.GothamBlack).TextXAlignment = Enum.TextXAlignment.Left
+local seasonLevel = text(seasonPanel, 560, 10, 348, 34, "", 18, GOLD, Enum.Font.GothamBlack)
+seasonLevel.TextXAlignment = Enum.TextXAlignment.Right
+local seasonTrack = frame(seasonPanel, 20, 50, 888, 16, NIGHT, 8)
+local seasonFill = frame(seasonTrack, 0, 0, 10, 16, MINT, 8)
+text(seasonPanel, 14, 122, 100, 40, "Всем", 17, MINT, Enum.Font.GothamBlack)
+text(seasonPanel, 14, 278, 100, 40, "Золотая", 17, GOLD, Enum.Font.GothamBlack)
+local STEP_W = 116
+local road = new("ScrollingFrame", seasonPanel, { Position = UDim2.fromOffset(116, 76), Size = UDim2.fromOffset(796, 310), BackgroundTransparency = 1, BorderSizePixel = 0, ScrollBarThickness = 8, ScrollingDirection = Enum.ScrollingDirection.X, CanvasSize = UDim2.fromOffset(Season.STEPS * STEP_W + 8, 0) })
+type StepCard = { frame: Frame, tick: TextLabel, gold: boolean, step: number }
+local stepCards: { StepCard } = {}
+local seasonItem: Shop.Item? = nil
+for _, item in Shop.items do
+	if item.season == Season.ID then
+		seasonItem = item
+	end
+end
+local function rewardCard(step: number, reward: Season.Reward, gold: boolean)
+	local f = frame(road, 4 + (step - 1) * STEP_W, if gold then 164 else 0, STEP_W - 8, 126, NIGHT, 12)
+	edge(f, if gold then GOLD else SLATE, 2)
+	local name = ""
+	if reward.coins then
+		coin(f, 36, 28, 36)
+		name = `{reward.coins} монет`
+	elseif reward.spins then
+		text(f, 0, 14, STEP_W - 8, 64, "🎁", 42)
+		name = "+1 спин"
+	elseif reward.sign then
+		text(f, 0, 14, STEP_W - 8, 64, reward.sign, 42)
+		name = "Знак у имени"
+	elseif reward.trail then
+		local bar = frame(f, 14, 36, STEP_W - 36, 22, Color3.new(1, 1, 1), 11)
+		new("UIGradient", bar, { Color = colorsOf(reward.trail) })
+		name = `След «{Shop.trailName[reward.trail]}»`
+	elseif reward.skin then
+		soon(f, function()
+			local v = carWindow(f, reward.skin :: string)
+			v.Size = UDim2.new(1, 0, 0, 90)
+			return v
+		end)
+		name = Skins.byId[reward.skin].name
+	end
+	text(f, 3, 88, STEP_W - 14, 36, name, 13, CREAM, Enum.Font.GothamBlack)
+	table.insert(stepCards, { frame = f, tick = text(f, STEP_W - 36, 2, 26, 26, "✅", 17), gold = gold, step = step })
+end
+local stepNumbers: { TextLabel } = {}
+local function buildRoad()
+	for step = 1, Season.STEPS do
+		local x = 4 + (step - 1) * STEP_W
+		frame(road, x - 4, 143, STEP_W, 5, SLATE, 2)
+		local n = text(road, x + STEP_W / 2 - 18, 131, 28, 28, tostring(step), 14, INK, Enum.Font.GothamBlack)
+		n.BackgroundTransparency = 0
+		round(n, 14)
+		stepNumbers[step] = n
+		rewardCard(step, Season.free[step], false)
+		if Season.gold[step] then
+			rewardCard(step, Season.gold[step], true)
+		end
+	end
+end
+local goldButton = button(seasonPanel, 474, 396, 434, 52, "", 18, GOLD, function()
+	if seasonItem and not busy then
+		PetData.buy(seasonItem)
+	end
+end)
+text(seasonPanel, 20, 396, 440, 52, "Опыт дают доставки и задания.\nТаймера нет, можно не спешить", 15, rgb(196, 206, 230)).TextXAlignment = Enum.TextXAlignment.Left
+
+local function refreshSeason()
+	local s = PetData.view and PetData.view.season
+	if not s then
+		return
+	end
+	if #stepCards == 0 then
+		buildRoad()
+	end
+	local level = Season.level(s.xp)
+	local inStep = if level >= Season.STEPS then Season.STEP else s.xp % Season.STEP
+	seasonLevel.Text = if level >= Season.STEPS then "Путь пройден!" else `Ступень {level} · {inStep}/{Season.STEP}`
+	seasonFill.Size = UDim2.fromScale(math.max(inStep / Season.STEP, 0.02), 1)
+	for step, n in stepNumbers do
+		n.BackgroundColor3 = if step <= level then MINT else GREY
+	end
+	for _, card in stepCards do
+		card.tick.Visible = card.step <= (if card.gold then s.paid else s.free) and (s.gold or not card.gold)
+		card.frame.BackgroundColor3 = if card.tick.Visible then NIGHT:Lerp(MINT, 0.22) elseif card.gold then NIGHT:Lerp(GOLD, 0.12) else NIGHT
+	end
+	local item = seasonItem
+	goldButton.Visible = item ~= nil and (s.gold or PetData.offered(item))
+	if item then
+		goldButton.Text = if s.gold then "Золотая дорожка открыта" else `Открыть золотую · ` .. (if item.id == 0 then `тест ({item.price} R$)` else `{PetData.prices[item.key] or item.price} Robux`)
+	end
+	enable(goldButton, not s.gold, GOLD)
 end
 
 -- Вкладка «Магазин» ------------------------------------------------------------------------
@@ -704,17 +1000,150 @@ local shelf = new("ScrollingFrame", shopPanel, { Position = UDim2.fromOffset(12,
 type Good = { frame: Frame, price: TextButton }
 local goods: { [string]: Good } = {}
 local emptyShop = text(shopPanel, 164, 150, 600, 60, "Магазин скоро откроется", 24, CREAM, Enum.Font.GothamBlack)
-local ICON = { vip = "👑", second = "🐾", starter = "🎒", thanks1 = "💗", thanks2 = "💖", thanks3 = "💝" }
+local ICON = { season1 = "🎿", vip = "👑", second = "🐾", starter = "🎒", thanks1 = "💗", thanks2 = "💖", thanks3 = "💝" }
+
+-- Витрина: товар крупно, на машине игрока, крутится пальцем или мышью. Цена и состав видны до покупки.
+local showcase = frame(page, 130, 66, 700, 462, INK, 18)
+showcase.Visible, showcase.ZIndex, showcase.Active = false, 40, true -- Active: нажатия не проходят к товарам под окном
+edge(showcase, CREAM, 3)
+local showBox = new("Frame", showcase, { Position = UDim2.fromOffset(16, 16), Size = UDim2.fromOffset(400, 430), BackgroundColor3 = NIGHT, BorderSizePixel = 0 })
+round(showBox, 14)
+local showName = text(showcase, 430, 24, 256, 60, "", 23, CREAM, Enum.Font.GothamBlack)
+local showAbout = text(showcase, 430, 90, 256, 130, "", 16, rgb(214, 222, 240))
+local shownItem: Shop.Item? = nil
+type Exhibit = { car: SkinModel.Car?, pets: { PetModel.Body } }
+local exhibit: Exhibit = { car = nil, pets = {} }
+local showTurn, dragFrom, dragTurn = 0, nil :: number?, 0
+local showBuy = button(showcase, 442, 244, 232, 56, "", 18, MINT, function()
+	if shownItem then
+		PetData.buy(shownItem)
+	end
+end)
+local showTry = button(showcase, 442, 314, 232, 48, "Примерить: 1 поездка", 16, BLUE, function()
+	local item = shownItem
+	if item then
+		showcase.Visible = false
+		UiPets.try({ skin = if item.skins then item.skins[1] else nil, pet = if item.pets then item.pets[1] else nil, trail = if item.trails then item.trails[1] else nil })
+	end
+end)
+local showBack = button(showcase, 442, 376, 232, 48, "Назад", 16, SLATE, function()
+	showcase.Visible, shownItem = false, nil
+end)
+showBack.TextColor3 = CREAM
+
+local function refreshShowcase()
+	local item, view = shownItem, PetData.view
+	if not item or not view then
+		return
+	end
+	local owned, have, all = PetData.owned(item), Shop.has(item, view)
+	showName.Text = item.name
+	showAbout.Text = item.about
+		.. (if item.week then "\nНабор этой недели. Потом он вернётся" else "")
+		.. (if have > 0 and not owned then `\nУ тебя уже есть {have} из {all}` else "")
+	showBuy.Text = if owned then "Уже твоё" elseif item.id == 0 then `Тест ({item.price} R$)` else `{PetData.prices[item.key] or item.price} Robux`
+	enable(showBuy, not owned and PetData.offered(item), MINT)
+	showTry.Visible = not owned
+end
+
+function UiPets.showcase(item: Shop.Item)
+	local view = PetData.view
+	if not view then
+		return
+	end
+	shownItem = item
+	showBox:ClearAllChildren()
+	round(showBox, 14)
+	exhibit = { car = nil, pets = {} }
+	local v = new("ViewportFrame", showBox, { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Ambient = rgb(190, 190, 205), LightColor = rgb(255, 250, 240), LightDirection = Vector3.new(0.5, -1, 1) })
+	-- Чего нет в товаре, берём своё: видно, как всё смотрится вместе.
+	local skin = if item.skins then item.skins[1] elseif SkinModel.has(view.skin) then view.skin elseif item.pets then nil else "duck"
+	if skin then
+		exhibit.car = SkinModel.new(skin)
+		exhibit.car.body.model.Parent = v
+	end
+	for i, id in item.pets or (if item.skins or item.trails then { view.worn[1] } else {}) do
+		if PetModel.has(id) and i <= 5 then
+			local body = PetModel.new(id, 1.15)
+			body.model.Parent = v
+			table.insert(exhibit.pets, body)
+		end
+	end
+	-- След в окошке рисуем полосками: настоящий там не работает.
+	local trail = if item.trails then item.trails[1] elseif Shop.trails[view.trail] and exhibit.car then view.trail else nil
+	if trail then
+		local colors = Shop.trails[trail]
+		for i = 0, 11 do
+			local k = i / 11 * (#colors - 1)
+			local a, b = colors[math.floor(k) + 1], colors[math.min(math.floor(k) + 2, #colors)]
+			local p = new("Part", v, { Name = "Stripe", Anchored = true, Size = Vector3.new(3.2 * (1 - i / 16), 0.08, 0.72), Material = Enum.Material.Neon, Transparency = i / 14 })
+			p.Color = rgb(a[1], a[2], a[3]):Lerp(rgb(b[1], b[2], b[3]), k % 1)
+			p:SetAttribute("Back", 4 + i * 0.7)
+		end
+	end
+	v.CurrentCamera = new("Camera", v, { FieldOfView = 40, CFrame = CFrame.lookAt(Vector3.new(0, 10, -17), Vector3.new(0, 1.4, 0)) })
+	showTurn = -0.7
+	showcase.Visible = true
+	Pad.focus(showBack)
+	refreshShowcase()
+end
+
+local function drawExhibit(dt: number)
+	if not dragFrom then
+		showTurn += dt * 0.5
+	end
+	local spin = CFrame.Angles(0, showTurn, 0)
+	local now = os.clock()
+	local alone = exhibit.car == nil
+	if exhibit.car then
+		SkinModel.pose(exhibit.car, spin, now, 0.5)
+	end
+	for i, pet in exhibit.pets do
+		local spot = if alone then CFrame.Angles(0, (i - 1) * 2 * math.pi / #exhibit.pets, 0) * CFrame.new(0, 0, if #exhibit.pets > 1 then -4 else 0) else CFrame.new(5, 0, 1)
+		PetModel.pose(pet, spin * spot, now + i, 0.4)
+	end
+	local v = showBox:FindFirstChildWhichIsA("ViewportFrame")
+	for _, p in if v then v:GetChildren() else {} do
+		if p.Name == "Stripe" then
+			p.CFrame = spin * CFrame.new(0, 0.3, p:GetAttribute("Back"))
+		end
+	end
+end
+showBox.InputBegan:Connect(function(input)
+	if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+		dragFrom, dragTurn = input.Position.X, showTurn
+	end
+end)
+UserInputService.InputChanged:Connect(function(input)
+	if dragFrom and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) then
+		showTurn = dragTurn + (input.Position.X - dragFrom) * 0.012
+	end
+end)
+UserInputService.InputEnded:Connect(function(input)
+	if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+		dragFrom = nil
+	end
+end)
 
 local function makeGood(item: Shop.Item): Good
-	local color = if item.pets then COLORS.shop elseif item.kind == "pass" then GOLD elseif item.keys then ORANGE else BLUE
+	local color = if item.pets or item.skins then COLORS.shop elseif item.kind == "pass" then GOLD elseif item.keys then ORANGE else BLUE
 	local f = frame(shelf, 0, 0, 288, 122, NIGHT:Lerp(color, 0.14), 14)
 	edge(f, color, 3)
 	local icon = frame(f, 8, 8, 84, 106, NIGHT, 12)
 	if ICON[item.key] then
 		text(icon, 0, 0, 84, 106, ICON[item.key], 50)
 	elseif item.pets then
-		window(icon, item.pets[1])
+		soon(icon, function()
+			return window(icon, item.pets[1]).gui
+		end)
+	elseif item.skins then
+		soon(icon, function()
+			return (carWindow(icon, item.skins[1]))
+		end)
+		if item.trails then
+			local bar = frame(icon, 12, 84, 60, 12, Color3.new(1, 1, 1), 6)
+			new("UIGradient", bar, { Color = colorsOf(item.trails[1]) })
+		end
 	elseif item.keys then
 		text(icon, 0, 4, 84, 70, "🔑", 46)
 		text(icon, 0, 70, 84, 30, `×{item.keys}`, 24, CREAM, Enum.Font.GothamBlack)
@@ -728,11 +1157,21 @@ local function makeGood(item: Shop.Item): Good
 	local about = text(f, 100, 30, 182, 40, item.about, 13, rgb(196, 206, 230), Enum.Font.GothamMedium)
 	name.TextXAlignment, about.TextXAlignment = Enum.TextXAlignment.Left, Enum.TextXAlignment.Left
 	about.TextYAlignment = Enum.TextYAlignment.Top
-	local price = button(f, 100, 76, 178, 38, "", 17, MINT, function()
+	local price = button(f, 100, 72, 178, 44, "", 17, MINT, function()
 		if not busy then
 			PetData.buy(item)
 		end
 	end)
+	-- Вещи можно рассмотреть: нажал на картинку, открылась витрина.
+	if item.skins or item.pets or item.trails then
+		local look = new("TextButton", icon, { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Text = "", ZIndex = 5 })
+		look.Activated:Connect(function()
+			if not busy then
+				UiPets.showcase(item)
+			end
+		end)
+		text(icon, 54, 78, 28, 26, "🔍", 17).ZIndex = 4
+	end
 	return { frame = f, price = price }
 end
 
@@ -749,7 +1188,15 @@ local oddsButton = button(shopPanel, 640, 408, 272, 42, "Шансы сундук
 
 local function refreshShop()
 	local n = 0
+	refreshShowcase()
+	local order = table.clone(Shop.items) -- набор недели первым
 	for _, item in Shop.items do
+		if item.week then
+			table.remove(order, table.find(order, item) :: number)
+			table.insert(order, 1, item)
+		end
+	end
+	for _, item in order do
 		local shown = PetData.offered(item)
 		local good = goods[item.key]
 		if shown and not good then
@@ -770,6 +1217,49 @@ local function refreshShop()
 	shelf.CanvasSize = UDim2.fromOffset(0, math.ceil(n / 3) * 132 + 8)
 	emptyShop.Visible = n == 0
 	oddsButton.Visible = PetData.view ~= nil and PetData.view.paid
+end
+
+-- Вкладка «Задания» ------------------------------------------------------------------------
+local questPanel = frame(page, 130, 76, 700, 430, INK, 18)
+questPanel.BackgroundTransparency = 0.08
+panels.quests = questPanel
+text(questPanel, 20, 12, 660, 36, "Задания дня", 26, CREAM, Enum.Font.GothamBlack)
+type Row = { frame: Frame, name: TextLabel, count: TextLabel, fill: Frame, coins: TextLabel, tick: TextLabel }
+local questRows: { Row } = {}
+for i = 1, 3 do
+	local f = frame(questPanel, 20, 58 + (i - 1) * 92, 660, 82, NIGHT, 14)
+	local track = frame(f, 18, 52, 440, 16, INK, 8)
+	local name = text(f, 18, 8, 440, 38, "", 21, CREAM, Enum.Font.GothamBlack)
+	name.TextXAlignment = Enum.TextXAlignment.Left
+	coin(f, 560, 28, 26)
+	questRows[i] = {
+		frame = f, name = name, fill = frame(track, 0, 0, 440, 16, MINT, 8),
+		count = text(f, 466, 44, 74, 30, "", 17, CREAM, Enum.Font.GothamBlack),
+		coins = text(f, 590, 24, 60, 34, "", 20, GOLD, Enum.Font.GothamBlack),
+		tick = text(f, 466, 6, 74, 36, "✅", 26),
+	}
+end
+local allQuests = text(questPanel, 20, 340, 660, 34, "", 21, GOLD, Enum.Font.GothamBlack)
+text(questPanel, 20, 380, 660, 28, "Награда приходит сама. Завтра будут новые", 16, rgb(196, 206, 230))
+
+local function refreshQuests()
+	local progress = PetData.view and PetData.view.quests
+	if not progress then
+		return
+	end
+	for i, quest in Quests.list(progress.day) do
+		local row, done = questRows[i], progress.done[i]
+		local ready = done >= quest.goal
+		row.name.Text = quest.text
+		row.count.Text = `{done}/{quest.goal}`
+		row.coins.Text = tostring(quest.coins)
+		row.fill.Size = UDim2.fromScale(done / quest.goal, 1)
+		row.fill.Visible = done > 0
+		row.tick.Visible = ready
+		row.frame.BackgroundColor3 = if ready then NIGHT:Lerp(MINT, 0.22) else NIGHT
+	end
+	local count = Quests.complete(progress)
+	allQuests.Text = if count == 3 then "Все три готовы! Спин уже твой 🎁" else `Все три: ещё +{Quests.SPINS} спин 🎁  ({count}/3)`
 end
 
 -- Всё вместе -------------------------------------------------------------------------------
@@ -802,13 +1292,19 @@ refresh = function()
 		refreshButtons()
 	elseif tab == "pets" then
 		refreshPets()
+	elseif tab == "skins" then
+		refreshSkins()
+	elseif tab == "season" then
+		refreshSeason()
+	elseif tab == "quests" then
+		refreshQuests()
 	else
 		refreshShop()
 	end
 end
 
 -- Кнопка с лапкой в игре и всплывающие монеты. ------------------------------------------------
-local hud = new("ScreenGui", nil, { Name = "PetsHud", ResetOnSpawn = false, DisplayOrder = 7 })
+local hud = new("ScreenGui", nil, { Name = "PetsHud", ResetOnSpawn = false, DisplayOrder = 7, ZIndexBehavior = Enum.ZIndexBehavior.Sibling })
 local paw = new("TextButton", hud, { AnchorPoint = V2(0, 0.5), Position = UDim2.new(0, 14, 0.5, 0), Size = UDim2.fromOffset(60, 60), BackgroundColor3 = GOLD, Text = "🐾", TextSize = 32, Visible = false })
 round(paw, 18)
 edge(paw, INK, 4)
@@ -818,6 +1314,12 @@ local function badge(parent: Instance): TextLabel
 	return b
 end
 local badges = { badge(paw) }
+-- Кнопка заданий под лапкой: сколько из трёх готово.
+local todo = new("TextButton", hud, { Name = "Todo", AnchorPoint = V2(0, 0.5), Position = UDim2.new(0, 14, 0.5, 70), Size = UDim2.fromOffset(60, 60), BackgroundColor3 = BLUE, Text = "", Visible = false })
+round(todo, 18)
+edge(todo, INK, 4)
+text(todo, 0, 4, 60, 32, "📋", 26)
+local todoCount = text(todo, 0, 34, 60, 22, "", 16, INK, Enum.Font.GothamBlack)
 local function refreshBadges()
 	local free = if PetData.view then PetData.view.free else 0
 	for i = #badges, 1, -1 do
@@ -847,15 +1349,84 @@ local function popCoins(amount: number)
 	task.delay(1.5, label.Destroy, label)
 end
 
+-- Плашка сверху: задание выполнено или набор собран. Играть не мешает.
+local questPop: Frame? = nil
+local news: { { string } } = {} -- ждут своей очереди
+local popNews: (first: string, second: string) -> ()
+popNews = function(first, second)
+	if questPop then
+		if #news < 4 then
+			table.insert(news, { first, second })
+		end
+		return
+	end
+	local box = frame(if UiPets.open then page else hud, 0, 0, 380, 64, INK, 16)
+	box.Name, box.AnchorPoint, box.ZIndex = "QuestDone", V2(0.5, 0.5), 60
+	edge(box, MINT, 3)
+	local size = hud.AbsoluteSize
+	local grow = math.clamp(size.X / 900, 0.7, 1.2)
+	new("UIScale", box, { Scale = grow })
+	text(box, 10, 6, 360, 26, first, 17, CREAM, Enum.Font.GothamBlack).TextTruncate = Enum.TextTruncate.AtEnd
+	text(box, 10, 32, 360, 26, second, 17, GOLD, Enum.Font.GothamBlack)
+	questPop = box
+	box.Position = UDim2.fromScale(0.5, -0.1)
+	TweenService:Create(box, TweenInfo.new(0.4, Enum.EasingStyle.Back), { Position = UDim2.new(0.5, 0, 0, 70 + 32 * grow) }):Play() -- ниже слов персонажа в сцене
+	PetSounds.play("coins", 0.6)
+	task.delay(2.6, function()
+		questPop = nil
+		box:Destroy()
+		local following = table.remove(news, 1)
+		if following then
+			popNews(following[1], following[2])
+		end
+	end)
+end
+
 PetData.changed:Connect(function(extra)
 	local view = PetData.view
 	if view then
 		freeSince, freeLeft = os.clock(), view.nextFree
 	end
 	refreshBadges()
+	if view and view.quests then
+		todoCount.Text = `{Quests.complete(view.quests)}/3`
+	end
 	refresh()
+	if extra.quest then
+		local quest = extra.quest
+		popNews("✅ " .. table.concat(quest.texts, ", "), `+{quest.coins} монет` .. (if quest.spins > 0 then `  и  +{quest.spins} спин 🎁` else ""))
+	end
+	if extra.big then
+		if extra.big.party then
+			popNews("Общая посылка доставлена!", if extra.big.coins > 0 then `+{extra.big.coins} монет каждому` else "Спасибо всем курьерам!")
+		else
+			popNews("Общая посылка сервера", `Довезли вместе: {extra.big.count}/{extra.big.goal}`)
+		end
+	end
+	if extra.like then
+		popNews(`❤ {extra.like}`, "Классный гараж!")
+	end
+	if extra.card then
+		popNews(`Открытка {extra.card.count}/3!`, `+{extra.card.coins} монет` .. (if extra.card.spins > 0 then `  и  +{extra.card.spins} спин 🎁` else ""))
+	end
+	if extra.steps and #extra.steps > 0 then
+		popNews(`Ступень {Season.level(view.season.xp)}!`, "Награда сезона уже у тебя")
+	end
+	for _, set in Collections.sets do
+		if extra.sets and table.find(extra.sets, set.id) then
+			-- Сначала пусть питомец появится, потом поздравление.
+			task.spawn(function()
+				while busy do
+					task.wait(0.2)
+				end
+				popNews(`{set.badge} Коллекция собрана!`, `След «{set.name}» и знак у имени`)
+			end)
+		end
+	end
 	if extra.coins and extra.coins > 0 then
-		popCoins(extra.coins)
+		if not UiReceipt.print(extra.coins, if view then view.coins else extra.coins) then -- после доставки монеты показывает чек
+			popCoins(extra.coins)
+		end
 	end
 	if extra.bought then
 		local item = Shop.byKey[extra.bought]
@@ -891,8 +1462,12 @@ function UiPets.show(name: string?)
 		end
 	end
 	gui.Enabled, flashGui.Enabled = true, true
+	closing += 1 -- прошлое закрытие больше не считается
 	header.Visible, result.Visible, strip.Visible, skipHint.Visible = true, false, false, false
 	fit()
+	-- Окно выезжает плавно. Сдвигаем, а не увеличиваем: размер уже подогнан под экран.
+	page.Position = UDim2.fromScale(0.5, 0.58)
+	TweenService:Create(page, TweenInfo.new(0.32, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Position = UDim2.fromScale(0.5, 0.5) }):Play()
 	PetData.loadPrices()
 	PetRoom.open()
 	PetRoom.chest(currentChest().id)
@@ -905,9 +1480,19 @@ function UiPets.hide()
 		return
 	end
 	UiPets.open = false
+	UiGarage.hide()
 	PetRoom.close()
 	clearPool()
-	gui.Enabled, flashGui.Enabled = false, false
+	flashGui.Enabled = false
+	-- Окно быстро уезжает вниз, игра уже видна.
+	closing += 1
+	local mine = closing
+	TweenService:Create(page, TweenInfo.new(0.16, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { Position = UDim2.fromScale(0.5, 1.5) }):Play()
+	task.delay(0.16, function()
+		if mine == closing then
+			gui.Enabled = false
+		end
+	end)
 	for _, other in hiddenGuis do
 		if other.Parent then
 			other.Enabled = true
@@ -919,18 +1504,32 @@ end
 
 -- Каждый кадр из Main: показывать ли кнопку с лапкой.
 function UiPets.update(visible: boolean)
-	paw.Visible = visible
+	paw.Visible, todo.Visible = visible, visible and PetData.view ~= nil
 end
 paw.Activated:Connect(function()
 	UiPets.show()
 end)
+todo.Activated:Connect(function()
+	UiPets.show("quests")
+end)
 
 UserInputService.InputBegan:Connect(function(input, processed)
+	-- Геймпад: B закрывает верхнее окно.
+	if UiPets.open and not busy and input.KeyCode == Enum.KeyCode.ButtonB then
+		if showcase.Visible then
+			showcase.Visible, shownItem = false, nil
+		elseif UiGarage.open then
+			UiGarage.hide()
+		else
+			UiPets.hide()
+		end
+		return
+	end
 	if not UiPets.open or not busy or result.Visible then
 		return
 	end
 	local kind = input.UserInputType
-	if kind == Enum.UserInputType.Touch or kind == Enum.UserInputType.MouseButton1 or (kind == Enum.UserInputType.Keyboard and not processed) then
+	if kind == Enum.UserInputType.Touch or kind == Enum.UserInputType.MouseButton1 or (kind == Enum.UserInputType.Keyboard and not processed) or Pad.is(input) and Pad.isSkip(input) then
 		if strip.Visible then
 			skipped = true
 		else
@@ -944,10 +1543,25 @@ RunService.RenderStepped:Connect(function(dt)
 	if not UiPets.open then
 		return
 	end
+	if not busy then
+		buildSome()
+	end
 	PetRoom.update(math.min(dt, 0.1))
 	flash.BackgroundTransparency = 1 - PetRoom.flash * 0.85
 	if tab == "pets" and sideView and not busy then
 		PetModel.pose(sideView.body, CFrame.Angles(0, os.clock() * 0.7, 0), os.clock(), 1)
+	end
+	if tab ~= "shop" then
+		showcase.Visible, shownItem = false, nil
+	elseif showcase.Visible then
+		drawExhibit(dt)
+	end
+	if tab ~= "skins" or busy then
+		UiGarage.hide()
+	end
+	UiGarage.update(os.clock())
+	if tab == "skins" and skinCar and not busy and not UiGarage.open then
+		SkinModel.pose(skinCar, CFrame.Angles(0, os.clock() * 0.7, 0), os.clock(), 0.4)
 	end
 	if tab == "chests" and not busy and os.clock() - lastSecond > 1 then
 		lastSecond = os.clock()

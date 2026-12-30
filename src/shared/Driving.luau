@@ -2,9 +2,10 @@
 local Config = require("./Config")
 local Level = require("./Level")
 local Riders = require("./Riders")
+local Twist = require("./Twist")
 local VillageTerrain = require("./VillageTerrain")
 
-export type Body = { x: number, z: number, yaw: number, speed: number, crashes: number?, ride: Riders.Ride?, power: number?, dashTap: number?, dashReadyAt: number?, dashRemaining: number? }
+export type Body = { x: number, z: number, yaw: number, speed: number, crashes: number?, ride: Riders.Ride?, power: number?, dashTap: number?, dashReadyAt: number?, dashRemaining: number?, way: number? } -- way: куда машину несёт на льду
 
 local Driving = {}
 
@@ -53,7 +54,7 @@ end
 -- Наибольшая скорость: персонаж, удары, турбо и слизь (Items.luau).
 local function speedLimit(body: Body): number
 	local ride = body.ride or Riders.get(nil)
-	return Config.Speed * ride.speed * (Config.CrashSpeed[math.min(body.crashes or 0, #Config.CrashSpeed)] or 1) * (body.power or 1)
+	return Config.Speed * Twist.speed(Level.twist) * ride.speed * (Config.CrashSpeed[math.min(body.crashes or 0, #Config.CrashSpeed)] or 1) * (body.power or 1)
 end
 
 function Driving.pressDash(body: Body, now: number): boolean
@@ -74,11 +75,73 @@ function Driving.pressDash(body: Body, now: number): boolean
 	return true
 end
 
+-- На льду машина поворачивает нос сразу, а едет ещё немного по-старому. На дороге колёса быстро цепляются.
+local function drift(body: Body, dt: number): number
+	local rink = Level.twist == "ice" -- «Смена дня»: скользко везде
+	if not Level.icy and not rink then
+		body.way = nil
+		return body.yaw
+	end
+	local way = body.way or body.yaw
+	local grip = if Level.icy and Level.terrainAt(body.x, body.z) == "ice" then Config.IceGrip elseif rink then Config.RinkGrip else Config.RoadGrip
+	local diff = (body.yaw - way + math.pi) % (2 * math.pi) - math.pi
+	way += diff * (1 - math.exp(-grip * dt))
+	body.way = way
+	return way
+end
+
+-- Ледокол зашёл на машину или в броде поднялась лава: мягко сдвигаем её на берег, это не авария. true: сдвинули.
+local function shoved(body: Body, dt: number): boolean
+	local wall = Level.inMoving(body.x, body.z, Config.Radius)
+	if not wall then
+		return false
+	end
+	if wall.push == "x" then
+		local side = if body.x ~= wall.x then math.sign(body.x - wall.x) else (if math.sin(body.yaw) > 0 then -1 else 1)
+		body.x += side * Config.ShoveSpeed * dt
+	else
+		local side = if body.z ~= wall.z then math.sign(body.z - wall.z) else (if math.cos(body.yaw) > 0 then -1 else 1)
+		body.z += side * Config.ShoveSpeed * dt
+	end
+	body.speed = math.min(body.speed, Config.SlideSpeed)
+	body.dashRemaining = 0
+	return true
+end
+
+-- Пол едет сам: лента везёт, круг крутит. В стену пол не толкает.
+local function carried(body: Body, dt: number)
+	local vx, vz, spin = Level.carry(body.x, body.z)
+	if spin ~= 0 then
+		body.yaw += spin * dt
+	end
+	if vx ~= 0 and not Level.blocked(body.x + vx * dt, body.z, Config.Radius) then
+		body.x += vx * dt
+	end
+	if vz ~= 0 and not Level.blocked(body.x, body.z + vz * dt, Config.Radius) then
+		body.z += vz * dt
+	end
+end
+
 -- Возвращает true, если робот врезался в стену в лоб: удары считает вызывающий код в body.crashes, с каждым робот медленнее.
 -- turn: от -1 (вправо) до 1 (влево). coast: газ отпущен, робот катится до остановки. Меняет body на месте.
 function Driving.step(body: Body, turn: number, brake: boolean, dt: number, coast: boolean?): boolean
+	if shoved(body, dt) then
+		return false
+	end
+	local flying = Level.floating(body.x, body.z)
+	if flying then -- над кратером: ни газ, ни тормоз, ни ленты не действуют
+		turn, brake, coast = math.clamp(turn, -1, 1) * Config.FloatTurn, false, false
+		body.dashRemaining = 0
+	else
+		carried(body, dt)
+	end
 	local ride = body.ride or Riders.get(nil) -- у каждого персонажа своя езда
 	local top = speedLimit(body) * VillageTerrain.speedFactor(Level, body.x, body.z) -- в деревне грязь и ямы
+	-- Гейзер подбросил: дальше машину немного несёт, как после рывка.
+	if not brake and not flying and Level.lift(body.x, body.z) > 1 then
+		body.dashRemaining = math.max(body.dashRemaining or 0, Config.GeyserPush)
+		body.speed = math.max(body.speed, top * Config.DashMultiplier)
+	end
 	-- Рывок: недолго быстрее обычного, потом скорость сразу возвращается.
 	local remaining = body.dashRemaining or 0
 	local dashing = remaining > 0 and not brake
@@ -101,7 +164,12 @@ function Driving.step(body: Body, turn: number, brake: boolean, dt: number, coas
 		end
 	end
 
-	local dx, dz = -math.sin(body.yaw), -math.cos(body.yaw)
+	if flying then
+		body.speed = Config.FloatSpeed -- из кратера всегда вылетаем
+	end
+
+	local way = drift(body, dt)
+	local dx, dz = -math.sin(way), -math.cos(way)
 	local nx, nz = body.x + dx * body.speed * dt, body.z + dz * body.speed * dt
 	if Level.rim or Level.curves[1] then
 		local gap, wx, wz = Level.nearCurve(nx, nz)
@@ -124,6 +192,7 @@ function Driving.step(body: Body, turn: number, brake: boolean, dt: number, coas
 	end
 
 	body.dashRemaining = 0
+	body.way = nil -- стена остановила занос
 
 	-- Насколько прямо врезались: 0 вскользь, 1 в лоб.
 	local impact = math.max(if hitX then math.abs(dx) else 0, if hitZ then math.abs(dz) else 0)
@@ -161,6 +230,12 @@ end
 -- Удар об эхо. Корпуса считаем повёрнутыми прямоугольниками, то есть такими, какими их видно.
 -- Если они пересеклись, выталкивает робота наружу, меняет скорость и возвращает true.
 function Driving.hitEcho(body: Body, ex: number, ez: number, eyaw: number): boolean
+	if Level.floating(body.x, body.z) or Level.floating(ex, ez) then
+		return false -- над кратером один пролетает над другим
+	end
+	if Twist.apart(Level.twist, Level.clock) then
+		return false -- один прыгнул, другой внизу
+	end
 	local halfW, halfL = Config.RobotWidth / 2, Config.RobotLength / 2
 	local rx, rz = body.x - ex, body.z - ez
 	local depth, nx, nz = math.huge, 0, 0

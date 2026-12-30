@@ -36,6 +36,22 @@
 
 Персонажи карты `src/shared/Attic.luau`: `attic_zayac` Заяц Пружин, `attic_lira` Балерина Лира, `attic_kit` Кит Лоскут, `attic_tim` Щелкунчик Тим, `attic_utka` Утка Фитиль, `attic_knop` Солдатик Кноп, `attic_kubik` Клоун Кубик, `attic_uh` Часовой Ух. Их детали лежат в `src/shared/AtticCharacterData.luau`, его собирает `maps/attic/convert.py`.
 
+## Ледяной порт
+
+Персонажи карты `src/shared/IcePort.luau`: `lastik` Докер Ластик, `shlyop` Тюлень Шлёп, `sosulka` Капитан Сосулька, `plombir` Боцман Пломбир, `migalych` Маячник Мигалыч, `rogach` Почтальон Рогач, `morzhiha` Моржиха Глыба, `aisberg` Айсберг Лёва. Их детали лежат в `src/shared/PortCharacter.luau`.
+
+## Остров Вулкан
+
+Персонажи карты `src/shared/Volcano.luau`: `zharik` Саламандра Жарик, `perchik` Попугай Перчик, `pemza` Черепаха Пемза, `kokos` Краб Кокос, `tihonya` Ленивец Тихоня, `magma` Профессор Магма, `kapi` Капибара Нега, `dinya` Динозаврик Диня, `tumba` Идол Тумба. Их детали лежат в `src/shared/VolcanoCharacter.luau`.
+
+## Птичий аэропорт
+
+Персонажи карты `src/shared/Airport.luau`: `pelikan` Пеликан Багаж, `kolibri` Стюардесса Колибри, `strizh` Диспетчер Стриж, `straus` Страус Разбег, `pavlin` Павлин Паспорт, `aist` Капитан Аист, `kivi` Механик Киви, `flamingo` Фламинго Йога, `dodo` Турист Додо, `kondor` Кондор Громила. Их детали лежат в `src/shared/AirportCharacter.luau`.
+
+## Луна-парк на Луне
+
+Персонажи карты `src/shared/Lunapark.luau`: `lunik` Кролик Луник, `popkorn` Дядя Попкорн, `kassir` Кассир Трёхглаз, `vata` Принцесса Вата, `kometych` Дед Комета, `zhongler` Жонглёр Хоп, `silach` Силач Мышонок, `gadalka` Гадалка Звездана, `tuzik` Луноход Тузик, `mim` Мим Тишина, `fotograf` Фотограф Вспых, `direktor` Директор Месяц. Их детали лежат в `src/shared/LunaCharacter.luau`.
+
 ## Езда
 
 У каждого персонажа своя скорость, разгон, поворот и рост: `src/shared/Riders.luau`. Нового персонажа нужно вписать и туда.

@@ -29,5 +29,54 @@ jobs:
           luau tests/logic.luau
           luau tests/village.luau
           luau tests/pets.luau
+          luau tests/race.luau
+          luau tests/lesson.luau
+          luau tests/tricks.luau
+          luau tests/parade.luau
+          luau tests/photo.luau
+          luau tests/tape.luau
+          luau tests/garage.luau
+          luau tests/pad.luau
+          luau tests/economy.luau
+          luau tests/stars.luau
+          luau tests/bigmap.luau
+          luau tests/iceport.luau
+          luau tests/volcano.luau
+          luau tests/airport.luau
+          luau tests/lunapark.luau
+          luau tests/walls.luau
+          luau tests/quests.luau
+          luau tests/twist.luau
+          luau tests/bigparcel.luau
+          luau tests/cheers.luau
+          luau tests/postcards.luau
+          luau tests/collections.luau
+          luau tests/skins.luau
+          luau tests/season.luau
+          luau tests/lang.luau
+          luau tests/funnel.luau
+          luau tests/motion.luau
+          luau tests/doorstep.luau
+          luau tests/friends.luau
+          luau tests/remarks.luau
+          luau tests/face.luau
+          luau tests/pace.luau
+          luau tests/aul.luau
+          luau tests/cast.luau
+          luau tests/chase.luau
+          luau tests/chase_round.luau
+          luau tests/chasecrew.luau
+          luau tests/chaselayout.luau
+          luau tests/chasesky.luau
+          luau tests/chasesoak.luau
+          luau tests/chasestage.luau
+          luau tests/mapease.luau
+          luau tests/mine.luau
+          luau tests/paints.luau
+          luau tests/shiftclock.luau
+          python3 tests/startup.py
+          python3 tests/layers.py
+          python3 tests/lang.py
+          python3 tests/cargo.py
       - name: Build
         run: rojo build -o game.rbxl

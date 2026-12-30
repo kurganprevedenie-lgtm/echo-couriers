@@ -1,15 +1,25 @@
 -- Карты: стены и маршруты. x и z в studs, центр карты 0, 0.
+-- Большая карта: в таблице maps добавь size (ширина, studs) и battery (секунды на смену). Поездок может быть сколько угодно.
 -- «Док 7» здесь, круглый «Садовый квартал» в Garden.luau, «Москва» целиком в Moscow.luau, «Abyss 8» в Abyss.luau.
+local Config = require("./Config")
 local Abyss = require("./Abyss")
+local Airport = require("./Airport")
+local Attic = require("./Attic")
 local Garden = require("./Garden")
+local IcePort = require("./IcePort")
 local Kitchen = require("./Kitchen")
+local Mine = require("./Mine")
+local Aul = require("./Aul")
+local Lunapark = require("./Lunapark")
 local Moscow = require("./Moscow")
 local Village = require("./LevelVillage")
+local Volcano = require("./Volcano")
 
 -- Круглая стена. Дуга вокруг x, z: r радиус, t половина толщины, from и to углы в градусах (0 вправо, 90 вниз по карте).
 -- r = 0: просто круг радиусом t.
 export type Curve = { x: number, z: number, r: number, t: number, from: number?, to: number? }
-export type Wall = { x: number, z: number, w: number, d: number }
+-- push: в какую сторону движущаяся стена сдвигает машину, "x" или "z"
+export type Wall = { x: number, z: number, w: number, d: number, push: string? }
 -- id: имя модели в папке Characters, after: фраза в сцене после доставки
 export type Route = { id: string, name: string, line: string, after: string, sx: number, sz: number, yaw: number, gx: number, gz: number, cx: number, cz: number }
 
@@ -43,16 +53,29 @@ local routes: { Route } = {
 	{ id = "nol", name = "Стажёр Ноль", line = "Первый рабочий день. Груз: собственная инструкция.", after = "Инструкцию доставил! Надо было сначала прочитать.", sx = 88, sz = 86, yaw = math.pi / 2, gx = -45, gz = -66, cx = 95, cz = -40 },
 }
 
-local maps = {
+-- battery: чтобы у робота-водителя в конце смены оставалось хотя бы 10 секунд, иначе ребёнку слишком трудно.
+local maps: { [string]: any } = {
 	dock = { name = "Док 7", badge = "ДОК 7", walls = walls, routes = routes },
-	moscow = { name = "Москва", badge = "МОСКВА", walls = Moscow.walls, routes = Moscow.routes, firstRider = Moscow.firstRider },
-	garden = { name = "Садовый квартал", badge = "САД", walls = {}, routes = Garden.routes, curves = Garden.curves, rim = Garden.rim, firstRider = "sputnik" },
-	abyss = { name = "Abyss 8", badge = "ABYSS 8", walls = Abyss.walls, routes = Abyss.routes, firstRider = "krot" },
+	moscow = { name = "Москва", badge = "МОСКВА", battery = 40, walls = Moscow.walls, routes = Moscow.routes, firstRider = Moscow.firstRider },
+	garden = { name = "Садовый квартал", badge = "САД", battery = 36, walls = {}, routes = Garden.routes, curves = Garden.curves, rim = Garden.rim, firstRider = "sputnik" },
+	abyss = { name = "Abyss 8", badge = "ABYSS 8", battery = 38, walls = Abyss.walls, routes = Abyss.routes, firstRider = "krot" },
 	village = { name = "Деревня", badge = "ДЕРЕВНЯ", walls = Village.walls, routes = Village.routes, firstRider = "village_courier" },
 	kitchen = { name = "Ночная кухня", badge = "КУХНЯ", walls = Kitchen.walls, routes = Kitchen.routes, firstRider = "village_rooster" },
+	attic = { name = "Чердак после полуночи", badge = "ЧЕРДАК", walls = Attic.walls, routes = Attic.routes, curves = Attic.curves, firstRider = "kit_mayak" },
+	mine = { name = "Шахта самоцветов", badge = "ШАХТА", walls = Mine.walls, routes = Mine.routes, curves = Mine.curves, firstRider = "attic_uh" },
+	aul = { name = "Аул над облаками", badge = "АУЛ", walls = Aul.walls, routes = Aul.routes, curves = Aul.curves, firstRider = "mine_malahit" },
+	iceport = { name = "Ледяной порт", badge = "ПОРТ", size = IcePort.size, battery = IcePort.battery, walls = IcePort.walls, routes = IcePort.routes, firstRider = "aul_madina",
+		terrainAt = IcePort.terrainAt, moving = IcePort.moving, crossing = IcePort.crossing },
+	volcano = { name = "Остров Вулкан", badge = "ВУЛКАН", size = Volcano.size, battery = Volcano.battery, walls = Volcano.walls, routes = Volcano.routes, firstRider = "aisberg",
+		moving = Volcano.moving, crossing = Volcano.crossing, lift = Volcano.lift },
+	airport = { name = "Птичий аэропорт", badge = "АЭРОПОРТ", size = Airport.size, battery = Airport.battery, walls = Airport.walls, routes = Airport.routes, firstRider = "tumba",
+		moving = Airport.moving, crossing = Airport.crossing, carry = Airport.carry },
+	lunapark = { name = "Луна-парк на Луне", badge = "ЛУНА-ПАРК", size = Lunapark.size, battery = Lunapark.battery, walls = Lunapark.walls, routes = Lunapark.routes, firstRider = "kondor",
+		terrainAt = Lunapark.terrainAt, moving = Lunapark.moving, crossing = Lunapark.crossing, carry = Lunapark.carry, lift = Lunapark.lift, float = Lunapark.float },
 }
 
-local Level = { id = "dock", badge = maps.dock.badge, ids = { "dock", "moscow", "garden", "abyss", "village", "kitchen" }, size = 204, walls = walls, routes = routes, curves = {} :: { Curve }, rim = nil :: number?, firstRider = nil :: string? }
+local NONE: { Wall } = {}
+local Level = { twist = nil :: string?, moving = NONE, clock = 0, icy = false, id = "dock", badge = maps.dock.badge, ids = { "dock", "moscow", "garden", "abyss", "village", "kitchen", "attic", "mine", "aul", "iceport", "volcano", "airport", "lunapark" }, size = 204, battery = Config.Battery, walls = walls, routes = routes, curves = {} :: { Curve }, rim = nil :: number?, firstRider = nil :: string? }
 
 -- Все персонажи со всех карт: по этому списку Cutscene проверяет имена моделей.
 Level.couriers = { village_courier = true } :: { [string]: boolean }
@@ -69,6 +92,35 @@ function Level.select(id: string)
 	Level.id, Level.badge, Level.walls, Level.routes = id, map.badge, map.walls, map.routes
 	Level.curves, Level.rim = map.curves or {}, map.rim
 	Level.firstRider = map.firstRider
+	Level.size, Level.battery = Level.sizeOf(id), Level.batteryOf(id)
+	Level.icy = map.terrainAt ~= nil
+	Level.twist = nil -- правило «Смены дня» (Twist.luau) ставит Main после выбора карты
+	Level.tick(0)
+end
+
+-- Движущиеся стены (ледокол) в эту секунду поездки. Main зовёт на каждом шаге езды.
+function Level.tick(clock: number)
+	local moving = maps[Level.id].moving
+	Level.clock = clock
+	Level.moving = if moving then moving(clock) else NONE
+end
+
+-- Размер и заряд любой карты, не переключая текущую: нужны серверу.
+function Level.sizeOf(id: string): number
+	return maps[id].size or 204
+end
+
+function Level.batteryOf(id: string): number
+	return maps[id].battery or Config.Battery
+end
+
+function Level.nameOf(id: string): string
+	return maps[id].name
+end
+
+-- Маршруты любой карты, не переключая текущую: нужны серверу.
+function Level.routesOf(id: string): { Route }
+	return maps[id].routes
 end
 
 -- Кто за рулём в этой поездке: тот, кому доставили посылку в прошлой.
@@ -114,24 +166,87 @@ function Level.nearCurve(x: number, z: number): (number, number, number)
 	return best, nx, nz
 end
 
+-- Стены по клеткам: в Москве их больше шестисот, а рядом с машиной всего несколько.
+local CELL, REACH = 16, 4 -- размер клетки и до какого расстояния от точки клетки достаточно
+local WIDE = 4096 -- строка клеток в одном числе
+local cells: { [{ Wall }]: { [number]: { Wall } } } = {}
+
+local function wallsNear(x: number, z: number, radius: number): { Wall }
+	local all = Level.walls
+	if radius > REACH then
+		return all
+	end
+	local grid = cells[all]
+	if not grid then
+		grid = {}
+		for _, wall in all do
+			for i = (wall.x - wall.w / 2 - REACH) // CELL, (wall.x + wall.w / 2 + REACH) // CELL do
+				for j = (wall.z - wall.d / 2 - REACH) // CELL, (wall.z + wall.d / 2 + REACH) // CELL do
+					local key = i * WIDE + j
+					grid[key] = grid[key] or {}
+					table.insert(grid[key], wall)
+				end
+			end
+		end
+		cells[all] = grid
+	end
+	return grid[(x // CELL) * WIDE + z // CELL] or NONE
+end
+
 function Level.blocked(x: number, z: number, radius: number): boolean
 	if (Level.rim or Level.curves[1]) and (Level.nearCurve(x, z)) < radius then
 		return true
 	end
-	for _, wall in Level.walls do
+	for _, wall in wallsNear(x, z, radius) do
 		local dx = math.max(math.abs(x - wall.x) - wall.w / 2, 0)
 		local dz = math.max(math.abs(z - wall.z) - wall.d / 2, 0)
 		if dx * dx + dz * dz < radius * radius then
 			return true
 		end
 	end
-	return false
+	return Level.inMoving(x, z, radius) ~= nil
+end
+
+-- Насколько гейзер подбрасывает машину в этой точке. На картах без гейзеров всегда 0.
+function Level.lift(x: number, z: number): number
+	local lift = maps[Level.id].lift
+	return if lift then lift(x, z, Level.clock) else 0
+end
+
+-- Летит ли машина над упругим кратером. Только в «Луна-парке».
+function Level.floating(x: number, z: number): boolean
+	local float = maps[Level.id].float
+	return float ~= nil and float(x, z)
+end
+
+-- Багажная лента или поворотный круг под машиной: сдвиг по x и z в секунду и поворот. На остальных картах нули.
+function Level.carry(x: number, z: number): (number, number, number)
+	local carry = maps[Level.id].carry
+	if carry then
+		return carry(x, z)
+	end
+	return 0, 0, 0
+end
+
+-- Движущаяся стена, которая задела точку.
+function Level.inMoving(x: number, z: number, radius: number): Wall?
+	for _, wall in Level.moving do
+		local dx = math.max(math.abs(x - wall.x) - wall.w / 2, 0)
+		local dz = math.max(math.abs(z - wall.z) - wall.d / 2, 0)
+		if dx * dx + dz * dz < radius * radius then
+			return wall
+		end
+	end
+	return nil
 end
 
 -- Покрытие замедляет только в деревне. Остальные карты сохраняют прежнюю физику.
 function Level.terrainAt(x: number, z: number): (string, number)
 	if Level.id == "village" then return Village.terrainAt(x, z) end
+	if Level.icy then return maps[Level.id].terrainAt(x, z) end
 	return "normal", 1
 end
+
+Level.maps = maps -- тест tests/bigmap.luau добавляет сюда пробную большую карту
 
 return Level

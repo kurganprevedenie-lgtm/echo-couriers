@@ -25,6 +25,7 @@ return function(id: string): Model
         part.CastShadow = not glow
         part.TopSurface = Enum.SurfaceType.Smooth
         part.BottomSurface = Enum.SurfaceType.Smooth
+        if string.find(group, "Eye") then part:SetAttribute("Eye", true) end -- по нему FaceRig находит глаза
         part.Parent = model
     end
     return model

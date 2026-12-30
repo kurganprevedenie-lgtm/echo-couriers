@@ -1,19 +1,41 @@
 local Input = game:GetService("UserInputService")
 local StarterGui = game:GetService("StarterGui")
+local Players = game:GetService("Players")
 local TweenService = game:GetService("TweenService")
+local RunService = game:GetService("RunService")
 local Sounds = require(script.Parent:WaitForChild("Sounds"))
 local UiPets = require(script.Parent:WaitForChild("UiPets"))
+local PetData = require(script.Parent:WaitForChild("PetData"))
+local UiFriends = require(script.Parent:WaitForChild("UiFriends"))
+local MenuScene = require(script.Parent:WaitForChild("MenuScene"))
+local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
+local DoorModel = require(Shared:WaitForChild("DoorModel"))
+local Lesson = require(Shared:WaitForChild("Lesson"))
+local PetModel = require(Shared:WaitForChild("PetModel"))
+local Level = require(Shared:WaitForChild("Level"))
+local Twist = require(Shared:WaitForChild("Twist"))
 
 local Menu = {}
 
 -- Карты в меню «Уровни», id из Level.luau. ready = false: кнопка серая.
+-- top, bottom: небо карты на карточке, ground: земля, pet: легендарный питомец этой карты.
+local function sky2(r1, g1, b1, r2, g2, b2)
+	return Color3.fromRGB(r1, g1, b1), Color3.fromRGB(r2, g2, b2)
+end
 local LEVELS = {
-	{ id = "dock", name = "Док 7", ready = true },
-	{ id = "moscow", name = "Москва", ready = true },
-	{ id = "garden", name = "Садовый квартал", ready = true },
-	{ id = "abyss", name = "Abyss 8", ready = true },
-	{ id = "village", name = "Деревня", ready = true },
-	{ id = "kitchen", name = "Ночная кухня", ready = true },
+	{ id = "dock", name = "Док 7", ready = true, pet = "zvezdoryk", ground = Color3.fromRGB(62, 82, 140), sky = { sky2(28, 34, 92, 70, 120, 200) } },
+	{ id = "moscow", name = "Москва", ready = true, pet = "zharptica", ground = Color3.fromRGB(238, 244, 255), sky = { sky2(120, 110, 190, 255, 175, 130) } },
+	{ id = "garden", name = "Садовый квартал", ready = true, pet = "cvetorog", ground = Color3.fromRGB(125, 200, 95), sky = { sky2(110, 200, 255, 225, 250, 215) } },
+	{ id = "abyss", name = "Abyss 8", ready = true, pet = "leviafan", ground = Color3.fromRGB(50, 120, 140), sky = { sky2(12, 50, 95, 40, 165, 175) } },
+	{ id = "village", name = "Деревня", ready = true, pet = "gorynych", ground = Color3.fromRGB(165, 185, 90), sky = { sky2(255, 190, 110, 255, 235, 180) } },
+	{ id = "kitchen", name = "Ночная кухня", ready = true, pet = "tortozavr", ground = Color3.fromRGB(205, 150, 105), sky = { sky2(45, 35, 85, 215, 125, 95) } },
+	{ id = "attic", name = "Чердак после полуночи", ready = true, pet = "grifon", ground = Color3.fromRGB(142, 101, 92), sky = { sky2(30, 32, 84, 150, 105, 160) } },
+	{ id = "mine", name = "Шахта самоцветов", ready = true, pet = "zvezdoryk", ground = Color3.fromRGB(96, 92, 128), sky = { sky2(36, 28, 74, 130, 90, 200) } }, -- питомец пока с «Дока 7»: у шахты своих нет
+	{ id = "aul", name = "Аул над облаками", ready = true, pet = "gorynych", ground = Color3.fromRGB(126, 168, 92), sky = { sky2(112, 158, 220, 255, 206, 160) } }, -- питомец пока из «Деревни»: у аула своих нет
+	{ id = "iceport", name = "Ледяной порт", ready = true, pet = "avrora", ground = Color3.fromRGB(205, 224, 244), sky = { sky2(46, 60, 128, 235, 165, 195) } },
+	{ id = "volcano", name = "Остров Вулкан", ready = true, pet = "vulkasha", ground = Color3.fromRGB(226, 192, 132), sky = { sky2(150, 80, 140, 255, 170, 100) } },
+	{ id = "airport", name = "Птичий аэропорт", ready = true, pet = "turbin", ground = Color3.fromRGB(166, 178, 196), sky = { sky2(84, 152, 226, 196, 232, 252) } },
+	{ id = "lunapark", name = "Луна-парк на Луне", ready = true, pet = "galaktion", ground = Color3.fromRGB(176, 166, 206), sky = { sky2(36, 28, 88, 150, 96, 190) } },
 }
 
 local function gradient(frame, top, bottom)
@@ -51,8 +73,8 @@ local function sky(gui, panel)
 	rim.Parent = planet
 end
 
--- Возвращает, выбрал ли игрок гонку, и id карты. Гонка всегда на «Доке 7».
-function Menu.show(bag: Frame, panel): (boolean, string)
+-- Возвращает, выбрал ли игрок гонку, id карты и день, если выбрана «Смена дня».
+function Menu.show(bag: Frame, panel): (boolean, string, number?)
 	local gui = Instance.new("ScreenGui")
 	gui.Name = "CourierMenu"
 	gui.DisplayOrder = 100
@@ -75,7 +97,7 @@ function Menu.show(bag: Frame, panel): (boolean, string)
 	scale.Parent = menu
 	local function fit()
 		local size = gui.AbsoluteSize
-		scale.Scale = math.min(2.25, size.X / 304, size.Y / 282)
+		scale.Scale = math.min(2.25, size.X / 304, size.Y / 232) -- на низком телефоне сумка почти во весь экран, иначе кнопки мелкие
 	end
 	gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(fit)
 
@@ -95,8 +117,8 @@ function Menu.show(bag: Frame, panel): (boolean, string)
 	local rules = Instance.new("TextLabel")
 	rules.Name = "Rules"
 	rules.BackgroundTransparency = 1
-	rules.Position = UDim2.fromOffset(9, 34)
-	rules.Size = UDim2.fromOffset(226, 84)
+	rules.Position = UDim2.fromOffset(9, 24)
+	rules.Size = UDim2.fromOffset(226, 74)
 	rules.Font = Enum.Font.GothamMedium
 	rules.TextSize = 10
 	rules.TextColor3 = cream
@@ -133,27 +155,185 @@ function Menu.show(bag: Frame, panel): (boolean, string)
 	race.Parent.Size = UDim2.fromOffset(105, 23)
 	chase.Parent.Size = UDim2.fromOffset(105, 23)
 	chase.Parent.Position = UDim2.fromOffset(124, 96)
+	chase.Selectable = false -- с геймпада «Облава» пока не управляется
 	local help = button("Help", "Как играть", 122, slate, cream)
+	-- Кому неприятны тряска камеры и вспышки, тот их выключает. Сервер запомнит.
+	local calm = button("Calm", "Тряска и вспышки: есть", 98, slate, cream)
+	calm.Parent.Visible = false
+	local function drawCalm()
+		calm.Text = if Players.LocalPlayer:GetAttribute("Calm") then "Тряска и вспышки: нет" else "Тряска и вспышки: есть"
+	end
+	drawCalm()
+	calm.Activated:Connect(function()
+		local on = not Players.LocalPlayer:GetAttribute("Calm")
+		Players.LocalPlayer:SetAttribute("Calm", on)
+		drawCalm()
+		task.spawn(PetData.ask, "calm", on)
+	end)
 	local started = Instance.new("BindableEvent")
 
-	local cards = {}
-	for i, level in LEVELS do
-		local card = button("Level" .. i, if level.ready then level.name else level.name .. " · скоро", 30 + (i - 1) * 23, if level.ready then mint else slate, if level.ready then ink else cream)
-		-- Карт много: кнопки в два столбца, чтобы не налезали на «Назад».
-		card.Parent.Position = UDim2.fromOffset(15 + (i - 1) % 2 * 109, 36 + (i - 1) // 2 * 26)
-		card.Parent.Size = UDim2.fromOffset(105, 23)
-		card.TextScaled = #card.Text > 12
-		card.Active = level.ready
-		card.AutoButtonColor = level.ready
-		card.TextTransparency = if level.ready then 0 else 0.45
-		card.Parent.Visible = false
-		if level.ready then
-			card.Activated:Connect(function()
-				started:Fire(false, level.id)
-			end)
-		end
-		cards[i] = card
+	-- Уровни: большие карточки с дверью и главным питомцем карты.
+	local page = Instance.new("Frame")
+	page.Name = "LevelPage"
+	page.BackgroundTransparency = 1
+	page.AnchorPoint, page.Position = Vector2.new(0.5, 0.5), UDim2.fromScale(0.5, 0.5)
+	page.Visible = false
+	page.Parent = gui
+	local pageScale = Instance.new("UIScale")
+	pageScale.Parent = page
+	local function label(parent, y, height, size, color): TextLabel
+		local l = Instance.new("TextLabel")
+		l.BackgroundTransparency = 1
+		l.Position, l.Size = UDim2.new(0, 10, 0, y), UDim2.new(1, -20, 0, height)
+		l.Font, l.TextSize, l.TextColor3 = Enum.Font.GothamBlack, size, color
+		l.Parent = parent
+		return l
 	end
+	local heading = label(page, 0, 56, 34, cream)
+	heading.Text = "УРОВНИ"
+	local back = Instance.new("TextButton")
+	back.Name = "Back"
+	back.Position, back.Size = UDim2.fromOffset(12, 0), UDim2.fromOffset(150, 60)
+	back.BackgroundColor3, back.TextColor3 = slate, cream
+	back.Font, back.TextSize, back.Text = Enum.Font.GothamBlack, 22, "Назад"
+	pocket.UICorner:Clone().Parent = back
+	back.Parent = page
+	-- Кого игрок уже встретил
+	local friends = back:Clone()
+	friends.Name, friends.Text = "Friends", "Знакомые"
+	friends.BackgroundColor3, friends.TextColor3 = Color3.fromRGB(255, 206, 78), ink
+	friends.Parent = page
+	friends.Activated:Connect(function()
+		page.Visible = false
+		UiFriends.show(gui, function()
+			page.Visible = true
+			Sounds.menu(false)
+		end)
+		Sounds.menu(true)
+	end)
+
+	-- «Смена дня» первой карточкой: сегодняшняя карта с забавным правилом, золотая рамка.
+	local day = math.floor(workspace:GetServerTimeNow() / 86400)
+	local mapToday, rule = Twist.pick(day, Level.ids)
+	local list: { any } = {}
+	for _, level in LEVELS do
+		if level.id == mapToday then
+			local daily = table.clone(level) :: any
+			daily.twist = day
+			table.insert(list, 1, daily)
+		end
+		table.insert(list, level)
+	end
+
+	local cards = {}
+	local pictures = false
+	local function drawPictures() -- модели строим, только когда игрок открыл уровни, по одной за кадр
+		if pictures then
+			return
+		end
+		pictures = true
+		local function draw(i: number, level: any)
+			local view = Instance.new("ViewportFrame")
+			view.BackgroundTransparency = 1
+			view.Size = UDim2.new(1, 0, 1, -52)
+			view.Ambient, view.LightColor, view.LightDirection = Color3.fromRGB(190, 190, 205), Color3.fromRGB(255, 250, 240), Vector3.new(0.5, -1, 1)
+			local floor = Instance.new("Part")
+			floor.Shape = Enum.PartType.Cylinder
+			floor.Anchored, floor.Size, floor.Color, floor.Material = true, Vector3.new(1, 24, 24), level.ground, Enum.Material.SmoothPlastic
+			floor.CFrame = CFrame.new(0, -0.5, 3) * CFrame.Angles(0, 0, math.pi / 2)
+			floor.Parent = view
+			local door = DoorModel.new(level.id)
+			PetModel.place(door, CFrame.new(1.9, 0, 1.6) * CFrame.Angles(0, 0.25, 0), { door = CFrame.Angles(0, 0.5, 0) })
+			door.model.Parent = view
+			local pet = PetModel.new(level.pet, 1.15)
+			PetModel.pose(pet, CFrame.new(-2.2, 0, -1) * CFrame.Angles(0, -0.35, 0), 0.4, 0.6)
+			pet.model.Parent = view
+			local camera = Instance.new("Camera")
+			camera.FieldOfView = 30
+			camera.CFrame = CFrame.lookAt(Vector3.new(0, 5.2, -14.5), Vector3.new(0, 2.5, 0))
+			camera.Parent = view
+			view.CurrentCamera = camera
+			view.Parent = cards[i].button
+		end
+		local ready = 0
+		local link: RBXScriptConnection
+		link = RunService.RenderStepped:Connect(function()
+			ready += 1
+			if ready > #list or not gui.Parent then -- всё готово или меню уже закрыли
+				link:Disconnect()
+				return
+			end
+			draw(ready, list[ready])
+		end)
+	end
+	for i, level in list do
+		local card = Instance.new("TextButton")
+		card.Name = "Level" .. i
+		card.Text = ""
+		card.BackgroundColor3 = Color3.new(1, 1, 1)
+		card.ClipsDescendants = true
+		gradient(card, level.sky[1], level.sky[2])
+		local corner = Instance.new("UICorner")
+		corner.CornerRadius = UDim.new(0, 20)
+		corner.Parent = card
+		local rim = Instance.new("UIStroke")
+		rim.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+		rim.Color, rim.Thickness = if level.twist then Color3.fromRGB(255, 206, 78) else cream, if level.twist then 8 else 4
+		rim.Parent = card
+		local bar = panel(card, "Bar", 0, 0, 0, 0, ink, 0)
+		bar.Position, bar.Size, bar.ZIndex = UDim2.new(0, 0, 1, -58), UDim2.new(1, 0, 0, 58), 2
+		local name = label(bar, 3, 30, 22, cream)
+		name.Text, name.ZIndex = if level.twist then `Смена дня: {rule.name}` else level.name, 3
+		local stars = label(bar, 31, 24, 20, Color3.fromRGB(255, 206, 78))
+		stars.Text, stars.ZIndex = if level.twist then level.name else "☆☆☆", 3
+		card.Parent = page
+		card.Active = level.ready
+		card.Activated:Connect(function()
+			if level.ready then
+				started:Fire(false, level.id, level.twist)
+			end
+		end)
+		cards[i] = { button = card, stars = stars }
+	end
+	-- Столбцов столько, чтобы карточки вышли крупнее: стоймя обычно два, лёжа четыре. В узкие полоски не попасть пальцем.
+	local function fitCards()
+		local size = gui.AbsoluteSize
+		local columns, best = 2, 0
+		for n = 2, 4 do
+			local fits = math.min(size.X / (n * 312 + 36), size.Y / (98 + math.ceil(#list / n) * 232), 1.6)
+			if fits > best then
+				columns, best = n, fits
+			end
+		end
+		local rows = math.ceil(#list / columns)
+		local width, height = columns * 312 + 12, 74 + rows * 232
+		page.Size = UDim2.fromOffset(width, height)
+		friends.Position = UDim2.fromOffset(width - 162, 0)
+		pageScale.Scale = math.min(size.X / (width + 24), size.Y / (height + 24), 1.6)
+		for i, card in cards do
+			card.button.Position = UDim2.fromOffset(12 + (i - 1) % columns * 312, 74 + (i - 1) // columns * 232)
+			card.button.Size = UDim2.fromOffset(300, 220)
+		end
+	end
+	gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(fitCards)
+
+	-- Звёзды за карту прямо на её кнопке.
+	local function drawStars()
+		local maps = PetData.view and PetData.view.maps
+		for i, level in list do
+			local best = maps and maps[level.id]
+			if level.twist then
+				local mine = PetData.view and PetData.view.twist
+				if mine and mine.day == day and mine.time > 0 then
+					cards[i].stars.Text = `Рекорд дня: {string.format("%.1f", mine.time)} с`
+				end
+			elseif best then
+				cards[i].stars.Text = string.rep("★", best.stars) .. string.rep("☆", 3 - best.stars)
+			end
+		end
+	end
+	drawStars()
+	local starsLink = PetData.changed:Connect(drawStars)
 
 	-- Экраны меню: main, rules и levels. Нижняя кнопка на двух последних возвращает назад.
 	local screen = "main"
@@ -161,20 +341,29 @@ function Menu.show(bag: Frame, panel): (boolean, string)
 		screen = name
 		local main = name == "main"
 		Sounds.menu(not main)
-		rules.Visible = name == "rules"
+		rules.Visible, calm.Parent.Visible = name == "rules", name == "rules"
+		drawCalm()
 		for _, action in { start, levels, pets, race, chase } do
 			action.Parent.Visible = main
 		end
-		for _, card in cards do
-			card.Parent.Visible = name == "levels"
+		menu.Visible, page.Visible = name ~= "levels", name == "levels"
+		if name == "levels" then
+			drawPictures()
+			fitCards()
+			local full = pageScale.Scale
+			pageScale.Scale = full * 0.86
+			TweenService:Create(pageScale, TweenInfo.new(0.3, Enum.EasingStyle.Back), { Scale = full }):Play()
 		end
-		title.Text = if name == "rules" then "Как играть" elseif name == "levels" then "УРОВНИ" else "ЭХО-КУРЬЕРЫ"
+		title.Text = if name == "rules" then "Как играть" else "ЭХО-КУРЬЕРЫ"
 		title.TextSize = if main then 26 else 17
-		title.Size = UDim2.new(1, 0, 0, if main then 46 elseif name == "rules" then 34 else 30)
+		title.Size = UDim2.new(1, 0, 0, if main then 46 elseif name == "rules" then 24 else 30)
 		help.Text = if main then "Как играть" else "Назад"
 	end
 	levels.Activated:Connect(function()
 		open("levels")
+	end)
+	back.Activated:Connect(function()
+		open("main")
 	end)
 	pets.Activated:Connect(function()
 		UiPets.show()
@@ -206,16 +395,33 @@ function Menu.show(bag: Frame, panel): (boolean, string)
 	StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.PlayerList, false)
 	gui.Parent = bag.Parent.Parent
 	fit()
+	-- Новичок сразу садится за руль, без меню. Ждём ответа сервера недолго: не ответил, показываем меню.
+	menu.Visible = false
+	local waitUntil = os.clock() + 2.5
+	while not PetData.view and os.clock() < waitUntil do
+		task.wait()
+	end
+	local newcomer = Lesson.newcomer(PetData.view)
+	menu.Visible = not newcomer
+	local stopScene = if newcomer then nil else MenuScene.new(gui.Space)
+	bag.Parent.Parent:SetAttribute("MenuReady", true) -- заставка загрузки уходит: src/first
 	TweenService:Create(menu, TweenInfo.new(0.35, Enum.EasingStyle.Back), {
 		Position = UDim2.fromScale(0.5, 0.5),
 	}):Play()
-	local wantsRace, level = started.Event:Wait()
+	local wantsRace, level, twist = nil, nil, nil
+	if not newcomer then
+		wantsRace, level, twist = started.Event:Wait()
+	end
+	if stopScene then
+		stopScene()
+	end
 	Sounds.start()
 	keyboard:Disconnect()
+	starsLink:Disconnect()
 	started:Destroy()
 	gui:Destroy()
 	StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.PlayerList, showPlayers)
-	return wantsRace == true, level or "dock"
+	return wantsRace == true, level or "dock", twist
 end
 
 return Menu

@@ -3,6 +3,8 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared:WaitForChild("Config"))
+local Level = require(Shared:WaitForChild("Level"))
+local Cheers = require(Shared:WaitForChild("Cheers"))
 local RobotModel = require(Shared:WaitForChild("RobotModel"))
 local Theme = require(Shared:WaitForChild("Theme"))
 local Effects = require(script.Parent:WaitForChild("Effects"))
@@ -16,10 +18,11 @@ local me = Players.LocalPlayer.UserId
 -- Свой робот оранжевый, эхо голубое, финиш зелёный: у соперников другие цвета.
 local COLORS = { Color3.fromRGB(255, 215, 60), Color3.fromRGB(160, 90, 255), Color3.fromRGB(240, 240, 250), Color3.fromRGB(255, 130, 200) }
 
-type Rival = { robot: Part, smoke: ParticleEmitter, x: number, z: number, yaw: number, tx: number, tz: number, tyaw: number }
+type Rival = { robot: Part, smoke: ParticleEmitter, x: number, z: number, yaw: number, tx: number, tz: number, tyaw: number, done: number, glad: number } -- done, glad: сколько посылок довёз и когда обрадовался
 local rivals: { [number]: Rival } = {}
 
 local Race = {
+	map = "dock", -- карта этой гонки, выбирают игроки голосами
 	active = false, -- игрок сейчас в гонке (отсчёт или заезд)
 	onStart = nil :: (() -> ())?,
 	onEnd = nil :: (() -> ())?,
@@ -50,11 +53,13 @@ local function addRival(id: number, name: string, color: Color3, x: number, z: n
 	text.TextSize = 15
 	text.TextColor3 = color
 	text.TextStrokeTransparency = 0.3
-	text.Text = name
+	local owner = Players:GetPlayerByUserId(id)
+	local sign = if owner then owner:GetAttribute("Sign") or "" else ""
+	text.Text = if sign ~= "" then `{sign} {name}` else name -- знак за собранную коллекцию
 	text.Parent = tag
 	tag.Parent = robot
 	robot.Parent = workspace
-	return { robot = robot, smoke = Effects.smoke(robot), x = x, z = z, yaw = yaw, tx = x, tz = z, tyaw = yaw }
+	return { robot = robot, smoke = Effects.smoke(robot), x = x, z = z, yaw = yaw, tx = x, tz = z, tyaw = yaw, done = 0, glad = -9 }
 end
 
 local function myPlace(list: { any }): any
@@ -73,12 +78,14 @@ event.OnClientEvent:Connect(function(new)
 		playing = new.round
 		results = nil
 		clearRivals()
+		Race.map = new.map
 		Race.active = true
 		if Race.onStart then
 			Race.onStart()
 		end
 	elseif playing == new.round and playing > 0 and new.phase == "idle" and results == nil then
 		results = new.results
+		playing = 0 -- итог показываем один раз: сервер шлёт его снова, когда кто-то встаёт в очередь
 		clearRivals()
 		if Race.active then
 			Race.active = false
@@ -90,7 +97,7 @@ event.OnClientEvent:Connect(function(new)
 end)
 
 motion.OnClientEvent:Connect(function(list)
-	if not view or not myPlace(view.racers) then
+	if not view or not Race.active or not myPlace(view.racers) then
 		return
 	end
 	for _, spot in list do
@@ -112,6 +119,7 @@ motion.OnClientEvent:Connect(function(list)
 			end
 			rival.tx, rival.tz, rival.tyaw = x, z, yaw
 			rival.smoke.Enabled = crashes > 0
+			rival.robot:SetAttribute("Crashes", crashes) -- вмятины видны всем
 		end
 	end
 end)
@@ -120,8 +128,9 @@ local function queued(): boolean
 	return view ~= nil and myPlace(view.queue) ~= nil
 end
 
-function Race.join()
-	event:FireServer("join")
+-- map: карта, на которой игрок сейчас. nil: всё равно какая.
+function Race.join(map: string?)
+	event:FireServer("join", map)
 end
 
 function Race.delivered(index: number)
@@ -137,6 +146,13 @@ function Race.quit()
 	end
 end
 
+-- Батарея села, а гонка ещё идёт: не ждём, едем дальше один. Монеты за довезённое сервер даст в конце.
+function Race.exit()
+	Race.quit()
+	Race.active, playing, results = false, 0, nil
+	clearRivals()
+end
+
 -- Сколько секунд до общего старта. 0, если уже можно ехать.
 function Race.wait(): number
 	if not Race.active or not view then
@@ -150,7 +166,7 @@ UiRace.button:Connect(function()
 		event:FireServer("leave")
 	elseif not Race.active then
 		results = nil
-		Race.join()
+		Race.join(Level.id)
 	end
 end)
 
@@ -183,13 +199,23 @@ function Race.update(dt: number, x: number, z: number, yaw: number, crashes: num
 			rival.z += (rival.tz - rival.z) * k
 			rival.yaw += turn * k
 		end
-		rival.robot.CFrame = CFrame.new(rival.x, 1.5, rival.z) * CFrame.Angles(0, rival.yaw, 0)
+		-- Соперник довёз посылку: видно его танец.
+		if racer.done > rival.done then
+			rival.done, rival.glad = racer.done, now
+		end
+		local up, pitch, roll = 0, 0, 0
+		if now - rival.glad < Config.CheerTime then
+			local owner = Players:GetPlayerByUserId(id)
+			up, pitch, roll = Cheers.pose(Cheers.of(owner and owner:GetAttribute("Skin") or ""), now - rival.glad)
+		end
+		rival.robot.CFrame = CFrame.new(rival.x, 1.5 + up + Level.lift(rival.x, rival.z), rival.z) * CFrame.Angles(0, rival.yaw, 0) * CFrame.Angles(pitch, 0, roll)
 	end
 	UiRace.update({
 		me = me,
 		active = Race.active,
 		queued = queued(),
 		phase = if view then view.phase else "idle",
+		map = Race.map,
 		waiting = if view then #view.queue else 0,
 		racers = if view then view.racers else {},
 		results = results,

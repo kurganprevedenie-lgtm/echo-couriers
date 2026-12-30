@@ -82,5 +82,45 @@ function pattern.phoenix(i, n, t) local side, u = if i % 2 == 0 then 1 else -1, 
 function pattern.bloom(i, n, t) local r, a = math.sqrt(i / n) * 6.5 * min(t * 0.8, 1), i * 2.39996 + t * 0.25 return cos(a) * r, 3 + sin(a) * r * 0.75, 2.6 - r * 0.1, 0.55 + 0.45 * (i / n) end
 function pattern.whirlpool(i, n, t) local p = i / n local a = i * 0.9 + t * (4 - 2.4 * p) local r = 1.4 + p * 4.6 return cos(a) * r, p * 6.5, sin(a) * r + 0.6, 0.5 + p * 0.5 end
 function pattern.inferno(i, n, t) local p, a = fract(t * 0.8 + i * 0.618), i * 2.4 local r = 4.2 - p * 1.6 return cos(a) * r, p * 6.5, sin(a) * r + 0.8, 1 - p end
+-- Торт: карусель сладостей в три яруса, соседние ярусы крутятся навстречу.
+function pattern.carousel(i, n, t) local tier = i % 3 local a = i / n * 2 * pi * 3 + t * (if tier == 1 then -1.3 else 1.3) local r = 6 - tier * 1.3 return cos(a) * r, 0.8 + tier * 2.5 + sin(t * 3 + i) * 0.3, sin(a) * r * 0.7 + 1.5, 0.95 - tier * 0.12 end
+
+-- Полночь: два круга по 12, как цифры на часах. Внешний идёт толчками, как секундная стрелка.
+function pattern.midnight(i, n, t)
+	local inner = i // 12 % 2
+	local beat = math.floor(t * 2) + min(fract(t * 2) * 4, 1)
+	local a = i * pi / 6 + (if inner == 1 then t * 0.5 else -beat * pi / 6)
+	local r = (if inner == 1 then 3.6 else 6) * min(t * 0.9, 1)
+	return cos(a) * r, 3.4 + sin(a) * r * 0.85, 2.8, if inner == 1 then 0.6 else 0.95
+end
+-- Северное сияние: три ленты волной высоко за спиной, концы лент тоньше.
+function pattern.aurora(i, n, t)
+	local band, u = i % 3, (i // 3 + 0.5) / (n / 3)
+	local x = (u - 0.5) * 15
+	return x, 4.4 + band * 1.7 + sin(x * 0.45 + t * 1.6 + band) * 1.4, 3 + cos(x * 0.4 + t + band * 2) * 1.1, min(t * 0.9, 1) * (0.5 + 0.5 * sin(u * pi))
+end
+-- Извержение: искры бьют вверх из-за спины толчками, раскрываются зонтом и падают.
+function pattern.eruption(i, n, t)
+	local p, a = fract(t * 0.42 + (i % 6) / 6 + i / n * 0.1), i * 2.39996
+	local r = (1.4 + (i % 5) * 1.1) * p
+	return cos(a) * r * 1.5, 1 + 26 * p * (1 - p) + (i % 5) * 0.3, 3 + sin(a) * r * 0.6, min(p * 5, (1 - p) * 3, 1)
+end
+-- Эскадрилья: самолётики летят по большой восьмёрке за спиной, пятёрками, крыло к крылу.
+function pattern.squadron(i, n, t)
+	local team, place = i % 5, i // 5
+	local a = t * 1.3 - place / math.ceil(n / 5) * 2 * pi
+	local side = team - 2
+	return sin(a) * 6.6 + side * 0.5 * cos(a), 5 + sin(a * 2) * 2.6 + side * 0.55, 3 + cos(a) * 1.4 + abs(side) * 0.3, min(t * 0.8, 1) * 0.9
+end
+-- Цирк: предметы летают тремя радугами над головой, как мячики жонглёра, соседние навстречу.
+function pattern.circus(i, n, t)
+	local ring = i % 3
+	local p = fract(i * 0.618 + t * 0.32)
+	if ring == 1 then
+		p = 1 - p
+	end
+	local wide = 7.4 - ring * 1.7
+	return cos(p * pi) * wide, 0.8 + sin(p * pi) * (8 - ring * 1.6), 2.6 - ring * 0.5, min(sin(p * pi) * 3, 1) * 0.95
+end
 
 return { enter = enter, act = act, pattern = pattern }

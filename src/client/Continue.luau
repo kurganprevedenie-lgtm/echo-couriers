@@ -3,6 +3,7 @@ local MarketplaceService = game:GetService("MarketplaceService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
+local setText = require(script.Parent:WaitForChild("SetText"))
 local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
 
 local player = Players.LocalPlayer
@@ -109,7 +110,7 @@ function Continue.update(can: boolean)
 		elseif testing then "тест, бесплатно"
 		elseif price then `{price} Robux`
 		else "за Robux"
-	button.Text = if Continue.busy then "Подожди…" else `Продолжить раунд\n+{Config.ContinueBattery} с · {cost}`
+	setText(button, if Continue.busy then "Подожди…" else `Продолжить раунд\n+{Config.ContinueBattery} с · {cost}`)
 end
 
 return Continue

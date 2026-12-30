@@ -15,9 +15,9 @@ for _, pet in Pets.list do
 	assert(not shows[show], pet.id .. ": такое появление уже есть")
 	shows[show] = true
 end
-for _, map in { "dock", "moscow", "garden", "abyss", "village" } do
-	for rarity, n in { common = 4, rare = 3, epic = 2, legendary = 1, shop = 1 } do
-		assert(count[map .. " " .. rarity] == n, map .. ": не то число " .. rarity)
+for _, map in { "dock", "moscow", "garden", "abyss", "village", "kitchen", "attic", "iceport", "volcano", "airport", "lunapark" } do
+	for rarity, n in { common = 4, rare = 3, epic = 2, legendary = 1, shop = if map == "kitchen" or map == "attic" or map == "iceport" or map == "volcano" or map == "airport" or map == "lunapark" then 0 else 1 } do
+		assert((count[map .. " " .. rarity] or 0) == n, map .. ": не то число " .. rarity)
 	end
 end
 
@@ -102,11 +102,14 @@ p = Rules.new()
 Rules.grant(p, Shop.byKey.keys5, "a") Rules.grant(p, Shop.byKey.keys5, "a") Rules.grant(p, Shop.byKey.starter, "b")
 assert(p.keys == 13 and p.trail == "stars" and p.trails.stars)
 for _, item in Shop.items do
-	assert(item.keys or item.pets or item.trails or item.kind == "pass", item.key .. ": ничего не даёт")
+	assert(item.keys or item.pets or item.trails or item.skins or item.season or item.kind == "pass", item.key .. ": ничего не даёт")
 	for _, id in item.pets or {} do assert(Pets.byId[id].rarity == "shop", item.key .. ": это не особый питомец") end
 	for _, id in item.trails or {} do assert(Shop.trails[id] and Shop.trailName[id], item.key .. ": нет следа") end
 	assert(not item.keys or item.random, item.key .. ": ключи надо скрывать, где сундуки запрещены")
 end
 local old = Rules.repair({ coins = 77, pets = { boltik = 2 }, keys = "взлом" })
 assert(old.coins == 77 and old.pets.boltik == 2 and old.keys == 0 and old.free == 0)
+old = Rules.repair({ coins = 0 / 0, free = -5, keys = 2.7, pets = { boltik = 1, ghost = 2 }, worn = { "ghost", 5, "boltik", "kot" } })
+assert(old.coins == 0 and old.free == 0 and old.keys == 2 and #old.worn == 1 and old.worn[1] == "boltik", "испорченное сохранение")
+assert(Rules.earn(old, 20, false) >= 20)
 print("OK: " .. #Pets.list .. " питомцев, " .. #Pets.chests .. " сундуков, шансы, гарантия, спины, покупки")

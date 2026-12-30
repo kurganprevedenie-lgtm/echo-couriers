@@ -71,6 +71,24 @@ local rides: { [string]: Ride } = {
 	kit_aqua = usual,
 	kit_manta = usual,
 	kit_klesh = slow,
+	-- «Шахта самоцветов»
+	mine_opal = bolt,
+	mine_pirit = quick,
+	mine_yantar = quick,
+	mine_rubin = usual,
+	mine_malahit = usual,
+	mine_izumrud = heavy,
+	mine_sapfir = heavy,
+	mine_ametist = slow,
+	-- «Аул над облаками»
+	aul_leila = bolt, -- курьер
+	aul_timur = quick, -- велосипедист
+	aul_amina = usual,
+	aul_madina = usual,
+	aul_ruslan = heavy,
+	aul_rashid = heavy, -- круглый, как самовар
+	aul_murad = slow, -- в бурке и папахе
+	aul_zara = slow, -- бабушка не торопится
 	-- «Чердак после полуночи»
 	attic_utka = bolt,
 	attic_zayac = quick,
@@ -80,6 +98,49 @@ local rides: { [string]: Ride } = {
 	attic_tim = heavy,
 	attic_uh = heavy,
 	attic_kit = slow,
+	-- «Ледяной порт»
+	lastik = quick,
+	shlyop = bolt, -- на льду тюлень дома
+	sosulka = usual,
+	migalych = usual,
+	rogach = ride(1.1, 1.1, 0.95, 1.1), -- олень длинноногий и быстрый
+	plombir = heavy,
+	morzhiha = slow,
+	aisberg = slow,
+	-- «Остров Вулкан»
+	zharik = quick,
+	perchik = bolt,
+	pemza = slow,
+	kokos = quick,
+	tihonya = slow,
+	magma = usual,
+	kapi = usual,
+	dinya = heavy,
+	tumba = heavy,
+	-- «Птичий аэропорт»
+	pelikan = heavy,
+	kolibri = bolt,
+	strizh = bolt,
+	straus = quick,
+	pavlin = usual,
+	aist = usual,
+	kivi = quick,
+	flamingo = usual,
+	dodo = slow,
+	kondor = heavy,
+	-- «Луна-парк на Луне»
+	lunik = quick,
+	popkorn = usual,
+	kassir = usual,
+	vata = quick,
+	kometych = slow,
+	zhongler = quick,
+	silach = bolt,
+	gadalka = usual,
+	tuzik = quick,
+	mim = usual,
+	fotograf = usual,
+	direktor = heavy,
 }
 
 function Riders.get(id: string?): Ride

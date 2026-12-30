@@ -16,11 +16,24 @@ local GardenStage = require(script.Parent:WaitForChild("GardenStage"))
 local MoscowStage = require(script.Parent:WaitForChild("MoscowStage"))
 local AbyssStage = require(script.Parent:WaitForChild("AbyssStage"))
 local VillageStage = require(script.Parent:WaitForChild("VillageStage"))
+local AtticStage = require(script.Parent:WaitForChild("AtticStage"))
+local MineStage = require(script.Parent:WaitForChild("MineStage"))
+local AulStage = require(script.Parent:WaitForChild("AulStage"))
+local KitchenStage = require(script.Parent:WaitForChild("KitchenStage"))
+local PortStage = require(script.Parent:WaitForChild("PortStage"))
+local VolcanoStage = require(script.Parent:WaitForChild("VolcanoStage"))
+local AirportStage = require(script.Parent:WaitForChild("AirportStage"))
+local LunaStage = require(script.Parent:WaitForChild("LunaStage"))
+local DockStage = require(script.Parent:WaitForChild("DockStage"))
 local SoundFx = require(script.Parent:WaitForChild("SoundFx"))
+local FaceRig = require(script.Parent:WaitForChild("FaceRig"))
+local Face = require(Shared:WaitForChild("Face"))
+local PetModel = require(Shared:WaitForChild("PetModel"))
+local CargoModel = require(Shared:WaitForChild("CargoModel"))
 
 local Cutscene = {}
 
-local PLACES = { garden = GardenStage, moscow = MoscowStage, abyss = AbyssStage, village = VillageStage } -- остальные карты: сцена «Дока 7» и салют
+local PLACES = { garden = GardenStage, moscow = MoscowStage, abyss = AbyssStage, village = VillageStage, attic = AtticStage, mine = MineStage, aul = AulStage, kitchen = KitchenStage, iceport = PortStage, volcano = VolcanoStage, airport = AirportStage, lunapark = LunaStage } -- остальные карты: сцена «Дока 7» и салют
 
 local STAGE = Vector3.new(0, 0, 600) -- далеко от карты
 local HEIGHT, WIDTH = 6, 7 -- под этот размер подгоняем любую модель
@@ -49,8 +62,7 @@ local function buildDock(parent: Instance, center: Vector3)
 		p.Parent = parent
 	end
 	block(Vector3.new(260, 1, 90), Vector3.new(0, -0.5, 10), Theme.Floor)
-	block(Vector3.new(260, 9, 2), Vector3.new(0, 4.5, 24), Theme.Floor)
-	block(Vector3.new(260, 0.4, 2.2), Vector3.new(0, 9, 24), Theme.Goal)
+	DockStage.build(parent, center)
 	-- Круглая сцена.
 	for i, look in { Theme.Wall, Theme.Goal } do
 		local p = Instance.new("Part")
@@ -71,6 +83,15 @@ function Cutscene.build(id: string, parent: Instance, center: Vector3)
 		place.build(parent, center)
 	else
 		buildDock(parent, center)
+	end
+	-- Задник и земля шире: на вытянутом экране телефона иначе виден их край.
+	for _, p in parent:GetDescendants() do
+		if p:IsA("Part") and p.Shape == Enum.PartType.Block and p.Size.X >= 200 and p.Size.X < 600 and not p:GetAttribute("Wide") then
+			p:SetAttribute("Wide", true)
+			local up = if p.Size.Y >= 50 then p.Size.Y * 0.8 else 0 -- высокая стена ещё и растёт вверх
+			p.Size = Vector3.new(p.Size.X * 2.2, p.Size.Y + up, p.Size.Z)
+			p.CFrame *= CFrame.new(0, up / 2, 0)
+		end
 	end
 end
 -- Прожектор спереди, чтобы лицо персонажа было видно ночью.
@@ -124,16 +145,49 @@ local lineLabel = text(32, 46, 18, Color3.fromRGB(255, 241, 202))
 local hint = text(80, 18, 12, Color3.fromRGB(150, 165, 195))
 hint.Text = "Дальше: любая кнопка"
 
+-- Облачко со словами о поездке, всплывает над персонажем посреди сцены.
+local REMARK = 3 -- на какой секунде: сначала персонаж договорит свою фразу
+local SPEAK = 0.3 -- когда начинает говорить
+local bubble = Instance.new("TextLabel")
+bubble.Name = "Remark"
+bubble.AnchorPoint, bubble.Position = Vector2.new(0.5, 0), UDim2.new(0.5, 0, 0, 14)
+bubble.Size, bubble.AutomaticSize = UDim2.fromOffset(300, 46), Enum.AutomaticSize.None
+bubble.BackgroundColor3, bubble.TextColor3 = Color3.fromRGB(255, 250, 236), Color3.fromRGB(23, 30, 50)
+bubble.Font, bubble.TextSize, bubble.Visible = Enum.Font.GothamBlack, 18, false
+bubble.Parent = gui
+local bubbleCorner = Instance.new("UICorner")
+bubbleCorner.CornerRadius = UDim.new(0.5, 0)
+bubbleCorner.Parent = bubble
+local bubbleScale = Instance.new("UIScale")
+bubbleScale.Parent = bubble
+local remark: string? = nil
+
 local actor: Model? = nil
 local show: Dances.Show? = nil
 local animate: ((t: number) -> Dances.Pose)? = nil
 local fireworks: ((t: number) -> ())? = nil
+local face: FaceRig.Rig? = nil
+local seed = 1 -- у каждого персонажа свой ритм моргания
 local nextSound = 1
 local peak = 0 -- как высоко персонаж подпрыгнул
 local PRESENT = 0.95 -- когда он встал на место: тихое «та-дам»
 local presented = false
 local size = 1 -- рост персонажа из Riders
 local built = "" -- для какой карты стоят декорации
+
+-- Посылка сбоку от персонажа: крышка отлетает, и видно, что внутри.
+local GIFT = Vector3.new(6, 0, -3.4)
+local OPEN = 1.5 -- когда открывается
+local cargo: PetModel.Body? = nil
+local parcel = PetModel.make("Parcel", function(k)
+	k.box(0, 0.75, 0, 2.6, 1.5, 2.2, Color3.fromRGB(214, 160, 100))
+	k.box(0, 0.75, 0, 0.45, 1.54, 2.24, Color3.fromRGB(90, 220, 200))
+	k.box(0, 1.46, 0, 2.2, 0.1, 1.8, Color3.fromRGB(255, 236, 170), nil, Enum.Material.Neon)
+	k.g("lid")
+	k.box(0, 1.65, 0, 2.8, 0.34, 2.4, Color3.fromRGB(228, 176, 114))
+	k.box(0, 1.65, 0, 0.5, 0.38, 2.44, Color3.fromRGB(90, 220, 200))
+end)
+parcel.pivots = { lid = Vector3.new(0, 1.5, 1.1) }
 
 local function load(id: string): Model?
 	local file = Characters:FindFirstChild(id)
@@ -193,7 +247,9 @@ function Cutscene.actor(id: string, index: number, height: number, width: number
 	return model
 end
 
-function Cutscene.show(index: number)
+-- said: что персонаж скажет про поездку (Remarks.luau)
+function Cutscene.show(index: number, said: string?)
+	remark, bubble.Visible = said, false
 	local place = PLACES[Level.id]
 	if built ~= Level.id then -- карта могла смениться
 		built = Level.id
@@ -206,7 +262,13 @@ function Cutscene.show(index: number)
 	actor = model
 	presented, size = false, Riders.get(route.id).size
 	show = Dances.get(route.id)
+	face, seed = FaceRig.new(model), index
 	animate = Dances.rig(model, show, CFrame.new(STAGE + Vector3.new(0, 0.2, 0)))
+	if cargo then
+		cargo.model:Destroy()
+	end
+	cargo = CargoModel.new(route.id, 1.15)
+	cargo.model.Parent, parcel.model.Parent = stage, stage
 	fireworks = (if place then place.effect else Fireworks.new)(stage, STAGE, show.colors)
 	nextSound, peak = 1, 0
 	SoundFx.ambience(Level.id)
@@ -218,12 +280,48 @@ function Cutscene.show(index: number)
 	Cutscene.update(0)
 end
 
+-- Плавно от 0 до 1 между a и b.
+local function glide(t: number, a: number, b: number): number
+	local k = math.clamp((t - a) / (b - a), 0, 1)
+	return k * k * (3 - 2 * k)
+end
+
+local function unpack(t: number)
+	local spot = CFrame.new(STAGE + GIFT) * CFrame.Angles(0, -0.35, 0)
+	local shiver = if t > OPEN - 0.6 and t < OPEN then math.sin(t * 50) * 0.04 else 0
+	local lift = glide(t, OPEN, OPEN + 0.35)
+	PetModel.place(parcel, spot * CFrame.Angles(0, 0, shiver), { lid = CFrame.Angles(lift * 2.1, 0, 0) })
+	if cargo then
+		-- Выпрыгивает, крутится и парит над коробкой.
+		local out = glide(t, OPEN + 0.1, OPEN + 0.7)
+		local pop = 1 + math.sin(math.clamp((t - OPEN - 0.1) / 0.7, 0, 1) * math.pi) * 0.25
+		PetModel.place(cargo, spot * CFrame.new(0, 0.9 + out * 2.7 + math.sin(t * 2.4) * 0.14 * out, 0) * CFrame.Angles(0, math.sin(t * 1.1) * 0.6 + (1 - out) * 5, 0), {}, math.max(out * pop, 0.02))
+	end
+end
+
 function Cutscene.update(t: number)
 	if not actor or not animate or not fireworks or not show then
 		return
 	end
 	local pose = animate(t)
+	-- Фраза появляется по буквам, рот двигается вместе с ней. Потом так же говорит облачко.
+	local total = utf8.len(lineLabel.Text) or #lineLabel.Text
+	lineLabel.MaxVisibleGraphemes = if t >= SPEAK + total / Face.SPEED then -1 else Face.letters(t, SPEAK, total)
+	if face then
+		local open = Face.talk(t, SPEAK, total)
+		if remark and t >= REMARK then
+			open = Face.talk(t, REMARK, utf8.len(remark) or #remark)
+		end
+		FaceRig.update(face, t, seed, open)
+	end
 	fireworks(t)
+	unpack(t)
+
+	if remark and t >= REMARK then
+		bubble.Text, bubble.Visible = remark, true
+		local k = math.clamp((t - REMARK) / 0.3, 0, 1)
+		bubbleScale.Scale = 1 + (1 - k) * -0.6 + math.sin(k * math.pi) * 0.12 -- выскакивает и пружинит
+	end
 
 	-- Звуки персонажа, каждый в свой момент танца.
 	while show.sounds[nextSound] and t >= show.sounds[nextSound][1] and t < Config.SceneTime do
@@ -247,13 +345,16 @@ function Cutscene.update(t: number)
 		peak = 0
 	end
 
-	-- Камера медленно облетает сцену и подъезжает ближе, при ударе о пол вздрагивает.
-	local side = math.sin(t * 0.55 - 1) * 5
-	local jolt = (pose.shake or 0) * 0.35
+	-- Камера: низко и издалека подлетает к персонажу, облетает его и в конце заглядывает в лицо.
+	-- При ударе о пол вздрагивает, если игрок не выключил тряску.
+	local come, finish = glide(t, 0, 1.3), glide(t, 5, Config.SceneTime)
+	local side = -6 * (1 - come) + math.sin(t * 0.55 - 1) * 5 * (1 - finish * 0.7)
+	local far = 19 - 3.8 * come - 0.35 * t - 2.6 * finish
+	local jolt = if Players.LocalPlayer:GetAttribute("Calm") then 0 else (pose.shake or 0) * 0.35
 	local shake = Vector3.new(math.sin(t * 90), math.cos(t * 77), 0) * jolt
 	local camera = workspace.CurrentCamera
 	camera.CameraType = Enum.CameraType.Scriptable
-	camera.CFrame = CFrame.lookAt(STAGE + Vector3.new(side, 5, -15.5 + t * 0.4) + shake, STAGE + Vector3.new(0, 3.6, 0) + shake)
+	camera.CFrame = CFrame.lookAt(STAGE + Vector3.new(side, 2.6 + 2.4 * come, -far) + shake, STAGE + Vector3.new(0, 3.6 + 0.5 * finish, 0) + shake)
 end
 
 function Cutscene.hide()
@@ -266,7 +367,7 @@ function Cutscene.hide()
 	end
 	if actor then
 		actor:Destroy()
-		actor = nil
+		actor, face = nil, nil
 	end
 end
 

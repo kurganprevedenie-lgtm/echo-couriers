@@ -137,6 +137,10 @@ local function hedges()
 				if i % 2 == 0 then
 					local fx, fz = polar(a + random:NextNumber(-1, 1), hedge.r + random:NextNumber(-1.2, 1.2))
 					flower(fx, 4.3, fz, 0.36)
+				elseif i % 4 == 1 then -- гроздь ягод сбоку, со стороны камеры
+					for b = 0, 2 do
+						ball(x + b * 0.45 - 0.45, 2.7 + b % 2 * 0.45, z + hedge.t * 0.85, 0.3, if hedge.r > 60 then RED else VIOLET, M.SmoothPlastic)
+					end
 				end
 			end
 			-- Каменные тумбы с фонарями по краям прохода
@@ -272,6 +276,10 @@ function build.gazebo(x, z, t)
 	end
 	for i = 0, 7 do
 		disc(x, z, (t + 0.3) * (1 - i / 8.5), 5.4 + i * 0.5, 6 + i * 0.5, if i % 2 == 0 then PINK else WHITE, M.SmoothPlastic)
+	end
+	for i = 1, 16 do -- огоньки на ниточке под крышей
+		local px, pz = polar(i * 22.5, t + 0.1)
+		ball(x + px, 4.7 - i % 2 * 0.55, z + pz, 0.3, if i % 3 == 0 then PINK else rgb(255, 226, 150), M.Neon)
 	end
 	ball(x, 9.9, z, 0.7, YELLOW, M.Neon)
 	disc(x, z, 1.6, 0.8, 2.4, WOOD, M.Wood)

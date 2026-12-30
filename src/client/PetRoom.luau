@@ -3,12 +3,15 @@
 -- Легендарный: темнота, молнии, сундук взлетает, силуэт, а потом у каждого своя большая концовка (FINALES).
 -- Камеру двигает только эта комната, пока она открыта.
 local Lighting = game:GetService("Lighting") :: any
+local Players = game:GetService("Players")
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local ChestModel = require(Shared:WaitForChild("ChestModel"))
 local PetModel = require(Shared:WaitForChild("PetModel"))
 local PetMoves = require(Shared:WaitForChild("PetMoves"))
 local Pets = require(Shared:WaitForChild("Pets"))
 local PetSounds = require(script.Parent:WaitForChild("PetSounds"))
+local PetDecor = require(script.Parent:WaitForChild("PetDecor"))
+local PetFinales = require(script.Parent:WaitForChild("PetFinales"))
 
 local rgb, V, at, turn = Color3.fromRGB, Vector3.new, CFrame.new, CFrame.Angles
 local pi = math.pi
@@ -20,7 +23,7 @@ PetRoom.COLORS = {
 	common = rgb(150, 205, 235), rare = rgb(80, 150, 255), epic = rgb(190, 100, 255), legendary = rgb(255, 200, 60), shop = rgb(255, 110, 170),
 }
 -- У каждого легендарного свой цвет лучей, молний и комнаты.
-local LEGEND = { zvezdoryk = rgb(150, 110, 255), zharptica = rgb(255, 130, 30), cvetorog = rgb(255, 130, 200), leviafan = rgb(40, 220, 230), gorynych = rgb(255, 70, 40) }
+local LEGEND = { zvezdoryk = rgb(150, 110, 255), zharptica = rgb(255, 130, 30), cvetorog = rgb(255, 130, 200), leviafan = rgb(40, 220, 230), tortozavr = rgb(255, 130, 190), grifon = rgb(150, 140, 255), avrora = rgb(90, 240, 200), vulkasha = rgb(255, 110, 50), turbin = rgb(80, 180, 255), galaktion = rgb(190, 110, 255), gorynych = rgb(255, 70, 40) }
 -- Сколько секунд сундук трясётся перед открытием, и сколько предметов летает вокруг.
 local WAIT = { common = 1.1, rare = 1.7, epic = 2.6, legendary = 5.4, shop = 1.1 }
 local COUNT = { common = 14, rare = 18, epic = 26, legendary = 48, shop = 24 }
@@ -67,6 +70,12 @@ local rays: { Part } = {}
 for i = 1, 14 do
 	rays[i] = part(stage, "box", V(if i % 2 == 0 then 1.7 else 0.8, 80, 0.1), BASE, rgb(255, 255, 255), true, 1)
 end
+-- Свет из-под крышки: веер лучей и мягкий столб
+local shafts: { Part } = {}
+for i = 1, 9 do
+	shafts[i] = part(stage, "box", V(if i % 2 == 0 then 0.5 else 0.85, 9, 0.12), BASE, rgb(255, 255, 255), true, 1)
+end
+local column = part(stage, "tube", V(12, 3.2, 3.2), BASE, rgb(255, 255, 255), true, 1)
 -- Кольца ударной волны
 local waves: { Part } = {}
 for i = 1, 4 do
@@ -200,6 +209,31 @@ local PROPS: { [string]: (any, number) -> () } = {
 			k.box(0, 0, 0, 0.8, 0.12, 0.12, WHITE, turn(0, 0, j * pi / 3), NEON)
 		end
 	end,
+	fish = function(k, i)
+		local c = pick(i, { rgb(120, 200, 240), rgb(255, 160, 130), rgb(200, 214, 232) })
+		k.egg(0, 0, 0, 0.95, 0.5, 0.3, c)
+		k.egg(0.5, 0, 0, 0.3, 0.55, 0.16, c)
+		k.egg(-0.28, 0.06, -0.14, 0.12, 0.12, 0.08, rgb(30, 32, 46))
+	end,
+	crystal = function(k, i)
+		local c = pick(i, { rgb(150, 235, 255), rgb(150, 255, 215), rgb(215, 170, 255) })
+		k.box(0, 0, 0, 0.42, 0.42, 0.42, c, turn(0.6, 0, pi / 4), NEON)
+		k.box(0, 0.1, 0, 0.2, 1, 0.2, c, turn(0, pi / 4, 0), NEON)
+	end,
+	ember = function(k, i)
+		k.egg(0, 0, 0, 0.42, 0.62, 0.42, pick(i, { rgb(255, 130, 40), rgb(255, 196, 70), rgb(255, 84, 50) }), nil, NEON)
+		k.egg(0, 0.36, 0, 0.2, 0.36, 0.2, rgb(255, 224, 120), nil, NEON)
+	end,
+	banana = function(k)
+		for j = -1, 1 do k.egg(j * 0.32, math.abs(j) * 0.16, 0, 0.48, 0.32, 0.32, rgb(255, 220, 70), turn(0, 0, j * 0.5)) end
+		k.egg(0.62, 0.3, 0, 0.14, 0.2, 0.14, rgb(110, 80, 50))
+	end,
+	plane = function(k, i) -- бумажный самолётик
+		local c = pick(i, { WHITE, rgb(140, 210, 255), rgb(255, 190, 110) })
+		k.box(-0.22, 0.1, 0, 0.5, 0.06, 1.05, c, turn(0, 0.22, 0.35))
+		k.box(0.22, 0.1, 0, 0.5, 0.06, 1.05, c, turn(0, -0.22, -0.35))
+		k.box(0, -0.08, 0.05, 0.06, 0.34, 0.95, c:Lerp(rgb(90, 110, 160), 0.25))
+	end,
 	leaf = single("egg", 0.45, 0.85, 0.1, { rgb(110, 200, 90), rgb(240, 150, 50), rgb(230, 80, 60) }),
 	drop = function(k)
 		k.egg(0, -0.08, 0, 0.42, 0.5, 0.42, rgb(110, 200, 255), nil, Enum.Material.Glass, 0.15)
@@ -237,6 +271,41 @@ local PROPS: { [string]: (any, number) -> () } = {
 	honey = function(k)
 		k.up(0, 0, 0, 0.7, 0.55, rgb(255, 180, 40))
 		k.up(0, 0.4, 0, 0.14, 0.62, rgb(255, 240, 200))
+	end,
+	sugar = single("box", 0.5, 0.5, 0.5, { WHITE, rgb(255, 236, 214) }),
+	toast = function(k)
+		k.box(0, -0.05, 0, 0.8, 0.7, 0.2, rgb(246, 206, 140))
+		k.egg(0, 0.3, 0, 0.9, 0.4, 0.22, rgb(206, 142, 78))
+	end,
+	citrus = function(k, i)
+		k.tube(0, 0, 0, 0.14, 0.85, 0.85, pick(i, { rgb(255, 214, 50), rgb(255, 160, 50), rgb(170, 220, 70) }), turn(0, pi / 2, 0))
+		k.tube(0, 0, 0, 0.18, 0.62, 0.62, rgb(255, 250, 214), turn(0, pi / 2, 0))
+	end,
+	candy = function(k, i)
+		k.egg(0, 0, 0, 0.6, 0.55, 0.55, pick(i, { rgb(255, 110, 170), rgb(120, 220, 255), rgb(255, 224, 100), rgb(160, 240, 150) }))
+		k.egg(-0.42, 0, 0, 0.36, 0.42, 0.12, WHITE)
+		k.egg(0.42, 0, 0, 0.36, 0.42, 0.12, WHITE)
+	end,
+	button = function(k, i)
+		k.tube(0, 0, 0, 0.16, 0.8, 0.8, pick(i, { rgb(236, 92, 84), rgb(70, 175, 165), rgb(255, 205, 90) }), turn(0, pi / 2, 0))
+		k.both(function(s) k.tube(s * 0.13, 0, 0, 0.2, 0.16, 0.16, rgb(60, 44, 60), turn(0, pi / 2, 0)) end)
+	end,
+	patch = function(k, i)
+		k.box(0, 0, 0, 0.75, 0.75, 0.08, pick(i, { rgb(100, 150, 220), rgb(240, 140, 120), rgb(250, 215, 130), rgb(130, 200, 150) }), turn(0, 0, i * 0.7))
+		k.box(0, 0, 0, 0.5, 0.08, 0.12, WHITE, turn(0, 0, i * 0.7))
+		k.box(0, 0, 0, 0.08, 0.5, 0.12, WHITE, turn(0, 0, i * 0.7))
+	end,
+	note = function(k, i)
+		local c = pick(i, { rgb(255, 214, 110), rgb(255, 150, 190), rgb(150, 220, 255) })
+		k.egg(-0.14, -0.3, 0, 0.42, 0.32, 0.2, c, turn(0, 0, 0.4), NEON)
+		k.box(0.05, 0.08, 0, 0.08, 0.8, 0.1, c, nil, NEON)
+		k.box(0.2, 0.38, 0, 0.36, 0.14, 0.1, c, turn(0, 0, -0.5), NEON)
+	end,
+	moon = function(k, i) -- серпик из бусин
+		for j = -2, 2 do
+			local d = 0.34 - math.abs(j) * 0.07
+			k.egg(math.cos(j * 0.6) * -0.4 + 0.2, math.sin(j * 0.6) * 0.42, 0, d, d + 0.06, 0.18, pick(i, { rgb(255, 240, 180), rgb(200, 215, 255) }), nil, NEON)
+		end
 	end,
 	cloud = function(k)
 		for j = -1, 1 do
@@ -322,7 +391,7 @@ function FINALES.leviafan(parent)
 		tube.Material = Enum.Material.Glass
 		jets[i] = { tube = tube, foam = part(parent, "ball", V(1.7, 1.7, 1.7), BASE, rgb(220, 255, 255), true, 0.2) }
 	end
-	local sea = part(parent, "tube", V(0.2, 26, 26), BASE * at(0, -0.9, 0) * UP, rgb(40, 170, 200), true, 0.55)
+	local sea = part(parent, "tube", V(0.2, 26, 26), BASE * at(0, -0.9, 0) * UP, rgb(40, 150, 185), false, 0.45)
 	return function(t)
 		sea.Size = V(0.2, 24 + math.sin(t * 2), 24 + math.sin(t * 2))
 		for i, jet in jets do
@@ -354,7 +423,254 @@ function FINALES.gorynych(parent)
 		end
 	end
 end
+-- Тортозавр: за спиной вырастает торт в четыре яруса, свечи загораются по одной.
+function FINALES.tortozavr(parent)
+	local tiers, candles, flames, cherries = {}, {}, {}, {}
+	local colors = { rgb(255, 140, 185), rgb(255, 246, 232), rgb(140, 84, 56), rgb(255, 205, 120) }
+	for i = 1, 4 do
+		tiers[i] = part(parent, "tube", V(1.8, 1, 1), BASE, colors[i])
+		for j = 1, 6 do
+			table.insert(cherries, { part = part(parent, "ball", V(0.7, 0.7, 0.7), BASE, rgb(230, 40, 60)), tier = i, a = j * pi / 3 + i })
+		end
+	end
+	for i = 1, 7 do
+		candles[i] = part(parent, "tube", V(1.3, 0.3, 0.3), BASE, pick(i, { rgb(120, 210, 255), rgb(255, 230, 110), rgb(160, 240, 160) }))
+		flames[i] = part(parent, "ball", V(0.5, 0.5, 0.5), BASE, rgb(255, 190, 60), true)
+	end
+	return function(t)
+		local tops = {}
+		for i, p in tiers do
+			local grow = math.clamp(t * 1.6 - (i - 1) * 0.55, 0, 1)
+			local d = (11.5 - i * 2.1) * grow + 0.05
+			p.Size = V(1.8, d, d)
+			p.CFrame = BASE * at(0, i * 1.8 - 1.7, 8.5) * UP
+			tops[i] = d
+		end
+		for _, c in cherries do
+			local r = tops[c.tier] / 2 - 0.3
+			c.part.CFrame = if r > 0.5 then BASE * at(math.cos(c.a + t * 0.3) * r, c.tier * 1.8 - 0.6, 8.5 + math.sin(c.a + t * 0.3) * r) else BASE * at(0, -60, 0)
+		end
+		for i, p in candles do
+			local ready = t > 2 + i * 0.22
+			local a = i * pi * 2 / 7
+			local x, z = math.cos(a) * 1.15, 8.5 + math.sin(a) * 1.15
+			p.CFrame = BASE * at(x, if t > 1.9 then 6.9 else -60, z) * UP
+			local size = 0.42 + math.sin(t * 12 + i * 2) * 0.08
+			flames[i].Size = V(size, size, size)
+			flames[i].CFrame = BASE * at(x, if ready then 7.8 else -60, z)
+		end
+	end
+end
+-- Грифон Полночь: за спиной вырастают часы, стрелки бегут к двенадцати, цифры зажигаются по одной, и выходит луна.
+function FINALES.grifon(parent)
+	local face, C = V(0, 4.6, 7.5), turn(0, pi / 2, 0)
+	local rim = part(parent, "tube", V(0.5, 1, 1), BASE, rgb(214, 160, 84))
+	local dial = part(parent, "tube", V(0.6, 1, 1), BASE, rgb(38, 42, 96))
+	local marks = {}
+	for i = 1, 12 do
+		marks[i] = part(parent, "box", V(0.4, if i % 3 == 0 then 1.4 else 0.8, 0.3), BASE, rgb(110, 105, 150))
+	end
+	local long = part(parent, "box", V(0.32, 4.4, 0.25), BASE, rgb(255, 236, 190))
+	local short = part(parent, "box", V(0.46, 2.9, 0.25), BASE, rgb(255, 205, 110))
+	local moon = part(parent, "ball", V(2.6, 2.6, 2.6), BASE, rgb(236, 240, 255), true)
+	return function(t)
+		local grow = math.min(t * 1.4, 1)
+		local d = 11.5 * grow + 0.1
+		rim.Size, dial.Size = V(0.5, d + 0.9, d + 0.9), V(0.6, d, d)
+		rim.CFrame, dial.CFrame = BASE * at(face.X, face.Y, face.Z) * C, BASE * at(face.X, face.Y, face.Z - 0.1) * C
+		local left = (1 - math.clamp((t - 0.6) / 2.4, 0, 1)) ^ 2 -- сколько осталось до полуночи
+		for i, p in marks do
+			local a = i * pi / 6
+			p.CFrame = BASE * at(math.sin(a) * 4.8 * grow, face.Y + math.cos(a) * 4.8 * grow, face.Z - 0.5) * turn(0, 0, -a)
+			local lit = t > 0.8 + i * 0.18
+			p.Color = if lit then rgb(255, 224, 130) else rgb(110, 105, 150)
+			p.Material = if lit then Enum.Material.Neon else Enum.Material.SmoothPlastic
+		end
+		local wide = if t > 0.6 then 0 else -80
+		long.CFrame = BASE * at(0, face.Y + wide, face.Z - 0.7) * turn(0, 0, left * pi * 6) * at(0, 2, 0)
+		short.CFrame = BASE * at(0, face.Y + wide, face.Z - 0.9) * turn(0, 0, left * pi / 2) * at(0, 1.3, 0)
+		local rise = math.clamp((t - 2.6) / 1.4, 0, 1)
+		moon.CFrame = BASE * at(7.5, if rise > 0 then -2 + 12 * (1 - (1 - rise) ^ 3) else -80, 8.5)
+	end
+end
+-- Олень Аврора: за спиной из-под земли поднимается ледяной дворец, над ним полыхает северное сияние.
+function FINALES.avrora(parent)
+	local towers, bands = {}, {}
+	for i = 1, 7 do
+		local far = math.abs(i - 4)
+		local h = 9.5 - far * 1.9
+		local c = pick(i, { rgb(150, 222, 250), rgb(196, 240, 255), rgb(170, 200, 250) })
+		towers[i] = {
+			h = h, x = (i - 4) * 2.7, wait = far * 0.3,
+			body = part(parent, "box", V(2.1, h, 2.1), BASE, c),
+			tip = part(parent, "box", V(1.5, 1.5, 1.5), BASE, rgb(230, 250, 255), true),
+			lamp = part(parent, "box", V(0.8, 1.3, 0.2), BASE, rgb(255, 222, 140), true),
+		}
+	end
+	for i = 1, 30 do
+		bands[i] = part(parent, "box", V(1.1, 4.5, 0.2), BASE, pick(i // 10 + 1, { rgb(100, 245, 190), rgb(90, 200, 250), rgb(200, 130, 250) }), true, 0.35)
+	end
+	return function(t)
+		for _, w in towers do
+			local k = math.clamp((t - 0.2 - w.wait) / 0.9, 0, 1)
+			local up = 1 - (1 - k) ^ 3 + math.sin(k * pi) * 0.12
+			local y = -1 + w.h * (up - 0.5)
+			w.body.CFrame = BASE * at(w.x, if k > 0 then y else -80, 9) * turn(0, pi / 4, 0)
+			w.tip.CFrame = BASE * at(w.x, if k > 0 then y + w.h / 2 + 0.5 else -80, 9) * turn(0.6, t * 0.5, pi / 4)
+			w.lamp.CFrame = BASE * at(w.x, if t > 1.6 + w.wait * 2 then y + w.h * 0.2 else -80, 7.4)
+		end
+		for i, p in bands do
+			local band, u = (i - 1) // 10, ((i - 1) % 10 + 0.5) / 10
+			local grow = math.clamp((t - 1.2 - band * 0.35) / 1, 0, 1)
+			local x = (u - 0.5) * 24
+			p.CFrame = BASE * at(x, if grow > u * 0.6 then 11 + band * 1.6 + math.sin(x * 0.3 + t * 1.3 + band) * 1.5 else -80, 13 + band + math.cos(x * 0.25 + t) * 1.2) * turn(0, math.sin(x * 0.3 + t) * 0.3, 0)
+		end
+	end
+end
+-- Тирекс Вулкаша: за спиной вырастает вулкан, просыпается, открывает глаза и пускает в небо кольца дыма и салют из лавы.
+function FINALES.vulkasha(parent)
+	local tiers, streams, eyes, rings, bombs = {}, {}, {}, {}, {}
+	for i = 1, 7 do tiers[i] = part(parent, "tube", V(1.5, 1, 1), BASE, if i == 7 then rgb(255, 130, 40) else pick(i, { rgb(98, 80, 94), rgb(114, 92, 100) }), i == 7) end
+	for i = 1, 12 do streams[i] = part(parent, "ball", V(1.1, 1.1, 1.1), BASE, pick(i, { rgb(255, 120, 40), rgb(255, 186, 70) }), true) end
+	for i = 1, 2 do eyes[i] = { part(parent, "ball", V(1.7, 1.7, 1.7), BASE, rgb(255, 250, 236)), part(parent, "ball", V(0.9, 0.9, 0.9), BASE, rgb(40, 32, 44)) } end
+	for i = 1, 3 do
+		rings[i] = {}
+		for j = 1, 10 do rings[i][j] = part(parent, "ball", V(1, 1, 1), BASE, rgb(255, 214, 200), false, 0.2) end
+	end
+	for i = 1, 14 do bombs[i] = part(parent, "ball", V(0.7, 0.7, 0.7), BASE, pick(i, { rgb(255, 90, 40), rgb(255, 160, 50), rgb(255, 226, 110) }), true) end
+	return function(t)
+		local shiver = if t < 2.2 then math.sin(t * 50) * 0.06 else 0
+		for i, p in tiers do
+			local grow = math.clamp(t * 1.5 - (i - 1) * 0.22, 0, 1)
+			local d = (13 - i * 1.55) * grow + 0.05
+			p.Size = V(1.5, d, d)
+			p.CFrame = BASE * at(shiver, i * 1.4 - 1.8, 9.5) * UP
+		end
+		for i, p in streams do -- потёки ползут вниз
+			local k = (t * 0.22 + i / 12) % 1
+			local a = -pi / 2 + (i % 4 - 1.5) * 0.55
+			local r = 1.2 + k * 4.4
+			p.CFrame = if t > 1.7 then BASE * at(math.cos(a) * r, 7.4 - k * 8.6, 9.5 + math.sin(a) * r) else BASE * at(0, -80, 0)
+		end
+		local open = t > 2.2
+		for i, e in eyes do
+			local s = i * 2 - 3
+			e[1].CFrame = BASE * at(s * 1.25, if open then 4.8 else -80, 7.1)
+			e[2].CFrame = BASE * at(s * 1.25 + math.sin(t * 1.6) * 0.18, if open then 4.8 else -80, 6.4)
+		end
+		for i, ring in rings do
+			local k = ((t - 2.4) * 0.32 + i / 3) % 1
+			for j, p in ring do
+				local a = j * pi / 5
+				local r = 1.2 + k * 3
+				p.CFrame = if open then BASE * at(math.cos(a) * r, 9 + k * 8, 9.5 + math.sin(a) * r * 0.6) else BASE * at(0, -80, 0)
+				p.Transparency = 0.2 + k * 0.8
+			end
+		end
+		for i, p in bombs do
+			local k = ((t - 2.4) * 0.55 + i * 0.618) % 1
+			local a = i * 2.4
+			p.CFrame = if open then BASE * at(math.cos(a) * k * 9, 8.6 + 22 * k * (1 - k) - k * 7, 9 - math.abs(math.sin(a)) * k * 2) else BASE * at(0, -80, 0)
+		end
+	end
+end
+-- Орёл Турбин: за спиной зажигаются две взлётные полосы, по ним одна за другой взлетают машины и рисуют в небе разноцветные петли.
+function FINALES.turbin(parent)
+	local lights, planes, trails, rings = {}, {}, {}, {}
+	for i = 1, 20 do lights[i] = part(parent, "ball", V(0.5, 0.5, 0.5), BASE, if i % 2 == 0 then rgb(120, 240, 200) else rgb(255, 214, 110), true) end
+	local colors = { rgb(255, 90, 90), rgb(255, 200, 80), rgb(90, 210, 255) }
+	for i, c in colors do
+		planes[i] = { part(parent, "box", V(0.7, 0.7, 2.6), BASE, WHITE), part(parent, "box", V(3.4, 0.16, 0.8), BASE, c), part(parent, "box", V(0.14, 0.9, 0.6), BASE, c), part(parent, "ball", V(0.6, 0.6, 0.6), BASE, c, true) }
+		trails[i] = {}
+		for j = 1, 16 do trails[i][j] = part(parent, "ball", V(0.6, 0.6, 0.6), BASE, c, true, 0.2) end
+	end
+	for i = 1, 8 do rings[i] = part(parent, "ball", V(3, 3, 3), BASE, WHITE, false, 0.15) end
+	-- Путь: разбег по полосе, потом мёртвая петля
+	local function path(t: number, i: number): Vector3
+		local a = t * 2.1 - i * 0.75
+		local x = (i - 2) * 4.4
+		return V(x * 0.5 + math.sin(a) * 6.4 * (if i == 2 then -1 else 1), 7.4 - math.cos(a) * 4.6, 8 + i * 0.8)
+	end
+	return function(t)
+		for i, p in lights do -- огни разбегаются от орла вдаль
+			local side, far = (if i % 2 == 0 then 1 else -1), (i - 1) // 2
+			local on = math.clamp(t * 3 - far * 0.35, 0, 1)
+			local blink = if (t * 9 - far) % 5 < 1 then 1.7 else 1
+			p.Size = V(0.5, 0.5, 0.5) * math.max(on * blink, 0.05)
+			p.CFrame = BASE * at(side * (5.4 - far * 0.28), 0.1 + far * 0.12, far * 1.5 - 2)
+		end
+		for i, plane in planes do
+			local start = 0.9 + i * 0.35
+			local k = t - start
+			local here, ahead = path(k, i), path(k + 0.03, i)
+			local base = if k > 0 then CFrame.lookAt((BASE * at(here)).Position, (BASE * at(ahead)).Position) else BASE * at(0, -80, 0)
+			plane[1].CFrame = base
+			plane[2].CFrame = base * at(0, 0, 0.1)
+			plane[3].CFrame = base * at(0, 0.5, 1.1)
+			plane[4].CFrame = base * at(0, 0, -1.4)
+			for j, p in trails[i] do
+				local back = k - j * 0.085
+				p.CFrame = if back > 0 then BASE * at(path(back, i)) else BASE * at(0, -80, 0)
+				p.Transparency = 0.15 + j * 0.05
+			end
+		end
+		for i, p in rings do -- пушистые облака внизу расходятся
+			local a = i * pi / 4
+			local r = 3 + math.clamp(t * 1.2, 0, 1) * 5
+			p.CFrame = BASE * at(math.cos(a) * r, -0.7 + math.sin(t * 1.3 + i) * 0.2, 4.5 + math.sin(a) * r * 0.45)
+		end
+	end
+end
+-- Слон Галактион: за спиной раскрывается полосатый цирк, из-под купола шарят прожекторы, над ареной кружит карусель планет.
+function FINALES.galaktion(parent)
+	local panels, roof, flags, beams, planets, bulbs = {}, {}, {}, {}, {}, {}
+	local red, cream = rgb(232, 72, 100), rgb(255, 244, 224)
+	for i = 1, 13 do panels[i] = part(parent, "box", V(1.85, 8, 0.4), BASE, if i % 2 == 0 then cream else red) end
+	for i = 1, 6 do roof[i] = part(parent, "tube", V(1.05, 1, 1), BASE, if i % 2 == 0 then cream else red) end
+	for i = 1, 2 do flags[i] = part(parent, "box", if i == 1 then V(0.2, 2.6, 0.2) else V(2, 1.1, 0.12), BASE, if i == 1 then WHITE else GOLD) end
+	for i = 1, 2 do beams[i] = part(parent, "box", V(1.1, 15, 0.2), BASE, rgb(255, 240, 180), true, 0.75) end
+	local colors = { rgb(255, 150, 90), rgb(110, 210, 255), rgb(150, 230, 150), rgb(255, 150, 210), rgb(255, 226, 110) }
+	for i, c in colors do planets[i] = { part(parent, "ball", V(1, 1, 1) * (1.1 + i % 3 * 0.25), BASE, c), part(parent, "tube", V(0.1, 2.5, 2.5), BASE, c:Lerp(WHITE, 0.5), false, 0.2) } end
+	for i = 1, 14 do bulbs[i] = part(parent, "ball", V(0.55, 0.55, 0.55), BASE, if i % 2 == 0 then GOLD else rgb(255, 130, 200), true) end
+	return function(t)
+		local open = math.clamp(t * 1.1, 0, 1)
+		open = open * open * (3 - 2 * open)
+		for i, p in panels do -- шатёр раздвигается от середины
+			local a = (i - 7) * 0.2 * open
+			p.CFrame = BASE * at(math.sin(a) * 11, 3 * open - 4 * (1 - open), 1.4 + math.cos(a) * 9) * turn(0, a, 0)
+		end
+		for i, p in roof do
+			local k = math.clamp(t * 1.6 - 0.8 - i * 0.12, 0, 1)
+			local d = (23 - i * 3.6) * k + 0.05
+			p.Size = V(1.05, d, d)
+			p.CFrame = if k > 0 then BASE * at(0, 6.6 + i * 1, 10.6) * UP else BASE * at(0, -80, 0)
+		end
+		local up = t > 1.9
+		flags[1].CFrame = BASE * at(0, if up then 14.4 else -80, 10.6)
+		flags[2].CFrame = BASE * at(1.1, if up then 15.2 else -80, 10.6) * turn(0, math.sin(t * 6) * 0.25, 0)
+		for i, p in beams do
+			local side = i * 2 - 3
+			p.CFrame = if t > 1.4 then BASE * at(side * 7.6, 10, 5.4) * turn(0, 0, side * -0.5 + math.sin(t * 1.5 + i * 2) * 0.3) * at(0, -7.5, 0) else BASE * at(0, -80, 0)
+		end
+		for i, p in planets do
+			local a = t * 1.1 + i * pi * 2 / 5
+			local r = 6.2 * math.clamp(t - 1.2, 0, 1)
+			local spot = if t > 1.2 then BASE * at(math.cos(a) * r, 5.4 + math.sin(a * 2) * 0.7, 3 + math.sin(a) * r * 0.42) else BASE * at(0, -80, 0)
+			p[1].CFrame = spot
+			p[2].CFrame = spot * turn(0.35, 0, 0.3) * UP
+		end
+		for i, p in bulbs do -- лампочки бегут по краю арены
+			local a = pi * (i - 0.5) / 14
+			local on = if (math.floor(t * 8) + i) % 3 == 0 then 1.7 else 1
+			p.Size = V(0.55, 0.55, 0.55) * on
+			p.CFrame = BASE * at(math.cos(a) * 7.4, 0.1, 1 + math.sin(a) * 5.4)
+		end
+	end
+end
 PetRoom.FINALES = FINALES
+local EPICS, MORE = PetFinales(part, BASE) -- у эпических концовки поменьше, MORE: добавки к легендарным
+PetRoom.MORE = MORE
+PetRoom.EPICS = EPICS
 
 -- Состояние ----------------------------------------------------------------------
 local opened = false
@@ -367,7 +683,7 @@ local accent = rgb(90, 220, 255)
 
 type Show = {
 	pet: Pets.Pet, body: any, t: number, wait: number, props: { any }, folder: Folder, color: Color3,
-	finale: ((number, CFrame) -> ())?, nextCue: number, cues: { { any } }, dark: boolean, landed: boolean,
+	finale: ((number, CFrame) -> ())?, epicAt: number?, more: ((number) -> ())?, nextCue: number, cues: { { any } }, dark: boolean, landed: boolean,
 }
 local show: Show? = nil
 local shake, flash = 0, 0
@@ -390,6 +706,20 @@ local function paint(color: Color3)
 	pedestal.Color = rgb(52, 58, 104):Lerp(color, 0.1)
 end
 
+-- power: от 0 до 1, box: где стоит сундук.
+local function shine(power: number, box: CFrame)
+	for i, p in shafts do
+		p.Transparency = if power <= 0 then 1 else 1 - power * (if i % 2 == 0 then 0.55 else 0.35)
+		if power > 0 then
+			local long = 4 + power * 9
+			p.Size = V(p.Size.X, long, 0.12)
+			p.CFrame = box * at(0, 2.1, 0.2) * turn(0, 0, (i - 5) * 0.17 + math.sin(clock * 1.4 + i) * 0.05) * at(0, long / 2, 0)
+		end
+	end
+	column.Transparency = if power <= 0 then 1 else 1 - power * 0.3
+	column.CFrame = box * at(0, 8, 0) * UP
+end
+
 local function clearShow()
 	if show then
 		show.body.model:Destroy()
@@ -402,6 +732,7 @@ local function clearShow()
 	for _, p in waves do
 		p.Transparency = 1
 	end
+	shine(0, CFrame.identity)
 	for _, bolt in bolts do
 		bolt.born = -9
 	end
@@ -447,6 +778,8 @@ function PetRoom.close()
 	table.clear(hazes)
 end
 
+local decor: Folder? = nil
+local decors: { [string]: Folder } = {}
 -- Поставить сундук. Новый падает сверху.
 function PetRoom.chest(id: string)
 	clearShow()
@@ -457,6 +790,17 @@ function PetRoom.chest(id: string)
 		chest = ChestModel.new(id)
 		chest.model.Parent = stage
 		chestId, chestT = id, 0
+		-- Комната карты: собираем один раз, потом только меняем.
+		if decor then
+			decor.Parent = nil
+		end
+		decor = decors[id] or PetDecor.new(id, BASE)
+		decors[id] = decor :: Folder
+		decor.Parent = stage
+		for _, p in shafts do
+			p.Color = ChestModel.glow[id]:Lerp(WHITE, 0.45)
+		end
+		column.Color = ChestModel.glow[id]
 	end
 	paint(ChestModel.glow[id])
 end
@@ -593,9 +937,11 @@ local function updateShow(s: Show, dt: number)
 			local spin = if legend then ease((t - 1.5) / 4) ^ 2 * 26 else 0
 			local shrink = if legend then 1 - ease((t - wait + 0.4) / 0.4) * 0.75 else 1 + math.sin(t * 22) * 0.03 * k
 			ChestModel.pose(chest, BASE * at(math.sin(t * 47) * power, lift, 0) * turn(0, spin, math.sin(t * 39) * power * 0.3), k * 0.12 * math.abs(math.sin(t * 16)), shrink)
+			shine(ease((k - 0.35) / 0.65) * (0.4 + 0.25 * math.abs(math.sin(t * 16))), BASE * at(0, lift, 0)) -- свет рвётся наружу всё сильнее
 		else
 			local k = ease((t - wait) / 0.35)
 			local gone = ease((t - wait - 0.35) / 0.4)
+			shine(math.min(k * 1.6, 1) * (1 - ease((t - wait - 0.2) / 0.7)), BASE * at(0, if legend then 3 else 0, 0))
 			ChestModel.pose(chest, BASE * at(0, (if legend then 3 else 0) - gone * 2, gone * 3), k, 1 - gone * 0.98)
 			if gone >= 1 then
 				ChestModel.pose(chest, BASE * at(0, -80, 0), 0)
@@ -652,6 +998,15 @@ local function updateShow(s: Show, dt: number)
 		PetModel.shade(s.body, false)
 		local make = FINALES[s.pet.id]
 		s.finale = if make then make(s.folder) else nil
+		s.more = if MORE[s.pet.id] then MORE[s.pet.id](s.folder) else nil
+	end
+	-- Эпический встал на место: за спиной вырастает его концовка.
+	if not legend and EPICS[s.pet.id] and after > ENTER + 0.2 then
+		if not s.finale then
+			s.finale = EPICS[s.pet.id](s.folder)
+			s.epicAt = after
+		end
+		(s.finale :: any)(after - (s.epicAt or 0), place)
 	end
 	-- Предметы вокруг
 	local since = after - (if legend then ENTER + 0.4 else 0.5)
@@ -661,7 +1016,10 @@ local function updateShow(s: Show, dt: number)
 			local px, py, pz, ps = move(i, n, since)
 			PetModel.place(p, BASE * at(px, py, pz) * turn(since * 1.2 + i, since * 1.7 + i * 2, 0), {}, math.max(ps * size, 0.02))
 		end
-		if s.finale then
+		if s.more then
+			s.more(since)
+		end
+		if s.finale and legend then
 			s.finale(since, place)
 		end
 	end
@@ -685,6 +1043,7 @@ function PetRoom.update(dt: number)
 		local beat = (chestT % 3.4) / 0.6
 		local hop = if chestT > 1 and beat < 1 then math.sin(beat * pi) else 0
 		ChestModel.pose(chest, BASE * at(0, (1 - fall * fall) * 9 + hop * 0.6, 0) * turn(0, math.sin(chestT * 0.8) * 0.28, math.sin(beat * pi * 3) * hop * 0.07), hop * 0.16, 1)
+		shine(hop * 0.35, BASE * at(0, hop * 0.6, 0))
 	end
 	for _, star in stars do
 		star.part.Transparency = 0.45 + 0.45 * math.sin(clock * 2 + star.phase * 1.7)
@@ -698,6 +1057,9 @@ function PetRoom.update(dt: number)
 	end
 	shake = math.max(shake - dt * 1.8, 0)
 	flash = math.max(flash - dt * 2.6, 0)
+	if Players.LocalPlayer:GetAttribute("Calm") then -- игрок выключил тряску и вспышки
+		shake, flash = 0, 0
+	end
 	PetRoom.flash = flash
 	local wantedEye, wantedFocus = BROWSE_EYE, BROWSE_FOCUS
 	if show then

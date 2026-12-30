@@ -29,7 +29,7 @@ assert(Rules.standings(r.racers)[1].id == 1)
 
 -- Б проходит всё первым и побеждает. А добирает время и остаётся вторым.
 for i = 1, #Level.routes do
-	now += Rules.minTime(i) + 0.1
+	now += Rules.minTime(i, r.map) + 0.1
 	assert(Rules.deliver(r, 2, i, now), "честная доставка должна засчитаться")
 end
 assert(Rules.standings(r.racers)[1].id == 2)
@@ -84,7 +84,7 @@ local function start(state, count, at)
 end
 local function finish(state, id, at)
 	for i = 1, #Level.routes do
-		at += Rules.minTime(i) + 0.1
+		at += Rules.minTime(i, r.map) + 0.1
 		assert(Rules.deliver(state, id, i, at))
 	end
 	return at
@@ -145,5 +145,34 @@ Rules.leave(r, 2)
 Rules.tick(r, r.startAt, 0)
 Rules.tick(r, r.startAt, 0)
 assert(r.phase == "idle")
+
+-- Карту выбирают голосами. Чужое название карты голосом не считается.
+local function vote(maps)
+	local s = Rules.new()
+	for id, map in maps do Rules.join(s, id, "И", if map == "-" then nil else map) end
+	return Rules.pickMap(s), s
+end
+assert(vote({ "garden", "moscow", "moscow" }) == "moscow" and vote({ "abyss", "garden" }) == "abyss" and vote({ "-", "village" }) == "village")
+assert(vote({ "луна", "-" }) == Level.ids[1])
+local _, s = vote({ "-", "-" })
+s.round = 3
+assert(Rules.pickMap(s) == Level.ids[4], "без голосов карты идут по кругу")
+-- На каждой карте гонку можно честно проехать, награда по местам.
+for _, map in Level.ids do
+	local g = Rules.new()
+	for id = 1, 3 do Rules.join(g, id, "И" .. id, map) end
+	Rules.tick(g, 0, 3) Rules.tick(g, 0, 3) Rules.tick(g, g.startAt, 3)
+	assert(g.map == map and g.phase == "running")
+	local at = g.startAt
+	for i = 1, #Level.routesOf(map) do
+		assert(not Rules.deliver(g, 1, i, at + Rules.minTime(i, map) * 0.9), "слишком быстро")
+		at += Rules.minTime(i, map) + 0.1
+		assert(Rules.deliver(g, 1, i, at))
+	end
+	assert(Rules.deliver(g, 2, 1, at))
+	Rules.leave(g, 3)
+	Rules.tick(g, at + Config.RaceLast, 3)
+	assert(g.results[1].coins == Rules.COINS[1] and g.results[2].coins == Rules.COINS_PART and g.results[3].coins == 0)
+end
 
 return "OK: правила гонки"

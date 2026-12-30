@@ -1,4 +1,5 @@
 -- Виджет подсказки о дорожном покрытии, подключается только для уровня «Деревня».
+local setText = require(script.Parent:WaitForChild("SetText"))
 local Widget = {}
 function Widget.new(gui)
 	local label = Instance.new("TextLabel")
@@ -22,9 +23,9 @@ function Widget.update(label, state, surface)
 	if state ~= "drive" then label.Visible = false; return end
 	label.Visible = surface == "mud" or surface == "pothole"
 	if surface == "mud" then
-		label.Text = "ГРЯЗЬ · скорость ограничена"
+		setText(label, "ГРЯЗЬ · скорость ограничена")
 	elseif surface == "pothole" then
-		label.Text = "ЯМА · сильное замедление"
+		setText(label, "ЯМА · сильное замедление")
 	end
 end
 return Widget

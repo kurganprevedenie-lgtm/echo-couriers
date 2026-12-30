@@ -1,3 +1,3 @@
 return function()
-	return require(script.Parent.Parent:WaitForChild("KitchenCharacterFactory"))("lumen")
+	return require(script.Parent.Parent:WaitForChild("CastFactory"))("KitchenCast", "lumen")
 end

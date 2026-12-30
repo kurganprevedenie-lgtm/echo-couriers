@@ -1,7 +1,14 @@
 -- Правила питомцев: что лежит в сохранении игрока, как открывается сундук, за что дают монеты и спины.
 -- Без Roblox API: решает только сервер (Pets.server.luau), тест tests/pets.luau проверяет без Studio.
 local Pets = require("./Pets")
+local Postcards = require("./Postcards")
+local Friends = require("./Friends")
 local Shop = require("./Shop")
+local Quests = require("./Quests")
+local Season = require("./Season")
+local Skins = require("./Skins")
+local Stars = require("./Stars")
+local Twist = require("./Twist")
 
 export type Profile = {
 	version: number, coins: number, free: number, keys: number,
@@ -10,11 +17,23 @@ export type Profile = {
 	pity: { [string]: number }, opened: number,
 	day: number, streak: number, today: number, -- today: сколько монет заработано за день
 	codes: { [string]: boolean }, bought: { [string]: boolean }, receipts: { string },
+	trips: number, -- сколько посылок доставлено за всё время
+	maps: { [string]: Stars.Best }, -- звёзды и рекорды
+	quests: Quests.Progress, -- задания дня
+	skins: { [string]: boolean }, skin: string, -- машины
+	signs: { [string]: boolean }, -- знаки у имени из сезонов
+	season: Season.Progress,
+	friends: { [string]: number }, -- кому сколько посылок привёз
+	funnel: number, -- до какой ступени статистики дошёл
+	calm: boolean, -- без тряски камеры и вспышек
+	twist: Twist.Progress, -- «Смена дня»
+	cards: { [string]: boolean }, -- найденные открытки
 }
 
 local PetRules = {
 	COINS_TRIP = 20, -- за доставку
 	COINS_SHIFT = 100, -- за всю смену
+	TRICKS_TRIP = 30, -- больше этого за трюки в одной поездке не дают
 	COINS_DAY = 4000, -- больше этого в день не дают: так накрутка не имеет смысла
 	TRIP_TIME = 4, -- доставки чаще не засчитываем, секунды
 	FREE_DAY = 3,
@@ -26,7 +45,7 @@ local PetRules = {
 
 function PetRules.new(): Profile
 	return { version = 1, coins = 200, free = 0, keys = 0, pets = {}, worn = {}, trails = {}, trail = "", pity = {}, opened = 0,
-		day = 0, streak = 0, today = 0, codes = {}, bought = {}, receipts = {} }
+		day = 0, streak = 0, today = 0, codes = {}, bought = {}, receipts = {}, trips = 0, maps = {}, quests = Quests.new(), skins = {}, skin = "", signs = {}, season = Season.new(), friends = {}, funnel = 0, calm = false, twist = Twist.new(), cards = {} }
 end
 
 -- Старое сохранение без новых полей не ломается.
@@ -39,6 +58,24 @@ function PetRules.repair(saved: any): Profile
 			end
 		end
 	end
+	-- Испорченные числа и питомцы, которых в игре больше нет, не должны ломать вход и выдачу монет.
+	for _, key in { "coins", "free", "keys", "trips", "opened", "today" } do
+		local n = fresh[key]
+		fresh[key] = if n == n and n >= 0 and n < 1e12 then math.floor(n) else 0
+	end
+	local worn = {}
+	for _, id in fresh.worn do
+		if type(id) == "string" and Pets.byId[id] and fresh.pets[id] then
+			table.insert(worn, id)
+		end
+	end
+	fresh.worn = worn
+	fresh.maps = Stars.repair(fresh.maps)
+	fresh.quests = Quests.repair(fresh.quests)
+	fresh.twist = Twist.repair(fresh.twist)
+	fresh.cards = Postcards.repair(fresh.cards)
+	fresh.season = Season.repair(fresh.season)
+	fresh.friends = Friends.repair(fresh.friends, fresh.maps)
 	return fresh
 end
 
@@ -70,6 +107,44 @@ function PetRules.earn(p: Profile, base: number, vip: boolean): number
 	p.coins += amount
 	p.today += amount
 	return amount
+end
+
+-- Монеты за трюки. Их считает игра игрока, поэтому верим только в меру: чем больше эхо на дороге, тем выше потолок.
+function PetRules.trickCoins(route: number, points: any): number
+	if type(points) ~= "number" or points ~= points or math.abs(points) == math.huge then
+		return 0
+	end
+	return math.clamp(math.floor(points), 0, math.min((route - 1) * 8, PetRules.TRICKS_TRIP))
+end
+
+-- Событие для заданий дня: сразу выдаёт награду. list: { { event, amount, map? } }. Возвращает, что показать игроку, или nil.
+function PetRules.quest(p: Profile, list: { any }): any
+	local texts, coins, spins = {}, 0, 0
+	for _, entry in list do
+		local done, got, all = Quests.event(p.quests, entry[1], entry[2], entry[3])
+		for _, text in done do
+			table.insert(texts, text)
+		end
+		coins += got
+		if all then
+			spins += Quests.SPINS
+		end
+	end
+	if #texts == 0 then
+		return nil
+	end
+	p.coins += coins -- сверх дневного предела: заданий всего три
+	PetRules.addFree(p, spins)
+	return { texts = texts, coins = coins, spins = spins }
+end
+
+-- «Смена дня» пройдена: награда за первый раз сверх дневного предела. Возвращает итог для экрана.
+function PetRules.twist(p: Profile, day: number, time: number, limit: number): any
+	local result = Twist.finish(p.twist, day, time, limit)
+	p.coins += result.coins
+	p.keys += result.keys
+	PetRules.addFree(p, result.spins)
+	return result
 end
 
 -- Какой питомец выпал. random: число от 0 до 1. sure: легендарный гарантирован.
@@ -159,6 +234,19 @@ function PetRules.wear(p: Profile, id: string, slots: number): boolean
 	return true
 end
 
+-- Опыт сезонного пути. Возвращает только что выданные ступени.
+function PetRules.season(p: Profile, xp: number): { { step: number, gold: boolean } }
+	p.season.xp += xp
+	return Season.collect(p, function(spins)
+		PetRules.addFree(p, spins)
+	end)
+end
+
+-- Машина: надеть, снять, купить за монеты или открыть за звёзды. Возвращает причину отказа.
+function PetRules.useSkin(p: Profile, id: string): string?
+	return Skins.press(p, id, Stars.total(p.maps))
+end
+
 function PetRules.useTrail(p: Profile, id: string): boolean
 	if id ~= "" and not p.trails[id] then
 		return false
@@ -181,6 +269,14 @@ function PetRules.grant(p: Profile, item: Shop.Item, receipt: string)
 	for _, id in item.trails or {} do
 		p.trails[id] = true
 		p.trail = id
+	end
+	for _, id in item.skins or {} do
+		p.skins[id] = true
+		p.skin = id
+	end
+	if item.season == Season.ID then
+		p.season.gold = true
+		PetRules.season(p, 0) -- сразу отдаём пройденные ступени
 	end
 	for _, id in item.pets or {} do
 		-- Набор не повышает уровень тем, кого уже купили отдельно.

@@ -24,12 +24,12 @@ task.spawn(function()
 	askRemote = net:WaitForChild("Ask")
 end)
 
-function PetData.ask(action: string, a: any?, b: any?): any
+function PetData.ask(action: string, a: any?, b: any?, c: any?): any
 	if not askRemote then
 		return nil
 	end
 	local ok, result = pcall(function()
-		return askRemote:InvokeServer(action, a, b)
+		return askRemote:InvokeServer(action, a, b, c)
 	end)
 	return if ok then result else nil
 end
@@ -46,20 +46,24 @@ task.spawn(function()
 end)
 
 -- Доставка: сервер сам решает, сколько монет дать.
-function PetData.trip(map: string, route: number)
-	task.spawn(PetData.ask, "trip", map, route)
+function PetData.trip(map: string, route: number, report: { tricks: number, time: number?, crashes: number?, twist: boolean? })
+	task.spawn(PetData.ask, "trip", map, route, report)
 end
 
 -- Можно ли показать товар: номер есть или мы в Studio, и сундуки за Robux разрешены в стране игрока.
 function PetData.offered(item: Shop.Item): boolean
 	local view = PetData.view
-	return view ~= nil and view.saves and (item.id ~= 0 or RunService:IsStudio()) and (view.paid or not item.random)
+	return view ~= nil and view.saves and Shop.onSale(item, workspace:GetServerTimeNow()) and (item.id ~= 0 or RunService:IsStudio()) and (view.paid or not item.random)
 end
 
 function PetData.owned(item: Shop.Item): boolean
 	local view = PetData.view
 	if not view then
 		return false
+	end
+	-- Все вещи из товара уже есть: второй раз не продаём.
+	if Shop.complete(item, view) then
+		return true
 	end
 	return if item.kind == "pass" then view.passes[item.key] == true else item.once == true and view.bought[item.key] == true
 end

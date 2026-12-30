@@ -263,6 +263,8 @@ local GROUPS = {
 	Pearl = "extra",
 	-- «Садовый квартал»
 	Wing_L = "wingL", Wing_R = "wingR",
+	-- «Ледяной порт»
+	Hold_L = "armL", Hold_R = "armR", Toy = "extra",
 }
 
 local kit = {
@@ -275,10 +277,18 @@ local kit = {
 }
 -- Для каждой карты свой список. На «Доке 7» работает shows из этого файла.
 local byLevel: { [string]: { [string]: Show } } = {
+	kitchen = require(script.Parent:WaitForChild("KitchenDances"))(kit),
 	garden = require(script.Parent:WaitForChild("GardenDances"))(kit),
 	moscow = require(script.Parent:WaitForChild("MoscowDances"))(kit),
 	abyss = require(script.Parent:WaitForChild("AbyssDances"))(kit),
 	village = require(script.Parent:WaitForChild("VillageDances"))(kit),
+	attic = require(script.Parent:WaitForChild("AtticDances"))(kit),
+	mine = require(script.Parent:WaitForChild("MineDances"))(kit),
+	aul = require(script.Parent:WaitForChild("AulDances"))(kit),
+	iceport = require(script.Parent:WaitForChild("PortDances"))(kit),
+	volcano = require(script.Parent:WaitForChild("VolcanoDances"))(kit),
+	airport = require(script.Parent:WaitForChild("AirportDances"))(kit),
+	lunapark = require(script.Parent:WaitForChild("LunaDances"))(kit),
 }
 
 function Dances.get(id: string): Show

@@ -1,7 +1,7 @@
 """Собирает персонажей «Чердака», «Деревни» и «Аула» из простых деталей.
-Чердак и деревня: python3 maps/characters/build.py
+Чердак, деревня и шахта: python3 maps/characters/build.py
 Аул: python3 maps/characters/build.py файл_уровня.rbxlx (меняет персонажей прямо в этом файле)
-Персонажи: t_*.py чердак, v_*.py деревня, a_*.py аул. Инструменты в geo.py, folk.py, bot.py, рост в cast.py."""
+Персонажи: t_*.py чердак, v_*.py деревня, m_*.py шахта, a_*.py аул. Инструменты в geo.py, folk.py, bot.py, рост в cast.py."""
 import json, pathlib, re, sys
 from xml.sax.saxutils import escape, unescape
 sys.dont_write_bytecode = True
@@ -21,6 +21,14 @@ def attic():
         out += [f'\t\t{{"{n}","{s}",{nums(size(z))},{nums(cf)},{nums(c)},"{m}"}},' for n, s, z, cf, c, m in rows]
         out.append("\t},")
     (SHARED / "AtticCharacterData.luau").write_text("\n".join(out + ["}", ""]))
+
+def lazy(group):  # каждый персонаж в своём файле src/shared/MineCast/id.luau: грузится, только когда нужен
+    folder = SHARED / f"{group.capitalize()}Cast"
+    folder.mkdir(exist_ok=True)
+    for key, rows in cast.build(None, group).items():
+        out = ["-- Собрано программой maps/characters/build.py. Руками не менять.", "-- Детали: имя, форма, размер, место, цвет, материал. По имени танец знает, что двигать.", "return {"]
+        out += [f'\t{{"{n}","{s}",{nums(size(z))},{nums(cf)},{nums(c)},"{m}"}},' for n, s, z, cf, c, m in rows]
+        (folder / f"{key}.luau").write_text("\n".join(out + ["}", ""]))
 
 def village():
     for key, rows in cast.build(None, "village").items():
@@ -65,3 +73,6 @@ if len(sys.argv) > 1:
 else:
     attic()
     village()
+    lazy("mine")
+    lazy("aul")
+    lazy("kitchen")

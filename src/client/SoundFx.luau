@@ -133,11 +133,40 @@ end
 function SoundFx.crash()
 	play(IDS.boom, 0.14, 2.2 * vary(0.12), 0.35)
 	play(IDS.thud, 0.45, 0.55, 0.4)
+	task.delay(0.12, play, IDS.spring, 0.1, vary(0.2), 0.6) -- смешное «боинг»
+end
+
+-- Авария в параде: тише обычной, их там много.
+function SoundFx.bump()
+	play(IDS.thud, 0.22, 0.7 * vary(0.15), 0.35)
+	play(IDS.spring, 0.06, vary(0.25), 0.5)
+end
+
+-- Впритирку: лёгкий свист и колокольчик, в серии всё выше.
+function SoundFx.trick(combo: number)
+	play(IDS.whoosh, 0.12, 1.7, 0.4)
+	task.delay(0.05, play, IDS.bell, 0.16, 0.9 + combo * 0.18, 0.5)
+end
+
+-- Снимок: два тихих щелчка.
+function SoundFx.shutter()
+	play(IDS.thud, 0.12, 2.4, 0.12)
+	task.delay(0.09, play, IDS.thud, 0.09, 3, 0.12)
 end
 
 function SoundFx.explosion()
 	play(IDS.boom, 0.4, 0.9, 2.2)
 	play(IDS.thud, 0.4, 0.4, 0.7)
+end
+
+-- Машина отскочила от края кратера и полетела: мягкая пружина и долгий тихий свист. Села: лёгкий шлепок.
+function SoundFx.hopUp()
+	play(IDS.spring, 0.09, 0.8 * vary(0.08), 0.6)
+	play(IDS.whoosh, 0.07, 0.7, 1.1)
+end
+
+function SoundFx.hopDown()
+	play(IDS.thud, 0.16, 1.2 * vary(0.1), 0.3)
 end
 
 function SoundFx.pickup()
@@ -164,6 +193,11 @@ function SoundFx.tripStart(size: number)
 	else
 		play(IDS.tripSpare, 0.35, 1.25, 1.75)
 	end
+end
+
+-- Звезда за смену: каждая следующая выше.
+function SoundFx.star(index: number)
+	play(IDS.bell, 0.25, 0.8 + index * 0.25, 0.9)
 end
 
 function SoundFx.tick(left: number)
@@ -196,7 +230,7 @@ function SoundFx.confetti()
 end
 
 -- Тихий фон места: станция, город, птицы, вода. Нарастает плавно.
-local BACKS = { dock = { "spaceHum", 0.05 }, moscow = { "city", 0.06 }, garden = { "birds", 0.12 }, abyss = { "underwater", 0.16 }, village = { "birds", 0.12 } }
+local BACKS = { dock = { "spaceHum", 0.05 }, moscow = { "city", 0.06 }, garden = { "birds", 0.12 }, abyss = { "underwater", 0.16 }, village = { "birds", 0.12 }, iceport = { "wind", 0.05 }, volcano = { "birds", 0.1 }, airport = { "birds", 0.1 }, lunapark = { "spaceHum", 0.04 } }
 function SoundFx.ambience(id: string)
 	tone.HighGain = if id == "abyss" then -9 else 0
 	local back = BACKS[id]

@@ -6,10 +6,13 @@ local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local Config = require(Shared:WaitForChild("Config"))
+local Level = require(Shared:WaitForChild("Level"))
 local Sounds = require(script.Parent:WaitForChild("Sounds"))
+local setText = require(script.Parent:WaitForChild("SetText"))
+local Pad = require(script.Parent:WaitForChild("Pad")) -- раньше меню: в нём тоже можно выбирать с геймпада
 
 export type View = {
-	state: string, -- ready | drive | cheer | scene | boom | grid | over
+	state: string, -- ready | drive | cheer | scene | boom | grid | parade | photo | over
 	battery: number,
 	routeIndex: number,
 	routeCount: number,
@@ -17,6 +20,7 @@ export type View = {
 	line: string,
 	crashes: number,
 	race: boolean, -- идёт гонка
+	hint: boolean?, -- на экране подсказка новичка, управление объясняет она
 	surface: string?,
 }
 
@@ -35,6 +39,9 @@ timer.BackgroundTransparency = 1
 timer.TextSize = 42
 timer.Font = Enum.Font.GothamBlack
 timer.Parent = gui
+
+local timerScale = Instance.new("UIScale")
+timerScale.Parent = timer
 
 local label = Instance.new("TextLabel")
 label.AnchorPoint = Vector2.new(0.5, 0)
@@ -122,13 +129,23 @@ badge.TextSize = 17
 badge.TextColor3 = ink
 badge.Text = "ДОК 7"
 badge.Parent = flap
+local wings: { [Frame]: { x: number, direction: number } } = {}
 for _, direction in { -1, 1 } do
 	for row = 0, 2 do
 		local width = 23 - row * 5
 		local x = if direction == 1 then 163 else 93 - width
-		panel(flap, "Wing", x, 9 + row * 5, width, 3, cream, 2)
+		wings[panel(flap, "Wing", x, 9 + row * 5, width, 3, cream, 2)] = { x = x, direction = direction }
 	end
 end
+-- Длинное название карты раздвигает полоски, чтобы они не лежали на буквах.
+local function spread()
+	local shift = math.clamp(badge.TextBounds.X / scale.Scale / 2 - 31, 0, 24)
+	for wing, home in wings do
+		wing.Position = UDim2.fromOffset(home.x + home.direction * shift, wing.Position.Y.Offset)
+	end
+end
+badge:GetPropertyChangedSignal("TextBounds"):Connect(spread)
+spread()
 
 local pocket = panel(bag, "BatteryPocket", 12, 53, 240, 30, ink, 8)
 local track = panel(pocket, "Track", 9, 8, 222, 14, webbing, 4)
@@ -140,7 +157,7 @@ for i = 1, 9 do
 	panel(track, "Divider", math.round(222 * i / 10) - 1, 0, 2, 14, ink, 0)
 end
 
-local shown = Config.Battery
+local shown = Level.battery
 local lastUpdate = os.clock()
 
 local function updateBattery(charge: number)
@@ -153,9 +170,9 @@ local function updateBattery(charge: number)
 	else
 		shown += (charge - shown) * (1 - math.exp(-12 * elapsed))
 	end
-	local ratio = charge / Config.Battery
+	local ratio = charge / Level.battery
 	local color = if ratio <= 0.2 then critical elseif ratio <= 0.5 then low else full
-	fill.Size = UDim2.fromScale(math.clamp(shown / Config.Battery, 0, 1), 1)
+	fill.Size = UDim2.fromScale(math.clamp(shown / Level.battery, 0, 1), 1)
 	fill.BackgroundColor3 = color
 	local left = math.ceil(charge)
 	timer.TextColor3 = color
@@ -164,11 +181,11 @@ end
 
 -- Пока меню открыто, Main ждёт загрузки Ui и ещё не принимает команды езды.
 gui.Enabled = false
-local wantsRace, level = require(script.Parent:WaitForChild("UiMenu")).show(bag, panel)
+local wantsRace, level, twist = require(script.Parent:WaitForChild("UiMenu")).show(bag, panel)
 gui.Enabled = true
 lastUpdate = os.clock()
 
-local Ui = { wantsRace = wantsRace, level = level }
+local Ui = { wantsRace = wantsRace, level = level, twist = twist :: number? } -- twist: день, если выбрали «Смену дня»
 local VillageTerrainWidget = require(script.Parent:WaitForChild("UiVillageTerrain"))
 local terrainLabel = VillageTerrainWidget.new(gui)
 
@@ -187,8 +204,22 @@ retry.BackgroundColor3 = ink
 retry.BackgroundTransparency = 0.15
 retry.TextColor3 = cream
 retry.TextSize = 15
-retry.Font = Enum.Font.GothamBold
-retry.Text = `R: на старт\n−{Config.RetryCost} с`
+retry.Font = Enum.Font.GothamBlack
+local retryEdge = Instance.new("UIStroke") -- рамка как у остальных кнопок
+retryEdge.ApplyStrokeMode, retryEdge.Color, retryEdge.Thickness = Enum.ApplyStrokeMode.Border, webbing, 3
+retryEdge.Parent = retry
+local phone = UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
+retry.Text = if phone then `Заново\n−{Config.RetryCost} с` else `R: на старт\n−{Config.RetryCost} с`
+if phone then
+	-- Внизу лежат пальцы: случайное касание стоило бы двух секунд.
+	retry.AnchorPoint, retry.Size = Vector2.zero, UDim2.fromOffset(92, 44)
+	-- Телефон стоймя узкий: там кнопка под названием поездки, а не рядом.
+	local function fitRetry()
+		retry.Position = UDim2.fromOffset(14, if gui.AbsoluteSize.X < 560 then 122 else 8)
+	end
+	gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(fitRetry)
+	fitRetry()
+end
 retry.Parent = gui
 local retryCorner = Instance.new("UICorner")
 retryCorner.CornerRadius = UDim.new(0, 10)
@@ -200,17 +231,17 @@ function Ui.addSeconds(amount: number)
 	local pop = Instance.new("TextLabel")
 	pop.Name = "Seconds"
 	pop.AnchorPoint = Vector2.new(0.5, 1)
-	pop.Position = UDim2.new(0.5, 0, 1, -100)
+	pop.Position = UDim2.new(0.5, 0, 1, -100 * scale.Scale)
 	pop.Size = UDim2.fromOffset(200, 44)
 	pop.BackgroundTransparency = 1
 	pop.TextStrokeTransparency = 0.3
-	pop.TextSize = 38
+	pop.TextSize = 38 * scale.Scale
 	pop.Font = Enum.Font.GothamBlack
 	pop.TextColor3 = if amount > 0 then full else critical
 	pop.Text = if amount > 0 then `+{amount} с` else `−{-amount} с`
 	pop.Parent = gui
 	TweenService:Create(pop, TweenInfo.new(1.2, Enum.EasingStyle.Quad, Enum.EasingDirection.In), {
-		Position = UDim2.new(0.5, 0, 1, -160),
+		Position = UDim2.new(0.5, 0, 1, -160 * scale.Scale),
 		TextTransparency = 1,
 		TextStrokeTransparency = 1,
 	}):Play()
@@ -220,29 +251,39 @@ end
 function Ui.update(view: View)
 	Sounds.update(view)
 	VillageTerrainWidget.update(terrainLabel, view.state, view.surface)
-	gui.Enabled = view.state ~= "scene" and view.state ~= "travel"
+	gui.Enabled = view.state ~= "scene" and view.state ~= "travel" and view.state ~= "parade" and view.state ~= "photo"
+	bag.Visible = not (view.state == "over" and view.battery > 0) -- место для звёзд и кнопки
 	retry.Visible = view.state == "drive"
 	updateBattery(view.battery)
+	-- Последние секунды: таймер мягко бьётся, как сердце.
+	local hurry = view.state == "drive" and view.battery > 0 and view.battery <= 6
+	timerScale.Scale = if hurry then 1.06 + 0.1 * math.sin(view.battery * math.pi * 2) else 1
 	-- Только самое нужное: длинный текст во время езды никто не читает.
 	local touch = UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
+	local words
 	if view.state == "over" and view.race then
-		label.Text = (if view.battery > 0 then "Финиш!" else "Батарея села") .. "\nЖдём остальных"
-	elseif view.state == "over" then
-		label.Text = (if view.battery > 0 then "Смена закончена" else "Батарея села")
-			.. (if touch then "\nКоснись: ещё раз" else "\nR: ещё раз")
-	elseif view.state == "cheer" then
-		label.Text = "Доставлено!"
-	elseif view.state == "boom" then
-		label.Text = `Взрыв! Заново, −{Config.RetryCost} с`
-	else
-		label.Text = `{view.name} · {view.routeIndex}/{view.routeCount}`
-		if view.crashes > 0 then
-			label.Text ..= `\nУдары: {view.crashes}/{Config.MaxCrashes}`
+		if view.battery > 0 then
+			words = "Финиш!" .. "\nЖдём остальных"
+		else
+			words = "Батарея села" .. (if touch then "\nКоснись: дальше один" elseif Pad.using then "\nY: дальше один" else "\nR: дальше один")
 		end
-		if view.state == "ready" then
-			label.Text ..= if touch then "\nКоснись: поехали" else "\nW: газ · A/D: поворот · S: тормоз"
+	elseif view.state == "over" then
+		words = (if view.battery > 0 then "Смена закончена" else "Батарея села")
+			.. (if touch then "\nКоснись: ещё раз" elseif Pad.using then "\nY: ещё раз" else "\nR: ещё раз")
+	elseif view.state == "cheer" then
+		words = "Доставлено!"
+	elseif view.state == "boom" then
+		words = `Взрыв! Заново, −{Config.RetryCost} с`
+	else
+		words = `{view.name} · {view.routeIndex}/{view.routeCount}`
+		if view.crashes > 0 then
+			words ..= `\nУдары: {view.crashes}/{Config.MaxCrashes}`
+		end
+		if view.state == "ready" and not view.hint then
+			words ..= if touch then "\nКоснись: поехали" elseif Pad.using then "\nA: газ · B: тормоз · X: рывок" else "\nW: газ · A/D: поворот · S: тормоз"
 		end
 	end
+	setText(label, words)
 end
 
 return Ui

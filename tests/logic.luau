@@ -1,9 +1,13 @@
 -- Запуск из папки проекта: luau tests/logic.luau
+-- Только одна карта: luau tests/logic.luau -a moscow. Так карты можно проверять одновременно.
+-- С правилом «Смены дня»: luau tests/logic.luau -a moscow ice
+local only, twist = ...
 local Recording = require("../src/shared/Recording")
 local Level = require("../src/shared/Level")
 local Config = require("../src/shared/Config")
 local Driving = require("../src/shared/Driving")
 local Riders = require("../src/shared/Riders")
+local Twist = require("../src/shared/Twist")
 
 local function near(a, b)
 	assert(math.abs(a - b) < 1e-6, `{a} ~= {b}`)
@@ -248,8 +252,9 @@ local function shiftOk()
 		return path, stops
 	end
 
-	local echoes, battery = {}, Config.Battery
+	local echoes, battery = {}, Level.battery
 	for index, r in Level.routes do
+		Level.tick(0)
 		local path, stops = planPath(r)
 		local cellTaken = false
 		local car = { x = r.sx, z = r.sz, yaw = r.yaw, speed = 0, ride = Riders.get(Level.rider(index)) }
@@ -274,7 +279,17 @@ local function shiftOk()
 			end
 			local want = math.atan2(car.x - target.x, car.z - target.z)
 			local diff = (want - car.yaw + math.pi) % (2 * math.pi) - math.pi
-			if Driving.step(car, diff / (Config.TurnSpeed * dt), math.abs(diff) > 1 and car.speed > 8, dt) then
+			Level.tick(clock)
+			-- Ледокол в проходе или вот-вот придёт: водитель ждёт на берегу.
+			local wait = false
+			for _, later in if Level.maps[Level.id].moving then { 0, 0.5, 1, 1.5 } else {} do
+				for _, w in Level.maps[Level.id].moving(clock + later) do
+					local ahead = 9 + later * 6
+					local px, pz = car.x - math.sin(car.yaw) * ahead, car.z - math.cos(car.yaw) * ahead
+					wait = wait or (math.abs(px - w.x) < w.w / 2 + 3 and math.abs(pz - w.z) < w.d / 2 + 3 and not Level.maps[Level.id].crossing(car.x, car.z))
+				end
+			end
+			if Driving.step(car, diff / (Config.TurnSpeed * dt), wait or (math.abs(diff) > 1 and car.speed > 8), dt) then
 				crashes += 1
 				car.crashes = hits + crashes
 			end
@@ -285,7 +300,7 @@ local function shiftOk()
 			clock += dt
 			Recording.add(rec, clock, car.x, car.z, car.yaw)
 			for _, echo in echoes do
-				local ex, ez, eyaw = Recording.sample(echo.rec, clock)
+				local ex, ez, eyaw = Twist.sample(Level.twist, echo.rec, clock)
 				local parked = not Recording.active(echo.rec, clock)
 				if parked then
 					eyaw += (clock - echo.rec[#echo.rec].t) * Config.CheerSpin
@@ -309,6 +324,7 @@ local function shiftOk()
 		end
 		print(string.format("  %d. %s: %.1f с, ударов об эхо: %d, о стены: %d, кружок: %s, заряд %.0f", index, r.name, clock, hits, crashes, if cellTaken then "да" else "нет", battery))
 	end
+	assert(Level.twist or battery >= 8, `слишком трудно: в конце смены у водителя осталось {battery // 1} с`)
 end
 
 -- Круглые стены: робот не проезжает насквозь и не прилипает, под каким бы углом ни ударился.
@@ -327,9 +343,18 @@ end
 Level.select("dock")
 
 -- Езду проверили на «Доке 7», а маршруты, кружки и целую смену проверяем на каждой карте.
+assert(only == nil or Level.maps[only], "нет такой карты")
 for _, id in Level.ids do
+	if only and id ~= only then
+		continue
+	end
 	Level.select(id)
 	print(id .. ":")
+	if twist then
+		Level.twist = twist
+		shiftOk()
+		continue
+	end
 	routesOk()
 	cellsOk()
 	randomDriveOk()

@@ -1,0 +1,200 @@
+-- Всё, что видно вокруг машины: тень, пыль, следы шин, полосы рывка, искры, свечение под эхом.
+-- Только картинка. Как машина наклоняется, считает CarMotion.luau, двигает детали SkinFollow.client.luau.
+local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
+local CarMotion = require(Shared:WaitForChild("CarMotion"))
+local Theme = require(Shared:WaitForChild("Theme"))
+
+local CarLook = {}
+local rgb = Color3.fromRGB
+local SHADE = rgb(12, 14, 26)
+local GROUND = -1.2 -- чуть выше дорог всех карт: центр робота на 1.5 studs над полом
+local SMOKE, SPARKLE = "rbxasset://textures/particles/smoke_main.dds", "rbxasset://textures/particles/sparkles_main.dds"
+
+-- Что летит из-под колёс: картинка, цвет, размер, как быстро поднимается, сколько в секунду
+local DUST = {
+	dock = { SPARKLE, rgb(120, 220, 255), 0.5, 2, 8 }, -- искорки станции
+	moscow = { SMOKE, rgb(245, 250, 255), 1.5, 2, 16 }, -- снег
+	garden = { SPARKLE, rgb(255, 160, 205), 0.7, 3, 10 }, -- лепестки
+	abyss = { SPARKLE, rgb(170, 235, 255), 0.7, 7, 12 }, -- пузырьки
+	village = { SMOKE, rgb(205, 165, 115), 1.7, 2, 16 }, -- пыль дороги
+	kitchen = { SMOKE, rgb(255, 246, 225), 1.2, 2, 12 }, -- мука
+	attic = { SMOKE, rgb(222, 208, 228), 1.4, 2, 12 }, -- пушистая чердачная пыль
+	mine = { SPARKLE, rgb(200, 160, 255), 0.6, 3, 9 }, -- блёстки кристаллов
+	aul = { SMOKE, rgb(226, 208, 176), 1.5, 2, 13 }, -- пыль горной дороги
+	iceport = { SMOKE, rgb(238, 246, 255), 1.4, 3, 16 }, -- снежная пыль
+	volcano = { SMOKE, rgb(240, 214, 160), 1.5, 2, 14 }, -- песок
+	airport = { SMOKE, rgb(236, 242, 250), 1.2, 2, 12 }, -- лёгкая дымка
+	lunapark = { SMOKE, rgb(222, 214, 246), 1.5, 4, 14 }, -- лунная пыль висит дольше
+}
+local TIRE = { moscow = rgb(120, 145, 185), kitchen = rgb(120, 85, 60), village = rgb(95, 65, 45), attic = rgb(78, 58, 74), mine = rgb(70, 68, 96), aul = rgb(150, 128, 98), iceport = rgb(96, 130, 180), volcano = rgb(150, 112, 78), airport = rgb(96, 106, 130), lunapark = rgb(112, 102, 156) }
+
+export type Look = { shade: Weld, up: number, tilted: boolean, dust: ParticleEmitter, sparks: ParticleEmitter, skids: { Trail }, dashes: { Trail }, pieces: { Instance }, map: string, run: number, skid: boolean, dash: boolean, hurt: boolean }
+local motions: { [BasePart]: CarMotion.Motion } = setmetatable({}, { __mode = "k" }) :: any
+
+-- Плоский круг на полу: тень или свечение.
+local function disc(size: number, color: Color3, material: Enum.Material, transparency: number): Part
+	local p = Instance.new("Part")
+	p.Name = "Disc"
+	p.Shape = Enum.PartType.Cylinder
+	p.Size = Vector3.new(0.04, size, size)
+	p.Color, p.Material, p.Transparency = color, material, transparency
+	p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow, p.Massless = false, false, false, false, true
+	return p
+end
+
+-- Круг едет вместе с роботом. Лежит в отдельной папке: Costume.client.luau прячет детали, лежащие прямо в роботе.
+local function under(root: BasePart, p: Part): Folder
+	local weld = Instance.new("Weld")
+	weld.Part0, weld.Part1 = root, p
+	weld.C0 = CFrame.new(0, GROUND, 0) * CFrame.Angles(0, 0, math.pi / 2)
+	weld.Parent = p
+	local folder = Instance.new("Folder")
+	folder.Name = "Ground"
+	p.Parent = folder
+	folder.Parent = root
+	return folder
+end
+
+-- Тень питомца: двигает её PetFollow.client.luau.
+function CarLook.shade(parent: Instance, size: number): Part
+	local p = disc(size, SHADE, Enum.Material.SmoothPlastic, 0.66)
+	p.Anchored = true
+	p.Parent = parent
+	return p
+end
+
+-- Эхо видно издалека: под ним мягкий голубой круг.
+function CarLook.echo(root: BasePart)
+	under(root, disc(6, Theme.Echo.Color, Enum.Material.Neon, 0.84))
+end
+
+function CarLook.new(root: BasePart): Look
+	local shade = under(root, disc(5.8, SHADE, Enum.Material.SmoothPlastic, 0.62))
+	local pieces: { Instance } = { shade }
+	local function at(x: number, y: number, z: number): Attachment
+		local a = Instance.new("Attachment")
+		a.Position = Vector3.new(x, y, z)
+		a.Parent = root
+		table.insert(pieces, a)
+		return a
+	end
+	local function trail(a: Attachment, b: Attachment, flat: boolean, life: number): Trail
+		local t = Instance.new("Trail")
+		t.Attachment0, t.Attachment1 = a, b
+		t.FaceCamera = not flat
+		t.Lifetime, t.MinLength, t.Enabled = life, 0.3, false
+		t.Parent = root
+		table.insert(pieces, t)
+		return t
+	end
+	local skids, dashes = {}, {}
+	for i, s in { -1, 1 } do
+		local mark = trail(at(s * 1.5, GROUND + 0.03, 1.7), at(s * 2, GROUND + 0.03, 1.7), true, 1.1)
+		mark.Transparency = NumberSequence.new(0.45, 1)
+		skids[i] = mark
+		for j, y in { -0.4, 1.4 } do
+			local line = trail(at(s * (2.5 + j * 0.3), y, 1), at(s * (2.5 + j * 0.3), y + 0.22, 1), false, 0.28)
+			line.Color = ColorSequence.new(rgb(255, 255, 255), rgb(140, 225, 255))
+			line.Transparency = NumberSequence.new(0.25, 1)
+			line.LightEmission = 0.6
+			table.insert(dashes, line)
+		end
+	end
+	local function emitter(place: Attachment, texture: string): ParticleEmitter
+		local e = Instance.new("ParticleEmitter")
+		e.Texture = texture
+		e.Rate = 0
+		e.Parent = place
+		return e
+	end
+	local dust = emitter(at(0, -1, 2.2), SMOKE)
+	dust.Lifetime = NumberRange.new(0.35, 0.65)
+	dust.Transparency = NumberSequence.new(0.45, 1)
+	dust.SpreadAngle = Vector2.new(50, 50)
+	local sparks = emitter(at(0, 0.6, -1.8), SPARKLE)
+	sparks.Color = ColorSequence.new(rgb(255, 240, 150), rgb(255, 130, 60))
+	sparks.Size = NumberSequence.new(0.7, 0)
+	sparks.Lifetime = NumberRange.new(0.25, 0.5)
+	sparks.Speed = NumberRange.new(6, 11)
+	sparks.SpreadAngle = Vector2.new(70, 70)
+	sparks.LightEmission = 0.8
+	return { shade = shade:FindFirstChildWhichIsA("Weld", true) :: Weld, up = 0, tilted = false, dust = dust, sparks = sparks, skids = skids, dashes = dashes, pieces = pieces, map = "", run = -1, skid = false, dash = false, hurt = false }
+end
+
+function CarLook.clear(look: Look)
+	for _, piece in look.pieces do
+		piece:Destroy()
+	end
+end
+
+-- Свойства меняем только когда правда изменились: телефону легче.
+function CarLook.update(look: Look, motion: CarMotion.Motion, map: string)
+	local kind = DUST[map] or DUST.dock
+	if look.map ~= map then
+		look.map = map
+		look.dust.Texture = kind[1]
+		look.dust.Color = ColorSequence.new(kind[2])
+		look.dust.Size = NumberSequence.new(kind[3] * 0.4, kind[3])
+		look.dust.Speed = NumberRange.new(kind[4] * 0.5, kind[4])
+		for _, mark in look.skids do
+			mark.Color = ColorSequence.new(TIRE[map] or rgb(24, 26, 38))
+		end
+	end
+	-- Подлетела над кратером или гейзером: тень остаётся на полу, пыли и следов в воздухе нет.
+	local root = look.shade.Part0
+	local up = if root then math.max(math.floor((root.Position.Y - 1.6) * 8) / 8, 0) else 0
+	local tilted = root ~= nil and root.CFrame.UpVector.Y < 0.995 -- танцует: тень всё равно лежит ровно
+	if up ~= look.up or tilted or look.tilted then
+		look.up, look.tilted = up, tilted
+		look.shade.C0 = (if root then root.CFrame:ToObjectSpace(CFrame.new(root.Position) * CFrame.Angles(0, motion.yaw, 0)) else CFrame.identity) * CFrame.new(0, GROUND - up, 0) * CFrame.Angles(0, 0, math.pi / 2)
+		if look.shade.Part1 then
+			local size = 5.8 - math.min(up * 0.2, 2.6)
+			look.shade.Part1.Size = Vector3.new(0.04, size, size)
+		end
+	end
+	local skid = motion.skid and up < 0.6
+	local run = if up >= 0.6 then 0 elseif skid then 2 elseif motion.speed > 12 then 1 else 0
+	if run ~= look.run then
+		look.run = run
+		look.dust.Rate = kind[5] * run
+	end
+	if skid ~= look.skid then
+		look.skid = skid
+		for _, mark in look.skids do
+			mark.Enabled = look.skid
+		end
+	end
+	local dash = CarMotion.dashing(motion)
+	if dash ~= look.dash then
+		look.dash = dash
+		for _, line in look.dashes do
+			line.Enabled = dash
+		end
+	end
+	local hurt = motion.crashes >= 3
+	if hurt ~= look.hurt then
+		look.hurt = hurt
+		look.sparks.Rate = if hurt then 9 else 0
+	end
+end
+
+-- Одно и то же движение нужно машине, персонажу и эффектам: считаем один раз за кадр.
+function CarLook.motion(root: BasePart, dt: number): CarMotion.Motion
+	local frame = root.CFrame
+	local look = frame.LookVector
+	local yaw = math.atan2(-look.X, -look.Z)
+	local m = motions[root]
+	if not m then
+		m = CarMotion.new(frame.X, frame.Z, yaw)
+		motions[root] = m
+	end
+	CarMotion.step(m, frame.X, frame.Z, yaw, dt)
+	return m
+end
+
+function CarLook.tilt(root: BasePart): CFrame
+	local m = motions[root]
+	return if m then CFrame.Angles(m.pitch, 0, m.roll) else CFrame.identity
+end
+
+return CarLook

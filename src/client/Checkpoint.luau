@@ -111,12 +111,34 @@ local function wing(): WedgePart
 	return w
 end
 local leftWing, rightWing = wing(), wing()
+-- Тёмный контур под стрелкой: видно и на зелёной траве, и тем, кто не различает зелёный и красный.
+local EDGE = 0.55
+local shaftEdge = shaft:Clone()
+shaftEdge.Parent = arrow
+local leftEdge, rightEdge = wing(), wing()
+for _, p in { shaftEdge, leftEdge, rightEdge } do
+	p.Color, p.Material, p.Transparency = Color3.fromRGB(12, 36, 40), Enum.Material.SmoothPlastic, 0.25
+end
 local reach = 0 -- длина стрелки сейчас, меняется плавно
 local lastTime = os.clock()
 
 local spot = Vector3.zero
+local aimYaw: number? = nil -- куда смотрит стрелка, поворачивается плавно
+local MINT_GLOW = Color3.fromRGB(150, 255, 190)
+
+-- Посылку отдали: висящая коробка больше не нужна.
+function Checkpoint.delivered()
+	box.Parent = nil
+	for _, ribbon in ribbons do
+		ribbon.Parent = nil
+	end
+end
 
 function Checkpoint.show(parent: Instance, x: number, z: number)
+	box.Parent = model
+	for _, ribbon in ribbons do
+		ribbon.Parent = model
+	end
 	spot = Vector3.new(x, 0, z)
 	base.Position = spot + Vector3.new(0, 0.5, 0)
 	source.Position = base.Position
@@ -150,6 +172,7 @@ function Checkpoint.update(from: Vector3, guide: boolean, longest: number)
 	local distance = way.Magnitude
 	arrow.Parent = if guide and distance > 16 then model.Parent else nil
 	if not arrow.Parent then
+		aimYaw = nil
 		return
 	end
 	local want = math.min(distance - 7, longest)
@@ -157,8 +180,15 @@ function Checkpoint.update(from: Vector3, guide: boolean, longest: number)
 	reach = math.clamp(reach, 5, distance - 7)
 	-- Смотрит на цель, начинается перед машиной и чуть мерцает.
 	local start = Vector3.new(from.X, ARROW_Y, from.Z)
-	local aim = CFrame.lookAt(start, start + way) * CFrame.new(0, 0, -3.5)
-	local clear = 0.3 + 0.1 * math.sin(t * 4)
+	local wanted = math.atan2(-way.X, -way.Z)
+	local yaw = aimYaw or wanted
+	yaw += ((wanted - yaw + math.pi) % (2 * math.pi) - math.pi) * (1 - math.exp(-14 * dt))
+	aimYaw = yaw
+	local aim = CFrame.new(start) * CFrame.Angles(0, yaw, 0) * CFrame.new(0, 0, -3.5)
+	local glow = 0.5 + 0.5 * math.sin(t * 3) -- мягко светлеет и гаснет
+	local clear = 0.38 - 0.14 * glow
+	local color = GREEN:Lerp(MINT_GLOW, glow * 0.7)
+	shaft.Color, leftWing.Color, rightWing.Color = color, color, color
 	-- Издалека, когда видна вся карта, стрелка толще.
 	local zoom = math.clamp((workspace.CurrentCamera.CFrame.Position - from).Magnitude / 75, 1, 3)
 	local head, wide = math.min(HEAD * zoom, reach * 0.6), WING * zoom
@@ -175,6 +205,16 @@ function Checkpoint.update(from: Vector3, guide: boolean, longest: number)
 	leftWing.CFrame = CFrame.fromMatrix(middle - right * wide / 2, up, -right, back)
 	rightWing.Transparency = clear
 	leftWing.Transparency = clear
+	-- Контур чуть больше и чуть ниже.
+	local rim = EDGE * zoom
+	local under = -up * 0.14
+	shaftEdge.Size = Vector3.new(shaft.Size.X + rim * 2, 0.1, shaft.Size.Z + rim)
+	shaftEdge.CFrame = shaft.CFrame * CFrame.new(0, -0.14, rim / 2)
+	leftEdge.Size = Vector3.new(0.1, wide + rim * 1.9, head + rim * 2.6)
+	rightEdge.Size = leftEdge.Size
+	local shifted = middle + under - back * rim * 0.45
+	rightEdge.CFrame = CFrame.fromMatrix(shifted + right * leftEdge.Size.Y / 2, -up, right, back)
+	leftEdge.CFrame = CFrame.fromMatrix(shifted - right * leftEdge.Size.Y / 2, up, -right, back)
 end
 
 return Checkpoint

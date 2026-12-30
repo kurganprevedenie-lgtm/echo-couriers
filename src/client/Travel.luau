@@ -1,15 +1,20 @@
 -- Переезд между уровнями: все персонажи пройденной карты садятся в транспорт этой карты и едут на следующую.
--- «Док 7»: космолёт, «Москва»: вагон метро, «Садовый квартал»: воздушные шары, «Abyss 8»: батискаф, «Деревня»: трактор с прицепом.
+-- «Док 7»: космолёт, «Москва»: вагон метро, «Садовый квартал»: воздушные шары, «Abyss 8»: батискаф, «Деревня»: трактор с прицепом. У новых карт свой транспорт, список в vehicles.
 -- Три части: посадка на старой карте, дорога, прибытие на новую. Места сцен и модели берём у Cutscene.
+local setText = require(script.Parent:WaitForChild("SetText"))
 local Players = game:GetService("Players")
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local Riders = require(Shared:WaitForChild("Riders"))
 local Cutscene = require(script.Parent:WaitForChild("Cutscene"))
 local SoundFx = require(script.Parent:WaitForChild("SoundFx"))
+local FaceRig = require(script.Parent:WaitForChild("FaceRig"))
+local PetModel = require(Shared:WaitForChild("PetModel"))
+local Pets = require(Shared:WaitForChild("Pets"))
 
 local Travel = {}
 
-local LEAVE, ROAD, ARRIVE, FINISH = 3.4, 4.5, 7.6, 11.4 -- секунды: поехали, дорога, прибытие, конец
+local LEAVE, ROAD, ARRIVE, FINISH = 3.4, 4.5, 8.4, 12.2 -- секунды: поехали, дорога, прибытие, конец
+local BUMP = 6.6 -- когда на дороге встречается сонная помеха и транспорт её перепрыгивает
 Travel.time = FINISH
 Travel.switchAt = ARRIVE -- в этот момент экран тёмный, и Main строит новую карту
 
@@ -245,6 +250,153 @@ function vehicles.kitchen(k)
 		arrive = function(a) return move(-40 * (1 - a), 18 * (1 - a), 0) * turn(0, 0, -0.2 * (1 - a)) end }
 end
 
+-- Игрушечный паровоз тянет открытую платформу, а рельсы кладутся сами
+function vehicles.attic(k)
+	local red, teal, brass, wood = rgb(196, 74, 66), rgb(64, 140, 136), rgb(222, 172, 92), rgb(160, 108, 80)
+	k.box(move(-3, 1.1, 0), V(17, 0.7, 6), wood, M.WoodPlanks)
+	for _, s in { -1, 1 } do
+		k.box(move(-3, 1.9, s * 2.95), V(17.2, 0.5, 0.3), red)
+		for _, x in { -9, -5, -1, 3 } do
+			k.tube(move(x, 0.3, s * 2.7) * FACE, 0.5, 1.9, teal)
+			k.tube(move(x, 0.3, s * 2.85) * FACE, 0.5, 0.8, brass, M.Metal)
+		end
+		for _, x in { 8.4, 11.6, 14.4 } do
+			k.tube(move(x, if x < 9 then 0.7 else 0.4, s * 2) * FACE, 0.5, if x < 9 then 2.8 else 2.1, red)
+		end
+		k.box(move(-3, -0.85, s * 2.4), V(70, 0.25, 0.4), rgb(150, 156, 172), M.Metal)
+	end
+	k.box(move(6.3, 1, 0), V(2, 0.3, 0.5), INK, M.Metal)
+	k.box(move(8.6, 3.4, 0), V(3.4, 4.4, 4), teal)
+	k.box(move(8.6, 5.8, 0), V(4.4, 0.5, 5), red)
+	k.box(move(8.6, 4.2, -2), V(1.8, 1.6, 0.2), LAMP, M.Neon)
+	k.tube(move(12.8, 2.5, 0), 5.6, 3, teal)
+	for _, x in { 11.4, 14 } do k.tube(move(x, 2.5, 0), 0.4, 3.2, brass, M.Metal) end
+	k.tube(move(15.8, 2.5, 0), 0.5, 1.6, LAMP, M.Neon)
+	k.tube(move(14, 4.8, 0) * UP, 2.2, 0.9, INK)
+	k.tube(move(14, 6, 0) * UP, 0.6, 1.5, brass, M.Metal)
+	for i = 1, 3 do -- клубы пара
+		k.egg(move(14.4 - i * 1.6, 6 + i * 1.3, 0), V(1, 0.9, 1) * (0.9 + i * 0.5), WHITE, M.SmoothPlastic, function(t) return move(math.sin(t * 3 + i) * 0.3, math.sin(t * 5 + i * 2) * 0.35, 0) end)
+	end
+	k.tube(move(5.9, 3, 0), 0.8, 0.5, brass, M.Metal) -- заводной ключ
+	return { deck = 1.5, far = 22, start = "horn", ride = "wind",
+		leave = function(a) return move(60 * a * a, 0, 0) end,
+		arrive = function(a) return move(-60 * (1 - a), 0, 0) end }
+end
+-- Маленький ледокол: красный борт, жёлтая труба, перед носом крошится лёд
+function vehicles.iceport(k)
+	local red, white, yellow = rgb(214, 78, 72), rgb(246, 249, 255), rgb(255, 200, 84)
+	k.egg(move(0, 0.6, 0), V(27, 5.4, 9), red)
+	k.box(move(-2, 1.7, 0), V(21, 1.4, 7.6), red)
+	k.box(move(-2, 2.5, 0), V(21.6, 0.5, 8), white)
+	k.egg(move(10, 2.4, 0), V(8, 0.9, 7), white)
+	k.box(move(-10.5, 5, 0), V(5, 4.6, 6), white)
+	k.box(move(-10.5, 5.8, 0), V(5.2, 1.5, 6.2), rgb(120, 220, 250), M.Neon)
+	k.box(move(-10.5, 7.6, 0), V(6, 0.6, 7), yellow)
+	k.tube(move(-11, 9.4, 0) * UP, 3.4, 2, red)
+	k.tube(move(-11, 11.2, 0) * UP, 0.7, 2.3, INK)
+	for i = 1, 3 do
+		k.egg(move(-11.5 - i * 1.4, 11.6 + i * 1.2, 0), V(1, 0.9, 1) * (0.8 + i * 0.5), WHITE, M.SmoothPlastic, function(t) return move(math.sin(t * 3 + i) * 0.3, math.sin(t * 5 + i * 2) * 0.35, 0) end)
+	end
+	for i = -1, 2 do
+		k.tube(move(i * 4, 1, -4.1) * FACE, 0.6, 1.5, yellow)
+		k.tube(move(i * 4, 1, -4.2) * FACE, 0.6, 1, rgb(120, 220, 250), M.Neon)
+	end
+	for _, s in { -1, 1 } do -- пена и льдинки у носа
+		k.egg(move(12.6, -0.6, s * 2.6), V(5, 1.4, 3), WHITE, M.SmoothPlastic, function(t) return move(0, math.sin(t * 12 + s) * 0.25, 0) end)
+		k.egg(move(-6, -1, s * 4.4), V(16, 0.7, 2), rgb(210, 236, 250), M.SmoothPlastic, function(t) return move(math.sin(t * 6 + s) * 0.4, 0, 0) end)
+	end
+	return { deck = 2.7, far = 22, start = "shipHorn", ride = "wind",
+		leave = function(a) return move(52 * a * a, math.sin(a * 9) * 0.4, 0) * turn(0, 0, math.sin(a * 9) * 0.04) end,
+		arrive = function(a) return move(-52 * (1 - a), math.sin(a * 9) * 0.4 * (1 - a), 0) end }
+end
+-- Каменный плот на лаве: два паруса из листьев, под днищем всё булькает
+function vehicles.volcano(k)
+	local basalt, lava, leaf, bamboo = rgb(84, 72, 86), rgb(255, 112, 40), rgb(80, 162, 88), rgb(214, 176, 96)
+	k.egg(move(0, 0.2, 0), V(29, 1.4, 11), lava, M.Neon, function(t) return move(0, math.sin(t * 6) * 0.15, 0) end)
+	for i = -4, 4 do
+		k.tube(move(i * 2.5, 1.3, 0) * FACE, 7.4, 2.4, if i % 2 == 0 then bamboo else rgb(196, 156, 82))
+	end
+	for _, s in { -1, 1 } do
+		k.box(move(0, 2.5, s * 2.7), V(23, 0.35, 0.5), rgb(156, 106, 70), M.Wood)
+		k.tube(move(s * 11, 5.4, 1.6) * UP, 9, 0.7, rgb(156, 106, 70), M.Wood)
+		for i = -2, 2 do
+			k.egg(move(s * 11 - 1.6, 7 + i * 1.25, 1.5) * turn(0, 0, i * 0.2), V(5.2 - math.abs(i) * 0.7, 1.4, 0.5), if i % 2 == 0 then leaf else rgb(108, 188, 104))
+		end
+		k.egg(move(s * 11, 10.6, 1.6), V(1.3, 1.9, 1.3), rgb(255, 190, 70), M.Neon, flicker)
+		k.egg(move(s * 13, 1, s * 1.4), V(4, 2.4, 4), basalt)
+	end
+	for i = -2, 2 do -- брызги лавы
+		k.egg(move(i * 5, -0.2, -5), V(1, 1, 1) * (1 + i % 2 * 0.5), rgb(255, 176, 66), M.Neon, function(t) return move(0, math.max(math.sin(t * 5 + i * 2), 0) * 1.4, 0) end)
+	end
+	return { deck = 2.6, far = 22, start = "burner", ride = "wind",
+		leave = function(a) return move(56 * a * a, math.sin(a * 8) * 0.4, 0) * turn(0, 0, math.sin(a * 8) * 0.05) end,
+		arrive = function(a) return move(-56 * (1 - a), math.sin(a * 8) * 0.4 * (1 - a), 0) end }
+end
+-- Самолёт-пеликан: пассажиры сидят на спине под стеклом, крылья машут, из клюва торчат чемоданы
+function vehicles.airport(k)
+	local body, wing, beak = rgb(248, 246, 240), rgb(84, 156, 232), rgb(255, 170, 70)
+	k.egg(move(0, 1.4, 0), V(27, 6, 9), body)
+	k.egg(move(0, 0.4, 0), V(23, 4.6, 8.4), rgb(226, 234, 246))
+	k.box(move(-1, 3.4, 0), V(18, 0.4, 5.4), rgb(170, 184, 208), M.DiamondPlate)
+	k.egg(move(13, 4.6, 0), V(6, 6, 5.6), body)
+	k.egg(move(18.4, 3.9, 0), V(8, 1.3, 3), beak)
+	k.egg(move(17.6, 2.5, 0), V(7, 3.2, 3.2), rgb(255, 146, 60))
+	k.box(move(17.6, 4.9, -0.4) * turn(0, 0.2, 0.3), V(2.4, 1.6, 1), rgb(232, 88, 80))
+	k.box(move(19.6, 4.7, 0.3) * turn(0, 0.2, -0.3), V(2, 1.3, 0.9), rgb(110, 206, 178))
+	k.egg(move(13.8, 5.6, -2.4), V(1.6, 2, 0.8), WHITE)
+	k.egg(move(14.1, 5.5, -2.8), V(0.9, 1.3, 0.5), INK)
+	k.egg(move(12.4, 7.6, 0), V(5, 1.4, 4.6), wing)
+	k.tube(move(9.6, 2.6, 0), 1.2, 7, rgb(232, 88, 80))
+	k.box(move(-12.4, 4.4, 0) * turn(0, 0, 0.5), V(3, 5.4, 0.6), wing)
+	for i = -2, 2 do
+		k.tube(move(i * 3.4 - 1, 1.4, -4.3) * FACE, 0.5, 1.6, WHITE)
+		k.tube(move(i * 3.4 - 1, 1.4, -4.5) * FACE, 0.4, 1.1, LAMP, M.Neon)
+	end
+	for _, s in { -1, 1 } do
+		k.egg(move(-1, 1, s * 6), V(7, 0.8, if s < 0 then 6 else 12), wing, nil, function(t) return turn(s * math.sin(t * 5) * 0.12, 0, 0) end)
+		k.tube(move(3, 0.4, s * 7), 3.4, 2, beak)
+		k.box(move(5, 0.4, s * 7), V(0.3, 4.6, 0.7), INK, nil, function(t) return turn(t * 22, 0, 0) end)
+	end
+	local dome = k.egg(move(-1, 3.6, 0), V(20, 11, 7), rgb(190, 232, 255), M.Glass)
+	dome.Transparency, dome.CastShadow = 0.88, false
+	return { deck = 3.6, far = 22, start = "thruster", ride = "wind",
+		leave = function(a) return move(50 * a * a, 20 * a * a, 0) * turn(0, 0, 0.35 * a) end,
+		arrive = function(a) return move(-50 * (1 - a), 18 * (1 - a), 0) * turn(0, 0, -0.25 * (1 - a)) end }
+end
+-- Поезд американских горок: три вагончика, впереди смеётся Луна, за последним хвост из звёзд
+function vehicles.lunapark(k)
+	local red, violet, moon, mint = rgb(240, 92, 110), rgb(120, 88, 200), rgb(255, 238, 180), rgb(110, 224, 196)
+	for i, c in { violet, mint, red } do
+		local x = (i - 2) * 9
+		k.box(move(x, 1.5, 0), V(8.2, 2.4, 6.4), c)
+		k.box(move(x, 2.85, 0), V(8.6, 0.4, 6.8), GOLD)
+		k.box(move(x, 1.5, -3.3), V(6, 0.7, 0.2), WHITE)
+		for j = -1, 1 do k.egg(move(x + j * 2.6, 2.1, -3.5), V(0.7, 0.7, 0.4), LAMP, M.Neon) end
+		for _, s in { -1, 1 } do
+			for _, o in { -2.6, 2.6 } do k.tube(move(x + o, 0.2, s * 2.8) * FACE, 0.6, 1.8, INK) end
+		end
+		if i < 3 then k.box(move(x + 4.5, 1, 0), V(1.2, 0.5, 0.8), INK) end
+	end
+	k.egg(move(15, 3.6, 0), V(6, 6.4, 5.6), moon)
+	for _, s in { -1, 1 } do
+		k.egg(move(15.6 + s * 1.2, 4.6, -2.3), V(1.6, 2.2, 1), WHITE)
+		k.egg(move(15.8 + s * 1.2, 4.5, -2.8), V(0.9, 1.4, 0.6), INK)
+	end
+	k.egg(move(15.8, 2.5, -2.6), V(2.4, 0.7, 0.6), red)
+	k.egg(move(14.6, 7, 0), V(3.4, 1.6, 3.4), red)
+	k.egg(move(14.6, 8, 0), V(1, 1, 1), WHITE)
+	for i = 0, 4 do
+		k.egg(move(-14.6 - i * 1.7, 1.6 + math.sin(i) * 0.8, 0), V(1, 1, 1) * (1.6 - i * 0.22), if i % 2 == 0 then GOLD else rgb(255, 146, 196), M.Neon, function(t) return move(0, math.sin(t * 6 + i) * 0.5, 0) end)
+	end
+	for i = -6, 6 do -- кусок рельсов с огоньками
+		k.box(move(i * 2.6, -0.9, 0), V(0.7, 0.3, 7.4), rgb(170, 160, 210))
+	end
+	for _, s in { -1, 1 } do k.box(move(0, -0.65, s * 2.8), V(34, 0.3, 0.4), WHITE) end
+	return { deck = 3, far = 22, start = "ratchet", ride = "wind",
+		leave = function(a) return move(52 * a * a, 12 * a * a + math.sin(a * 7) * 1.4 * a, 0) * turn(0, 0, math.sin(a * 7 + 1) * 0.2 * a) end,
+		arrive = function(a) return move(-52 * (1 - a), 13 * (1 - a) ^ 2 + math.sin(a * 7) * 1.2 * (1 - a), 0) * turn(0, 0, -0.24 * (1 - a)) end }
+end
+
 -- Дорога: цвет вначале и в конце, что пролетает мимо
 type Fly = { part: BasePart, at: Vector3, speed: number, rise: number }
 local ROADS: { [string]: { any } } = {
@@ -254,7 +406,16 @@ local ROADS: { [string]: { any } } = {
 	abyss = { rgb(18, 86, 118), rgb(16, 20, 56), "bubbles" },
 	village = { rgb(140, 200, 236), rgb(250, 196, 130), "fields" },
 	kitchen = { rgb(48, 30, 54), rgb(190, 128, 82), "stars" },
+	attic = { rgb(36, 32, 70), rgb(132, 92, 122), "stars" },
+	iceport = { rgb(236, 170, 196), rgb(40, 50, 116), "sea" },
+	volcano = { rgb(255, 160, 110), rgb(36, 26, 66), "lava" },
+	airport = { rgb(140, 206, 250), rgb(255, 190, 150), "clouds" },
+	lunapark = { rgb(98, 62, 160), rgb(26, 30, 72), "stars" },
 }
+local MineTravel = require(script.Parent:WaitForChild("MineTravel"))
+vehicles.mine, ROADS.mine = MineTravel.vehicle, MineTravel.road
+local AulTravel = require(script.Parent:WaitForChild("AulTravel"))
+vehicles.aul, ROADS.aul = AulTravel.vehicle, AulTravel.road
 local function buildRoad(kind: string, parent: Instance): { Fly }
 	local list: { Fly } = {}
 	local random = Random.new()
@@ -291,6 +452,33 @@ local function buildRoad(kind: string, parent: Instance): { Fly }
 		end
 		return list
 	end
+	if kind == "sea" then
+		local floor = newPart(parent, V(300, 1, 130), rgb(52, 116, 166), M.SmoothPlastic)
+		floor.Position = WAY + V(0, -1.6, 40)
+		for i = 0, 11 do
+			fly(V(9 + i % 3 * 2, 1, 5), V(i * 12, -1, 9 + i % 2 * 3), WHITE, M.SmoothPlastic, 40, 0, true) -- льдины
+			local h = random:NextNumber(9, 16)
+			if i % 2 == 0 then -- айсберги вдали
+				fly(V(h * 1.3, h, h), V(i * 12 + 4, h * 0.25, 34), rgb(190, 226, 246), M.SmoothPlastic, 18, 0, true)
+				fly(V(h * 0.8, h * 0.7, h * 0.8), V(i * 12 + 8, h * 0.2, 32), WHITE, M.SmoothPlastic, 18, 0, true)
+			end
+		end
+		return list
+	end
+	if kind == "lava" then
+		local floor = newPart(parent, V(300, 1, 130), rgb(232, 92, 36), M.Neon)
+		floor.Position = WAY + V(0, -2, 40)
+		for i = 0, 11 do
+			fly(V(7 + i % 3 * 2, 1, 5), V(i * 12, -1.4, 9 + i % 2 * 4), rgb(74, 60, 74), M.Slate, 40, 0, true) -- островки базальта
+			fly(V(6, 0.5, 1.6), V(i * 12 + 5, -1.4, 5), rgb(255, 196, 80), M.Neon, 40, 0, true)
+			if i % 2 == 0 then
+				local h = random:NextNumber(12, 22)
+				fly(V(h * 1.7, h, h), V(i * 12 + 4, h * 0.2, 38), rgb(92, 74, 96), M.SmoothPlastic, 16, 0, true) -- горы
+				fly(V(h * 0.5, h * 0.3, h * 0.4), V(i * 12 + 4, h * 0.62, 36), rgb(255, 150, 60), M.Neon, 16, 0, true)
+			end
+		end
+		return list
+	end
 	for _ = 1, if kind == "clouds" then 26 else 60 do
 		local at = V(random:NextNumber(0, 144), random:NextNumber(-20, 34), random:NextNumber(10, 44))
 		if kind == "clouds" then
@@ -310,6 +498,101 @@ local function buildRoad(kind: string, parent: Instance): { Fly }
 		fly(V(32, 2, 32), V(120, 16, 46), rgb(250, 214, 160), M.SmoothPlastic, 9, 0, true)
 	end
 	return list
+end
+
+-- Кто спит посреди дороги: у каждой карты свой. Транспорт подпрыгивает, никто никого не задевает.
+local sleepers: { [string]: (any) -> () } = {}
+local function snooze(k, y: number, z: number, wide: number)
+	k.eyes(wide, y, z, 0.6)
+	k.egg(0, y - 0.55, z - 0.05, 0.3, 0.2, 0.1, rgb(40, 34, 50))
+end
+function sleepers.dock(k) -- метеорит
+	k.egg(0, 1.3, 0, 3.4, 2.8, 3, rgb(120, 104, 130))
+	for _, c in { { -0.9, 2.1, -1 }, { 1.1, 0.8, -1.2 }, { 0.5, 2.4, -0.5 } } do k.egg(c[1], c[2], c[3], 0.8, 0.6, 0.4, rgb(88, 74, 100)) end
+	snooze(k, 1.5, -1.5, 0.5)
+end
+function sleepers.moscow(k) -- сугроб в шапке
+	k.egg(0, 1, 0, 3.8, 2.4, 3, rgb(240, 247, 255))
+	k.egg(0, 2.2, 0, 1.9, 1, 1.8, rgb(206, 66, 66))
+	k.egg(0, 2.8, 0, 0.6, 0.6, 0.6, rgb(255, 255, 255))
+	snooze(k, 1.3, -1.4, 0.5)
+end
+function sleepers.garden(k) -- облачко
+	for i = -1, 1 do k.egg(i * 1.2, 1.2 + (if i == 0 then 0.5 else 0), 0, 2.4, 2.2, 2.2, rgb(255, 255, 255)) end
+	snooze(k, 1.6, -1.1, 0.5)
+	k.cheeks(0.95, 1.3, -1.12)
+end
+function sleepers.abyss(k) -- кит
+	k.egg(0, 1.3, 0, 4.2, 2.6, 3, rgb(84, 130, 200))
+	k.egg(0, 0.9, -0.2, 3.6, 1.7, 2.8, rgb(214, 232, 246))
+	k.egg(-2.5, 1.9, 0, 1.4, 0.5, 1.8, rgb(84, 130, 200), turn(0, 0, -0.6))
+	snooze(k, 1.7, -1.4, 0.7)
+end
+function sleepers.village(k) -- корова
+	k.egg(0, 1.3, 0.2, 3.6, 2.3, 2.2, rgb(250, 248, 242))
+	k.egg(-0.9, 1.8, -0.5, 1.2, 1.1, 0.8, rgb(70, 58, 62))
+	k.egg(1.3, 1.9, -0.7, 1.7, 1.6, 1.5, rgb(250, 248, 242))
+	k.egg(1.3, 1.4, -1.4, 1.1, 0.8, 0.6, rgb(255, 176, 184))
+	k.both(function(s) k.egg(1.3 + s * 0.4, 2.1, -1.35, 0.42, 0.14, 0.14, rgb(40, 34, 50)) k.egg(1.3 + s * 0.6, 2.8, -0.6, 0.3, 0.6, 0.3, rgb(236, 214, 170)) end) -- корову ничем не разбудить
+end
+function sleepers.kitchen(k) -- зефирка
+	k.up(0, 1.2, 0, 2.2, 3, rgb(255, 238, 240))
+	k.egg(0, 2.3, 0, 3, 0.7, 3, rgb(255, 214, 226))
+	snooze(k, 1.5, -1.45, 0.5)
+	k.cheeks(0.9, 1.15, -1.4)
+end
+function sleepers.attic(k) -- мягкий мишка
+	local c = rgb(206, 152, 104)
+	k.egg(0, 1, 0, 2.8, 2.2, 2.2, c)
+	k.egg(0, 2.4, -0.3, 2, 1.8, 1.8, c)
+	k.both(function(s) k.egg(s * 0.8, 3.2, -0.2, 0.75, 0.75, 0.4, c) k.egg(s * 1.2, 0.5, -0.8, 0.9, 0.8, 1.3, c) end)
+	k.egg(0, 2.05, -1.1, 0.9, 0.7, 0.5, rgb(250, 226, 186))
+	snooze(k, 2.6, -1.1, 0.42)
+end
+function sleepers.iceport(k) -- белёк на льдине
+	k.egg(0, 0.2, 0, 5, 0.8, 3.6, rgb(180, 222, 242))
+	k.egg(0.5, 1.3, 0.2, 3.6, 2, 2.2, rgb(250, 252, 255))
+	k.egg(2.3, 1, 0.3, 1.1, 0.4, 1.5, rgb(236, 240, 248), turn(0, 0, 0.3))
+	k.egg(-0.8, 1.8, -0.5, 2, 1.8, 1.8, rgb(250, 252, 255))
+	k.egg(-0.8, 1.55, -1.4, 0.36, 0.28, 0.2, rgb(40, 34, 50))
+	k.both(function(s) k.egg(-0.8 + s * 0.42, 1.95, -1.36, 0.5, 0.12, 0.12, rgb(40, 34, 50)) end) -- белька ничем не разбудить
+end
+function sleepers.volcano(k) -- бегемот по уши в луже
+	local c = rgb(150, 128, 170)
+	k.egg(0, 0.1, 0, 6, 0.6, 4.4, rgb(255, 196, 80))
+	k.egg(0, 0.9, 0.4, 4, 2.2, 2.8, c)
+	k.egg(0, 1.5, -1, 2.6, 1.6, 1.8, c)
+	k.egg(0, 1, -1.7, 2.2, 1.3, 1.2, rgb(176, 152, 190))
+	k.both(function(s)
+		k.egg(s * 0.9, 2.4, -0.7, 0.5, 0.6, 0.4, c)
+		k.egg(s * 0.45, 1.3, -2.3, 0.3, 0.24, 0.2, rgb(90, 70, 110))
+		k.egg(s * 0.62, 1.95, -1.78, 0.6, 0.14, 0.14, rgb(40, 34, 50)) -- бегемота ничем не разбудить
+	end)
+end
+function sleepers.airport(k) -- голубь на чемодане, под головой подушка
+	local c = rgb(140, 152, 184)
+	k.box(0, 0.7, 0.2, 5, 1.6, 2.6, rgb(232, 88, 80))
+	k.box(0, 0.7, 0.2, 5.1, 0.35, 2.7, WHITE)
+	k.egg(0.4, 2.3, 0.2, 3, 1.9, 2.1, c)
+	k.egg(0.8, 2.6, -0.5, 1.8, 1, 0.7, rgb(112, 124, 160))
+	k.egg(2.2, 2.1, 0.3, 1.6, 0.4, 1.2, rgb(112, 124, 160))
+	k.egg(-1.7, 1.9, -0.1, 1.9, 0.8, 1.8, WHITE)
+	k.egg(-1.6, 2.8, -0.2, 1.7, 1.5, 1.5, rgb(104, 160, 150))
+	k.egg(-2.4, 2.55, -0.9, 0.7, 0.36, 0.6, rgb(255, 170, 80))
+	k.both(function(s) k.egg(-1.7 + s * 0.42, 2.95, -0.92, 0.5, 0.12, 0.12, rgb(40, 34, 50)) end)
+end
+function sleepers.lunapark(k) -- лунатик заснул в чашке от карусели
+	local c = rgb(126, 214, 160)
+	k.egg(0, 0.2, 0, 5.4, 0.5, 4.6, WHITE)
+	k.egg(0, 1.2, 0, 3.6, 2.2, 3.2, rgb(255, 146, 196))
+	k.egg(0, 2, 0, 3.7, 0.5, 3.3, WHITE)
+	k.egg(2.1, 1.3, 0, 0.9, 1.3, 0.5, rgb(255, 146, 196))
+	k.egg(-0.2, 2.9, -0.2, 2.4, 1.9, 2, c, turn(0, 0, 0.3))
+	k.both(function(s)
+		k.egg(-0.2 + s * 0.5, 2.95 + s * 0.12, -1.16, 0.56, 0.14, 0.12, rgb(40, 34, 50))
+		k.egg(-0.5 + s * 0.55, 4, 0, 0.14, 0.9, 0.14, c, turn(0, 0, s * -0.4))
+		k.egg(-0.5 + s * 0.75, 4.4, 0, 0.4, 0.4, 0.4, rgb(255, 212, 92), nil, M.Neon)
+	end)
 end
 
 -- Подпись сверху и затемнение на стыках
@@ -343,7 +626,7 @@ local pad = Instance.new("UIPadding")
 pad.PaddingLeft, pad.PaddingRight = UDim.new(0, 26), UDim.new(0, 26)
 pad.Parent = title
 
-type Rider = { model: Model, seat: CFrame, size: number, landed: number }
+type Rider = { model: Model, seat: CFrame, size: number, landed: number, face: FaceRig.Rig }
 local crew: { Rider } = {}
 local pieces: { Piece } = {}
 local vehicle: any = nil
@@ -353,6 +636,8 @@ local lamp: Part? = nil
 local road: { any } = {}
 local way = Instance.new("Folder")
 local toId, toName = "", ""
+local guide: any = nil -- легендарный питомец новой карты показывает дорогу
+local sleeper: any = nil
 local said = 0 -- какие звуки части уже сыграли
 
 -- from и to: карты, ids: персонажи старой карты.
@@ -372,6 +657,14 @@ function Travel.show(from: string, to: string, name: string, ids: { string })
 	back.CastShadow = false
 	back.Position = WAY + V(0, 0, 70)
 	wall = back
+	for _, pet in Pets.list do
+		if pet.map == to and pet.rarity == "legendary" then
+			guide = PetModel.new(pet.id, 1.15)
+			guide.model.Parent = way
+		end
+	end
+	sleeper = PetModel.make("Sleeper", sleepers[from] or sleepers.dock, 1.7)
+	sleeper.model.Parent = way
 	-- Свет, чтобы лица было видно в любое время суток.
 	local holder = newPart(made, Vector3.one, WHITE, M.SmoothPlastic)
 	holder.Transparency = 1
@@ -381,14 +674,18 @@ function Travel.show(from: string, to: string, name: string, ids: { string })
 	light.Parent = holder
 	lamp = holder
 
+	-- Больше восьми пассажиров: ряды длиннее, а все чуть меньше, чтобы никто не сидел друг в друге.
+	local columns = math.max(math.ceil(#ids / 2), 4)
+	local tight = 4 / columns
 	for i, id in ids do
 		local size = Riders.get(id).size
-		local model = Cutscene.actor(id, i, 3.7 * size, 3.7)
+		local model = Cutscene.actor(id, i, 3.7 * size * tight, 3.7 * tight)
+		local face = FaceRig.new(model)
 		model.Parent = stage
-		local column, second = (i - 1) % 4, i > 4
+		local column, second = (i - 1) % columns, i > columns
 		-- Второй ряд стоит выше и сзади, между головами первого.
-		local seat = move((column - 1.5) * 3.3 + (if second then 0.8 else -0.8), vehicle.deck + (if second then 1.1 else 0), if second then 1.3 else -1.2)
-		table.insert(crew, { model = model, seat = seat, size = size, landed = 0 })
+		local seat = move((column - (columns - 1) / 2) * 3.3 * tight + (if second then 0.8 else -0.8), vehicle.deck + (if second then 1.1 else 0), if second then 1.3 else -1.2)
+		table.insert(crew, { model = model, seat = seat, size = size, landed = 0, face = face })
 	end
 	stage.Parent = workspace
 	gui.Enabled = true
@@ -422,6 +719,14 @@ function Travel.update(t: number)
 		origin = WAY
 		local k = (t - ROAD) / (ARRIVE - ROAD)
 		place = move(math.sin(t * 1.3) * 1.2 + (k - 0.5) * 4, 1.5 + math.sin(t * 2.6) * (if road[3] == "tunnel" then 0.08 else 0.6), 0) * turn(0, 0, math.sin(t * 1.9) * 0.03)
+		local hop = math.sin(math.clamp((t - BUMP + 0.42) / 0.84, 0, 1) * math.pi)
+		place = move(0, hop * 5.6, 0) * place * turn(0, 0, math.cos(math.clamp((t - BUMP + 0.42) / 0.84, 0, 1) * math.pi) * hop * 0.22)
+		PetModel.place(sleeper, move(WAY + V((BUMP - t) * 34, -1.6, -1)) * turn(0, 0, math.sin(t * 5) * 0.03), {})
+		PetModel.shut(sleeper, t < BUMP + 0.12) -- спит, а потом удивлённо смотрит вслед
+		if guide then -- обгоняет, оглядывается и зовёт за собой
+			local go = ramp(k, 0.04, 0.42)
+			PetModel.pose(guide, move(WAY + V(-26 + 35 * go + math.sin(t * 2) * 0.8, 7 + math.sin(t * 3.1) * 0.7 + (1 - go) * 3 + hop * 2, -4)) * turn(0, -math.pi / 2 + 0.25 + 0.75 * math.sin(math.clamp((k - 0.4) * 5, 0, math.pi)), 0), t, 2)
+		end
 		wall.Color = (road[1] :: Color3):Lerp(road[2], ramp(k, 0.3, 1))
 		for _, f in flies do
 			local x = (f.at.X - f.speed * (t - ROAD)) % 144 - 72
@@ -465,7 +770,7 @@ function Travel.update(t: number)
 			cf = place * rider.seat * move(0, math.abs(math.sin(t * 4 + i * 1.7)) * 0.3, 0) * turn(0, math.sin(t * 1.6 + i) * 0.4, math.sin(t * 4 + i) * 0.06)
 		else
 			local k = (t - ARRIVE - 1.25 - (i - 1) * 0.12) / 0.7
-			local ground = origin + V((i - 4.5) * 3.1, 0, -4.4 + (i % 2) * 1.2)
+			local ground = origin + V((i - (#crew + 1) / 2) * math.min(3.1, 25 / #crew), 0, -4.4 + (i % 2) * 1.2)
 			if k <= 0 then
 				cf = place * rider.seat
 			elseif k < 1 then
@@ -478,6 +783,7 @@ function Travel.update(t: number)
 			end
 		end
 		rider.model:PivotTo(cf)
+		FaceRig.update(rider.face, t, i, if t >= ROAD and t < ARRIVE and math.abs(t - BUMP) < 0.45 then 1 else 0, true) -- над помехой все кричат «ух!»
 	end
 
 	if t >= LEAVE - 0.1 then
@@ -489,6 +795,9 @@ function Travel.update(t: number)
 			SoundFx.cue(vehicle.ride, 0.3, 1, ARRIVE - ROAD + 0.4)
 		end)
 	end
+	if t >= BUMP - 0.4 then
+		say(2.5, function() SoundFx.cue("spring", 0.16, 0.8, 0.8) end)
+	end
 	if t >= ARRIVE then
 		say(3, function()
 			SoundFx.ambience(toId)
@@ -499,7 +808,7 @@ function Travel.update(t: number)
 		say(4, function() SoundFx.cue("applause", 0.12, 1.05, 2.2) end)
 	end
 
-	title.Text = if t < ARRIVE then `Едем: {toName}` else `{toName}!`
+	setText(title, if t < ARRIVE then `Едем: {toName}` else `{toName}!`)
 	local cut = math.max(1 - math.abs(t - ROAD) / 0.28, 1 - math.abs(t - ARRIVE) / 0.35, 1 - t / 0.35, (t - FINISH + 0.4) / 0.4, 0)
 	dark.BackgroundTransparency = 1 - math.min(cut, 1)
 
@@ -516,7 +825,7 @@ function Travel.hide()
 	if not vehicle then
 		return
 	end
-	vehicle, wall, lamp = nil, nil, nil
+	vehicle, wall, lamp, guide, sleeper = nil, nil, nil, nil, nil
 	gui.Enabled = false
 	stage.Parent = nil
 	stage:ClearAllChildren()
