@@ -46,6 +46,7 @@ return {
 	["Ты"] = "You", ["выбыл"] = "out", ["{}. {}"] = "{}. {}", ["Старт через {}\nОтмена"] = "Starts in {}\nCancel", ["Ждём конца гонки\nОтмена"] = "Race in progress\nCancel",
 	["Ждём соперника\nОтмена"] = "Waiting for a rival\nCancel", ["СТАРТ!"] = "GO!", ["До конца: {}"] = "Time left: {}", ["Победа!"] = "You won!", ["Гонка окончена"] = "Race over",
 	-- Предметы и «Облава»
+
 	["Турбо!"] = "Turbo!", ["Масло: занесло"] = "Oil: slippery", ["Слизь: вязко"] = "Slime: sticky", ["Помехи: руль наоборот"] = "Glitch: reversed", ["{} {}"] = "{} {}",
 	["Масло: занесло {}"] = "Oil: slippery {}", ["Слизь: вязко {}"] = "Slime: sticky {}", ["Помехи: руль наоборот {}"] = "Glitch: reversed {}", ["Руль наоборот {}"] = "Reversed {}", ["Ударная волна {}"] = "Shock wave {}", ["Глушилка: лови дронов! {}"] = "Jammer: catch the drones! {}",
 	["Турбо"] = "Turbo", ["Щит"] = "Shield", ["Фантом"] = "Phantom", ["Заморозка"] = "Freeze", ["Глушилка: лови дронов!"] = "Jammer: catch the drones!", ["Магнит"] = "Magnet", ["Радар"] = "Radar",
@@ -389,6 +390,8 @@ return {
 	["+{}! Серия {}"] = "+{}! Combo {}", ["{} из {}"] = "{} of {}", ["{}: в кармане"] = "{}: in your pocket", ["В городе {}"] = "In the city: {}",
 	["Весь город"] = "Whole city", ["Вози посылки на склад, до 5 за раз.\nНажми на экран: старт. Держи слева или справа: поворот"] = "Bring parcels to the depot, up to 5 at once.\nTap to start. Hold left or right to turn", ["Время"] = "Time", ["Выехал Командир! Рядом с ним дроны быстрее"] = "The Commander is out! Drones near it are faster",
 	["Здесь не перепрыгнуть"] = "Can't jump here", ["Лавка: приезжай с посылкой"] = "Shop: come with a parcel", ["Лучшая серия"] = "Best combo", ["Мастерская: +1 жизнь"] = "Workshop: +1 life",
+	["ПРОТОКОЛ: слишком\nбыстрые колёса"] = "FINE: wheels\ntoo fast", ["ПРОТОКОЛ: коробка\nподмигивала"] = "FINE: the box\nwas winking",
+	["ПРОТОКОЛ: ехал\nи улыбался"] = "FINE: driving\nand smiling", ["ПРОТОКОЛ: гудел\nне в ноты"] = "FINE: honked\nout of tune",
 	["На волоске"] = "Near misses", ["На волоске +{}"] = "Near miss +{}", ["Рывок в спину +{}"] = "Back dash +{}", ["Сдано посылок"] = "Parcels delivered",
 	["Тревога выключена на 10 секунд"] = "Alarm off for 10 seconds", ["Треснуло и опоздало"] = "Cracked and late", ["Хрупкая треснула!"] = "A fragile one cracked!", ["Хрупкие треснули!"] = "Fragile ones cracked!",
 	["двойные очки за посылки!"] = "double points for parcels!", ["затишье, дроны едут медленнее"] = "calm, drones are slower", ["облава! Очки в полтора раза дороже"] = "chase! Points are worth x1.5", ["Л"] = "L",

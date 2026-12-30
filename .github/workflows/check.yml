@@ -39,6 +39,13 @@ jobs:
           luau tests/pad.luau
           luau tests/economy.luau
           luau tests/stars.luau
+          luau tests/chase.luau
+          luau tests/chasesky.luau
+          luau tests/chasecrew.luau
+          luau tests/chasestage.luau
+          luau tests/chaselayout.luau
+          luau -O2 --codegen tests/chasesoak.luau
+          luau -O2 --codegen tests/chase_round.luau
           luau tests/score.luau
           luau tests/bigmap.luau
           luau tests/iceport.luau
@@ -103,6 +110,7 @@ jobs:
           luau tests/garageshow.luau
           luau tests/menushow.luau
           luau tests/holiday.luau
+          luau tests/chaseshow.luau
           python3 tests/startup.py
           python3 tests/layers.py
           python3 tests/lang.py

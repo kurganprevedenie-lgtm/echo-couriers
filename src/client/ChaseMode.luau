@@ -29,6 +29,7 @@ local ChaseRider = require(script.Parent:WaitForChild("ChaseRider"))
 local ChaseFit = require(script.Parent:WaitForChild("ChaseFit"))
 local stage = require(script.Parent:WaitForChild("ChaseStage"))
 local ChaseWeather = require(script.Parent:WaitForChild("ChaseWeather"))
+local ChaseLife = require(script.Parent:WaitForChild("ChaseLife"))
 local ChaseFx = require(script.Parent:WaitForChild("ChaseFx"))
 local ChaseGadgets = require(script.Parent:WaitForChild("ChaseGadgets"))
 local ChaseHud = require(script.Parent:WaitForChild("ChaseHud"))
@@ -136,6 +137,7 @@ function ChaseMode.run()
 	robot.Parent = world
 	local smoke = Effects.smoke(robot)
 	local fx = ChaseFx.new(world)
+	local life = ChaseLife.new(world)
 	local weather, sky = ChaseWeather.new(world), nil :: Sky.Sky?
 	local rider = ChaseRider.new(world, robot)
 	local crew: Crew.Driver = Crew.list[1]
@@ -365,6 +367,7 @@ function ChaseMode.run()
 			effects.shield = crew.shield
 		end
 		fx.clear()
+		life.clear()
 		-- Погода каждый раунд новая. Только вид: езда та же.
 		local today = Sky.pick(sky and sky.id, rng:NextNumber())
 		sky = today
@@ -703,7 +706,6 @@ function ChaseMode.run()
 		Effects.boom(world, Vector3.new(body.x, 2, body.z), Theme.Robot)
 		Sounds.boom()
 		lives -= 1
-		shake = if Players.LocalPlayer:GetAttribute("Calm") then 0 else 0.6
 		spill(CARRY)
 		-- Секунду всё стоит, камера у робота. Потом склад или итог.
 		state, countdown = "caught", 0.9
@@ -1148,6 +1150,10 @@ function ChaseMode.run()
 			air = jump ~= nil, depot = Chase.depot(Chase.cell(body.x, body.z)), caught = state == "caught", danger = math.clamp(danger, 0, 1), dt = dt,
 		}
 		fx.update(look)
+		life.update({
+			focus = focus, place = robot.CFrame, alert = if has("hush") then 1 else Chase.alert(delivered), sold = delivered,
+			dash = look.dash, caught = look.caught, ending = ending, danger = look.danger, dt = dt,
+		})
 		local target, targetFar = nil :: Thing?, math.huge
 		if #carried < CARRY then
 			for _, parcel in parcels do
