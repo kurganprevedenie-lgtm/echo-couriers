@@ -49,6 +49,8 @@ local UiReceipt = require(script.Parent:WaitForChild("UiReceipt"))
 local UiStars = require(script.Parent:WaitForChild("UiStars"))
 local Parade = require(Shared:WaitForChild("Parade"))
 local UiParade = require(script.Parent:WaitForChild("UiParade"))
+local Photo = require(Shared:WaitForChild("Photo"))
+local UiPhoto = require(script.Parent:WaitForChild("UiPhoto"))
 local UiInvite = require(script.Parent:WaitForChild("UiInvite"))
 
 type Look = { Color: Color3, Material: Enum.Material }
@@ -122,7 +124,7 @@ local echoes: { Echo } = {}
 local player = makeRobot(Theme.Robot, 0)
 local smoke, joy = Effects.smoke(player), Effects.joy(player)
 local routeIndex, battery = 1, Level.battery
-local state = "ready" -- ready | drive | cheer | scene | boom | grid | parade | over | travel. parade: все поездки смены разом, grid: ждём общего старта гонки, travel: все едут на следующую карту
+local state = "ready" -- ready | drive | cheer | scene | boom | grid | parade | photo | over | travel. parade: все поездки смены разом, photo: парад замер, ребёнок снимает, grid: ждём общего старта гонки, travel: все едут на следующую карту
 local canContinue = false -- проиграл в одиночной смене, раунд можно продолжить за Robux
 local finished = false -- все посылки доставлены
 local raced = false -- эта смена была гонкой
@@ -148,6 +150,7 @@ local shiftTricks = 0 -- трюков за смену
 local paradeTrips: { Parade.Trip } = {}
 local paradePlan: Parade.Plan? = nil
 local paradeTime, paradeShot = 0, 0
+local photoCar = 0 -- какая машина сейчас в фоторежиме
 local tricks = Tricks.new() -- «впритирку» в этой поездке
 
 local function startRoute()
@@ -253,7 +256,7 @@ UserInputService.InputBegan:Connect(function(input, processed)
 		return
 	end
 	usesTouch = input.UserInputType == Enum.UserInputType.Touch
-	if state == "cheer" or state == "boom" or state == "grid" or Continue.busy or UiPets.open or UiInvite.open then
+	if state == "cheer" or state == "boom" or state == "grid" or state == "photo" or Continue.busy or UiPets.open or UiInvite.open then
 		return
 	elseif state == "scene" then
 		-- Небольшая пауза, чтобы не пропустить сцену случайно.
@@ -461,6 +464,17 @@ local function drive(dt: number)
 	end
 end
 
+-- Где машина этой поездки стоит в параде прямо сейчас: в «Смене дня» эхо едут не по записи.
+local function tripAt(index: number): (number, number, number)
+	local x, z, yaw
+	if echoes[index] then
+		x, z, yaw = Twist.sample(Level.twist, paradeTrips[index].frames, clock)
+	else
+		x, z, yaw = Recording.sample(paradeTrips[index].frames, clock)
+	end
+	return x, z, yaw
+end
+
 -- Парад эхо: все поездки смены едут одновременно и быстро. Это награда за пройденную смену.
 local function startParade()
 	paradeTrips = {}
@@ -479,7 +493,44 @@ local function startParade()
 	ItemsView.show(world, {})
 	Doorstep.hide()
 	UiParade.show(#paradeTrips, bumps, shiftTricks)
+	UiPhoto.offer(true)
 	state = "parade"
+end
+
+-- Фоторежим: снимаем того, кого показывал парад, а на общем плане свою машину.
+UiPhoto.onOpen = function()
+	if state ~= "parade" then
+		return
+	end
+	photoCar = Parade.shot(paradePlan :: Parade.Plan, paradeTime).trip or #paradeTrips
+	local _, _, yaw = tripAt(photoCar)
+	UiParade.pause(true)
+	UiPhoto.open(Level.badge, #paradeTrips, photoCar, yaw)
+	state = "photo"
+end
+UiPhoto.onDone = function()
+	if state == "photo" then
+		UiParade.pause(false)
+		UiPhoto.offer(true)
+		state = "parade"
+	end
+end
+
+-- Время стоит. Выбранная машина встаёт в позу.
+local function photo()
+	local view = UiPhoto.view :: Photo.View
+	for _, echo in echoes do
+		moveEcho(echo)
+	end
+	place(player, body.x, body.z, body.yaw)
+	local x, z, yaw = tripAt(view.car)
+	if view.car ~= photoCar then
+		photoCar = view.car
+		view.turn = Photo.front(yaw)
+	end
+	local pose = Photo.poses[view.pose]
+	local echo = echoes[view.car]
+	place(if echo then echo.robot else player, x, z, yaw + pose.spin, pose.up, echo ~= nil, pose.pitch, pose.roll)
 end
 
 local function parade(dt: number)
@@ -496,7 +547,7 @@ local function parade(dt: number)
 	place(player, x, z, yaw)
 	if paradeTime < plan.time then
 		for _, index in Parade.crashed(paradeTrips, before, clock) do
-			local cx, cz = Recording.sample(paradeTrips[index].frames, clock)
+			local cx, cz = tripAt(index)
 			Silly.crash(world, Vector3.new(cx, 1.5, cz), false)
 			Sounds.bump()
 		end
@@ -506,6 +557,7 @@ local function parade(dt: number)
 	clock = plan.length
 	cheerTime = Config.CheerTime
 	UiParade.hide()
+	UiPhoto.hide()
 	state = "over"
 end
 
@@ -611,7 +663,7 @@ local function paradeCamera(dt: number)
 	local wantedEye, wantedFocus = overview()
 	wantedEye *= 0.72
 	if shot.trip then
-		local x, z = Recording.sample(paradeTrips[shot.trip].frames, clock)
+		local x, z = tripAt(shot.trip)
 		wantedFocus = Vector3.new(x, 0, z)
 		wantedEye = wantedFocus + CLOSE_OFFSET
 	end
@@ -625,7 +677,22 @@ local function paradeCamera(dt: number)
 	camera.CFrame = CFrame.lookAt(eye, focus)
 end
 
+local function photoCamera(dt: number)
+	local view = UiPhoto.view :: Photo.View
+	local x, z = tripAt(view.car)
+	local ex, ey, ez = Photo.eye(view)
+	local wanted = Vector3.new(x, Photo.FOCUS + Level.lift(x, z), z)
+	local k = 1 - math.exp(-14 * dt)
+	eye = eye:Lerp(wanted + Vector3.new(ex, ey, ez), k)
+	focus = focus:Lerp(wanted, k)
+	workspace.CurrentCamera.CFrame = CFrame.lookAt(eye, focus)
+end
+
 local function updateCamera(dt: number)
+	if state == "photo" then
+		photoCamera(dt)
+		return
+	end
 	if state == "parade" then
 		paradeCamera(dt)
 		return
@@ -654,6 +721,7 @@ Race.onStart = function()
 	UiPets.endTry()
 	UiInvite.hide()
 	UiParade.hide()
+	UiPhoto.hide()
 	Cutscene.hide()
 	Travel.hide()
 	travelTo = nil
@@ -736,13 +804,15 @@ RunService.RenderStepped:Connect(function(dt)
 		boom(dt)
 	elseif state == "parade" then
 		parade(dt)
+	elseif state == "photo" then
+		photo()
 	end
 	local won = state == "cheer" or (state == "over" and finished)
 	if won then
 		cheer(dt)
 	end
-	joy.Enabled = (won and state ~= "ready") or (state == "parade" and not Recording.active(frames, clock))
-	smoke.Enabled = crashedAt ~= nil and (state ~= "parade" or clock >= crashedAt)
+	joy.Enabled = (won and state ~= "ready") or ((state == "parade" or state == "photo") and not Recording.active(frames, clock))
+	smoke.Enabled = crashedAt ~= nil and ((state ~= "parade" and state ~= "photo") or clock >= crashedAt)
 	smoke.Rate = 15 + crashes * 12 -- чем больше ударов, тем гуще дым
 	if state ~= "scene" and state ~= "travel" then
 		updateCamera(dt)

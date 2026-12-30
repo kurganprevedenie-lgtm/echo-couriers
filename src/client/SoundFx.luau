@@ -148,6 +148,12 @@ function SoundFx.trick(combo: number)
 	task.delay(0.05, play, IDS.bell, 0.16, 0.9 + combo * 0.18, 0.5)
 end
 
+-- Снимок: два тихих щелчка.
+function SoundFx.shutter()
+	play(IDS.thud, 0.12, 2.4, 0.12)
+	task.delay(0.09, play, IDS.thud, 0.09, 3, 0.12)
+end
+
 function SoundFx.explosion()
 	play(IDS.boom, 0.4, 0.9, 2.2)
 	play(IDS.thud, 0.4, 0.4, 0.7)

@@ -100,7 +100,7 @@ local lastNumber = 0
 local hidPlayers = false
 
 function UiRace.update(view: any)
-	gui.Enabled = view.state ~= "scene" and view.state ~= "travel" and view.state ~= "parade"
+	gui.Enabled = view.state ~= "scene" and view.state ~= "travel" and view.state ~= "parade" and view.state ~= "photo"
 
 	-- На телефоне в пути кнопка попадала бы под палец.
 	button.Visible = not view.active and not (phone and view.state == "drive")

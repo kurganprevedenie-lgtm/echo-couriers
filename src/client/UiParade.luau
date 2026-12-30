@@ -48,6 +48,11 @@ function UiParade.show(trips: number, crashes: number, tricks: number)
 	end
 end
 
+-- Фоторежим открыт: полосы и итог не мешают снимку.
+function UiParade.pause(on: boolean)
+	gui.Enabled = not on
+end
+
 function UiParade.hide()
 	gui.Enabled = false
 end

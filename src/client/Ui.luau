@@ -11,7 +11,7 @@ local Sounds = require(script.Parent:WaitForChild("Sounds"))
 local setText = require(script.Parent:WaitForChild("SetText"))
 
 export type View = {
-	state: string, -- ready | drive | cheer | scene | boom | grid | parade | over
+	state: string, -- ready | drive | cheer | scene | boom | grid | parade | photo | over
 	battery: number,
 	routeIndex: number,
 	routeCount: number,
@@ -240,7 +240,7 @@ end
 function Ui.update(view: View)
 	Sounds.update(view)
 	VillageTerrainWidget.update(terrainLabel, view.state, view.surface)
-	gui.Enabled = view.state ~= "scene" and view.state ~= "travel" and view.state ~= "parade"
+	gui.Enabled = view.state ~= "scene" and view.state ~= "travel" and view.state ~= "parade" and view.state ~= "photo"
 	bag.Visible = not (view.state == "over" and view.battery > 0) -- место для звёзд и кнопки
 	retry.Visible = view.state == "drive"
 	updateBattery(view.battery)
