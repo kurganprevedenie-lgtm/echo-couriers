@@ -78,11 +78,11 @@ ChaseView.districts = {
 		roof = function(world, x, y, z, kind) -- трубы, вентиляторы, полосатый край
 			if kind == 1 then
 				can(world, 6, 3, x, y + 1.5, z, rgb(132, 78, 70))
-				can(world, 4.4, 0.3, x, y + 3.1, z, rgb(255, 128, 50), M.Neon)
+				can(world, 4.4, 0.3, x, y + 3.1, z, rgb(255, 128, 50), M.Neon).Name = "Pipe" -- имена для ChaseCity: дым, вращение, качание
 			elseif kind == 2 then
 				can(world, 9, 0.8, x, y + 0.4, z, rgb(44, 46, 58), M.Metal)
-				box(world, Vector3.new(8, 0.3, 1.4), x, y + 0.9, z, rgb(170, 176, 192), M.Metal)
-				box(world, Vector3.new(1.4, 0.3, 8), x, y + 0.9, z, rgb(170, 176, 192), M.Metal)
+				box(world, Vector3.new(8, 0.3, 1.4), x, y + 0.9, z, rgb(170, 176, 192), M.Metal).Name = "Fan"
+				box(world, Vector3.new(1.4, 0.3, 8), x, y + 0.9, z, rgb(170, 176, 192), M.Metal).Name = "Fan"
 			else
 				for n = 0, 3 do
 					box(world, Vector3.new(4, 0.3, 2), x - 6 + n * 4, y + 0.15, z + 6.8, if n % 2 == 0 then GOLD else INK)
@@ -95,8 +95,8 @@ ChaseView.districts = {
 		walls = { rgb(62, 128, 78), rgb(78, 146, 84), rgb(52, 112, 80) }, wall = M.Grass,
 		roof = function(world, x, y, z, kind) -- круглые деревья и цветы
 			if kind <= 2 then
-				ball(world, 9, x, y + 1.5, z, rgb(96, 170, 92), M.Grass)
-				ball(world, 6, x + 4, y + 1, z + 3, rgb(122, 190, 100), M.Grass)
+				ball(world, 9, x, y + 1.5, z, rgb(96, 170, 92), M.Grass).Name = "Tree"
+				ball(world, 6, x + 4, y + 1, z + 3, rgb(122, 190, 100), M.Grass).Name = "Tree"
 			elseif kind == 3 then
 				for n = 0, 4 do
 					ball(world, 1.8, x - 5 + n * 2.6, y + 0.4, z + (n * 3) % 8 - 4, ({ rgb(255, 150, 180), rgb(255, 224, 120), CREAM })[n % 3 + 1])
@@ -106,7 +106,8 @@ ChaseView.districts = {
 	},
 } :: { District }
 
-function ChaseView.city(world: Instance)
+-- quarter: папка квартала, куда встаёт украшение крыши. Далёкие кварталы ChaseCity убирает.
+function ChaseView.city(world: Instance, quarter: (number, number) -> Instance)
 	for n, district in ChaseView.districts do
 		local sx, sz = if n % 2 == 1 then -1 else 1, if n <= 2 then -1 else 1
 		-- Граница районов идёт по краю средней улицы, как в Chase.district.
@@ -124,7 +125,8 @@ function ChaseView.city(world: Instance)
 		-- Светлая кромка внизу: сразу видно, где кончается дорога.
 		box(world, Vector3.new(x2 - x1 + CELL + 0.4, 0.4, CELL + 0.4), (x1 + x2) / 2, 0.2, z, district.line:Lerp(district.floor, 0.35))
 		for i = first, last do
-			district.roof(world, (Chase.world(i, j)), height, z, (i * 31 + j * 17 + i * j) % 4 + 1)
+			local x = Chase.world(i, j)
+			district.roof(quarter(x, z), x, height, z, (i * 31 + j * 17 + i * j) % 4 + 1)
 		end
 	end
 end
