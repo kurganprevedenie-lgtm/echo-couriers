@@ -295,6 +295,15 @@ function CarLook.motion(root: BasePart, dt: number): CarMotion.Motion
 	return m
 end
 
+-- Поклон эха при встрече: считает EchoView.client.luau, наклоняет персонажа Costume.client.luau.
+local bows: { [BasePart]: number } = setmetatable({}, { __mode = "k" }) :: any
+function CarLook.setBow(root: BasePart, pitch: number)
+	bows[root] = pitch
+end
+function CarLook.bow(root: BasePart): number
+	return bows[root] or 0
+end
+
 -- Кузов на пружинах: SkinFollow.client.luau считает, водитель в Costume.client.luau подпрыгивает вместе с ним.
 local lifts: { [BasePart]: number } = setmetatable({}, { __mode = "k" }) :: any
 function CarLook.setLift(root: BasePart, y: number)

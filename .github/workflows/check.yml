@@ -89,6 +89,7 @@ jobs:
           luau tests/drivermood.luau
           luau tests/far.luau
           luau tests/waters.luau
+          luau tests/echoshow.luau
           python3 tests/startup.py
           python3 tests/layers.py
           python3 tests/lang.py

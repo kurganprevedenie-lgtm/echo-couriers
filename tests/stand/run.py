@@ -10,6 +10,7 @@
   python3 tests/stand/run.py car               все машины и водитель: снег, удар, радость
   python3 tests/stand/run.py far               что видно за краем карты
   python3 tests/stand/run.py water             рыбы, волны, круги, уточки, лава, трещины на льду
+  python3 tests/stand/run.py echo              флажки, поклон, обводка и рябь у эхо
   python3 tests/stand/run.py weight            сколько у карт деталей и теней
 Нужен luau (или путь к нему в переменной LUAU). Картинку, звук и настоящую скорость стенд не проверяет: Play в Studio всё равно нужен.
 """
@@ -51,7 +52,7 @@ def run(what, name, folder):
 
 def main():
     what = sys.argv[1] if len(sys.argv) > 1 else "drive"
-    assert what in ("drive", "weight", "boss", "guest", "people", "weather", "wet", "party", "car", "far", "water"), __doc__
+    assert what in ("drive", "weight", "boss", "guest", "people", "weather", "wet", "party", "car", "far", "water", "echo"), __doc__
     names, bad = sys.argv[2:] or ids(), 0
     with tempfile.TemporaryDirectory() as folder, ThreadPoolExecutor(min(5, os.cpu_count() or 2)) as pool:
         for name, text in pool.map(lambda n: run(what, n, folder), names):
