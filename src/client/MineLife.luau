@@ -233,7 +233,7 @@ local function lanterns(kit: MapKit.Kit)
 		local glass = kit.make("Ball", V(1.2, 1.2, 1.2), hook, rgb(255, 218, 150), M.Neon)
 		local light = Instance.new("PointLight")
 		light.Color, light.Range, light.Brightness = rgb(255, 222, 178), 25, 0.8
-		light.Parent = glass
+		light.Parent = kit.make("Block", V(0.3, 0.3, 0.3), hook, DARK) -- фонарь качается, а свет стоит: двигать свет дорого
 		kit.live(function(t)
 			local swing = hook * turn(0.12 * math.sin(t * 1.3 + n), 0, 0.2 * math.sin(t * 1.7 + n * 2))
 			rope.CFrame = swing * at(0, -0.8, 0)
