@@ -22,9 +22,11 @@ local Tape = require(Shared:WaitForChild("Tape"))
 local Garage = require(Shared:WaitForChild("Garage"))
 local Postcards = require(Shared:WaitForChild("Postcards"))
 local BigParcel = require(Shared:WaitForChild("BigParcel"))
+local Score = require(Shared:WaitForChild("Score"))
 local Purchases = require(script.Parent:WaitForChild("Purchases"))
 local Rewards = require(script.Parent:WaitForChild("Rewards"))
 local Stats = require(script.Parent:WaitForChild("Stats"))
+local Top = require(script.Parent:WaitForChild("Top"))
 
 -- Промокоды: сколько бесплатных спинов дают. Каждый игрок вводит код один раз. Добавляй новые для роликов и обновлений.
 local CODES = { ["СТАРТ"] = 2, ["ЭХО"] = 2, ["START"] = 2 }
@@ -124,7 +126,7 @@ local function view(session: Session)
 	return {
 		coins = p.coins, free = p.free, keys = p.keys, pets = p.pets, worn = p.worn, trails = p.trails, trail = p.trail,
 		pity = p.pity, bought = p.bought, streak = p.streak, today = p.today, paid = session.paid, passes = session.passes,
-		trips = p.trips, maps = p.maps, friends = p.friends, calm = p.calm, quests = p.quests, twist = p.twist, cards = p.cards, skins = p.skins, skin = p.skin, season = p.season, signs = p.signs, opened = p.opened, slots = slots(session), saves = session.saves or STUDIO, stored = session.saves, nextFree = math.max(session.freeAt - os.clock(), 0),
+		trips = p.trips, maps = p.maps, friends = p.friends, calm = p.calm, quests = p.quests, twist = p.twist, cards = p.cards, stats = p.stats, skins = p.skins, skin = p.skin, season = p.season, signs = p.signs, opened = p.opened, slots = slots(session), saves = session.saves or STUDIO, stored = session.saves, nextFree = math.max(session.freeAt - os.clock(), 0),
 	}
 end
 
@@ -270,8 +272,14 @@ local function leave(player: Player)
 			end
 			task.wait(try)
 		end
-		leaving -= 1
 		closing[player.UserId] = nil
+		if session.saves then
+			Top.post(player, session.profile)
+		end
+		if not sessions[player] then
+			Top.forget(player)
+		end
+		leaving -= 1
 	end
 end
 
@@ -344,6 +352,20 @@ function actions.lang(player, session, chosen)
 		announce(player, session)
 	end
 	return nil
+end
+
+-- Таблица лучших игроков из меню.
+function actions.top(player, _, board, map)
+	if not Score.known(board, map) then
+		return nil
+	end
+	local live = {}
+	for owner, session in sessions do
+		if session.saves or STUDIO then
+			table.insert(live, { player = owner, profile = session.profile })
+		end
+	end
+	return Top.get(player, board, map, live)
 end
 
 -- Нашёл спрятанную открытку. Награда маленькая и один раз за каждую.
@@ -466,8 +488,11 @@ function actions.trip(player, session, map, route, report, at)
 		end
 		if route > 1 then
 			-- Не больше двух трюков на каждое эхо.
-			table.insert(happened, { "trick", math.min(math.ceil(PetRules.trickCoins(route, report.count)), (route - 1) * 2) })
+			local count = math.min(math.ceil(PetRules.trickCoins(route, report.count)), (route - 1) * 2)
+			session.profile.stats.tricks += count
+			table.insert(happened, { "trick", count })
 		end
+		session.profile.stats.crashes += report.crashes
 		session.time += report.time
 		session.crashes += report.crashes
 	else
@@ -486,6 +511,7 @@ function actions.trip(player, session, map, route, report, at)
 		base += if all then PetRules.COINS_SHIFT else 0
 		if all then
 			table.insert(happened, { "shift", 1 })
+			session.profile.stats.shifts += 1
 			xp += Season.XP.shift
 		end
 		if all and session.honest then
@@ -592,9 +618,11 @@ function actions.test(player, session, key)
 end
 
 -- Монеты за место в гонке: с питомцами и VIP, в пределах дневного потолка.
-Rewards.race = function(player, coins)
+Rewards.race = function(player, coins, place)
 	local session = sessions[player]
 	if session then
+		session.profile.stats.races += 1
+		session.profile.stats.wins += if place == 1 then 1 else 0
 		local got = PetRules.earn(session.profile, coins, vip(session))
 		Stats.coins(player, got, session.profile.coins, "race")
 		announce(player, session, { coins = got })
@@ -658,6 +686,7 @@ end
 
 -- Спин за время в игре и новый день.
 local function tend(player: Player, session: Session, now: number)
+	session.profile.stats.time += 1
 	if now >= session.freeAt then
 		session.freeAt = now + PetRules.FREE_TIME
 		PetRules.addFree(session.profile, 1)
@@ -687,7 +716,11 @@ task.spawn(function()
 				warn("Сбой у одного игрока: " .. tostring(why))
 			end
 			if saving then
-				task.spawn(save, player, session, false)
+				task.spawn(function()
+					if save(player, session, false) and session.saves then
+						Top.post(player, session.profile)
+					end
+				end)
 			end
 		end
 	end

@@ -9,6 +9,7 @@ local Season = require("./Season")
 local Skins = require("./Skins")
 local Stars = require("./Stars")
 local Twist = require("./Twist")
+local Score = require("./Score")
 
 export type Profile = {
 	version: number, coins: number, free: number, keys: number,
@@ -29,6 +30,7 @@ export type Profile = {
 	lang: string, -- язык надписей: ru или en. Пусто: игрок не выбирал
 	twist: Twist.Progress, -- «Смена дня»
 	cards: { [string]: boolean }, -- найденные открытки
+	stats: Score.Stats, -- личная статистика
 }
 
 local PetRules = {
@@ -46,7 +48,7 @@ local PetRules = {
 
 function PetRules.new(): Profile
 	return { version = 1, coins = 200, free = 0, keys = 0, pets = {}, worn = {}, trails = {}, trail = "", pity = {}, opened = 0,
-		day = 0, streak = 0, today = 0, codes = {}, bought = {}, receipts = {}, trips = 0, maps = {}, quests = Quests.new(), skins = {}, skin = "", signs = {}, season = Season.new(), friends = {}, funnel = 0, calm = false, lang = "", twist = Twist.new(), cards = {} }
+		day = 0, streak = 0, today = 0, codes = {}, bought = {}, receipts = {}, trips = 0, maps = {}, quests = Quests.new(), skins = {}, skin = "", signs = {}, season = Season.new(), friends = {}, funnel = 0, calm = false, lang = "", twist = Twist.new(), cards = {}, stats = Score.new() }
 end
 
 -- Старое сохранение без новых полей не ломается.
@@ -77,6 +79,7 @@ function PetRules.repair(saved: any): Profile
 	fresh.twist = Twist.repair(fresh.twist)
 	fresh.cards = Postcards.repair(fresh.cards)
 	fresh.season = Season.repair(fresh.season)
+	fresh.stats = Score.repair(fresh.stats)
 	fresh.friends = Friends.repair(fresh.friends, fresh.maps)
 	return fresh
 end
