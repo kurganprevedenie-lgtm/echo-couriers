@@ -154,7 +154,7 @@ function ChaseMode.run()
 
 	-- Эхо-охотник: повторяет твой путь с опозданием.
 	local ECHO_DELAY = 8
-	local echo = RobotModel.new(Theme.Echo, Theme.Eye, Theme.EchoTransparency)
+	local echo = RobotModel.new(Theme.Robot, { Color = Theme.HitColor, Material = Enum.Material.Neon }, 0, true) -- обычный робот, от своего отличается красными глазами
 	local trail: { Recording.Frame } = {}
 
 	-- Надписи и мини-карта.

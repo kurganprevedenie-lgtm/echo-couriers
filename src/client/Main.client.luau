@@ -615,7 +615,7 @@ local function parade(dt: number)
 end
 
 -- Все посылки развезены: в конце каждой карты ждёт свой босс, после него парад.
-local function startBoss()
+local function startBoss(done: () -> ())
 	local robots = {}
 	for _, echo in echoes do
 		echo.robot.Parent = world
@@ -628,7 +628,19 @@ local function startBoss()
 	cellModels[routeIndex].Parent = nil
 	goal.Position = Vector3.new(goal.Position.X, -20, goal.Position.Z) -- то же место, но под землёй: по нему узнают, кто за рулём
 	state = "boss"
-	BossMode.start({ world = world, player = player, robots = robots, place = place, ride = body.ride, x = body.x, z = body.z, done = startParade })
+	BossMode.start({ world = world, player = player, robots = robots, place = place, ride = body.ride, x = body.x, z = body.z, done = done })
+end
+
+-- Только в Studio: клавиша B сразу начинает битву с боссом этой карты, потом поездка идёт заново.
+if RunService:IsStudio() then
+	UserInputService.InputBegan:Connect(function(input, processed)
+		if processed or stopped or input.KeyCode ~= Enum.KeyCode.B or (state ~= "ready" and state ~= "drive") then
+			return
+		end
+		if not (Race.active or Continue.busy or UiPets.open or UiInvite.open) then
+			startBoss(startRoute)
+		end
+	end)
 end
 
 -- Следующая поездка или конец смены. Законченная поездка становится эхом.
@@ -639,7 +651,7 @@ local function nextTrip()
 		if Race.active or raced then
 			state = "over"
 		else
-			startBoss()
+			startBoss(startParade)
 		end
 		return
 	end
