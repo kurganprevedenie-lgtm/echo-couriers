@@ -1,4 +1,5 @@
 -- Жители гуляют по карте (klarik9107): ходят в стороне от дорог, стоят, машут машине и подпрыгивают, если она пронеслась рядом.
+-- В дождь раскрывают зонтики, после каждой доставки все радуются.
 -- Гуляют те, кому посылку ещё не привезли. Только картинка, не твёрдые. Кто и где, решает src/shared/Strolls.luau.
 local RunService = game:GetService("RunService")
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
@@ -18,7 +19,7 @@ local move, turn, sin = CFrame.new, CFrame.Angles, math.sin
 local HEIGHT = 4.4 -- как у получателя у двери
 local SEEN = 62 -- дальше от камеры не двигаем: телефону легче
 
-type Person = { id: string, home: number, walker: Strolls.Walker, model: Model, face: FaceRig.Rig, pose: (t: number) -> any, lamp: PointLight, hello: number }
+type Person = { id: string, home: number, walker: Strolls.Walker, model: Model, face: FaceRig.Rig, pose: (t: number) -> any, lamp: PointLight, hello: number, tall: number, shade: Model?, open: number }
 local people: { Person } = {}
 local homes: { Strolls.Home } = {}
 local map = "" -- для какой карты посчитаны места
@@ -27,6 +28,8 @@ folder.Name = "Strollers"
 
 local pace, weak, odd = Pace.new(), false, false
 local clock, check = 0, 0
+local party, done = 0, 0 -- сколько ещё радоваться доставке и сколько поездок уже сделано
+local SHADES = { { 236, 84, 92 }, { 80, 160, 240 }, { 250, 196, 70 }, { 110, 200, 130 } }
 local driver: BasePart? = nil
 local last = Vector3.zero -- где машина была в прошлый раз
 
@@ -45,6 +48,14 @@ local function posture(p: Person, t: number): any
 			armL = turn(2.3 * up, 0, 0), armR = turn(2.3 * up, 0, 0), wingL = turn(0, 0, up), wingR = turn(0, 0, -up),
 		}
 	end
+	if party > 0 then -- посылку довезли: хлопают в ладоши и подпрыгивают
+		local up = math.abs(sin(t * 7 + w.seed))
+		local clap = sin(t * 18 + w.seed) * 0.3
+		return {
+			root = at * move(0, up * 0.9, 0), head = turn(-0.12, 0, 0),
+			armL = turn(1.7, 0, clap), armR = turn(1.7, 0, -clap), wingL = turn(0, 0, up * 0.7), wingR = turn(0, 0, -up * 0.7),
+		}
+	end
 	local g = Gait.pose(w.phase, w.power, false)
 	local calm = 1 - w.power
 	local breath = sin(t * 2 + w.seed) * calm
@@ -59,7 +70,63 @@ local function posture(p: Person, t: number): any
 	}
 end
 
+-- Зонтик: восемь клиньев купола, макушка и ручка. Делаем в первый дождь.
+local function umbrella(p: Person): Model
+	local c = SHADES[p.home % #SHADES + 1]
+	local model = Instance.new("Model")
+	model.Name = "Umbrella"
+	local function piece(size: Vector3, place: CFrame, color: Color3, egg: boolean?)
+		local d = Instance.new("Part")
+		d.Size, d.CFrame, d.Color, d.Material = size, place, color, Enum.Material.SmoothPlastic
+		d.Anchored, d.CanCollide, d.CanQuery, d.CanTouch, d.CastShadow = true, false, false, false, false
+		if egg then
+			local mesh = Instance.new("SpecialMesh")
+			mesh.MeshType = Enum.MeshType.Sphere
+			mesh.Parent = d
+		end
+		d.Parent = model
+	end
+	local color = Color3.fromRGB(c[1], c[2], c[3])
+	for n = 1, 8 do
+		piece(Vector3.new(1.35, 0.14, 1.9), turn(0, n * math.pi / 4, 0) * move(0, 0, -0.95) * turn(-0.42, 0, 0), if n % 2 == 0 then color else color:Lerp(Color3.new(1, 1, 1), 0.55))
+	end
+	piece(Vector3.new(0.4, 0.5, 0.4), move(0, 0.45, 0), Color3.fromRGB(250, 240, 220), true)
+	piece(Vector3.new(0.14, 2.6, 0.14), move(0, -0.9, 0), Color3.fromRGB(110, 76, 58))
+	model.WorldPivot = CFrame.identity
+	return model
+end
+
+local function shelter(p: Person, step: number)
+	local rain = world:GetAttribute("Rain") == true
+	local was = p.open
+	p.open = math.clamp(p.open + (if rain then step else -step) * 2.5, 0, 1)
+	if p.open == 0 then
+		if p.shade then
+			p.shade:Destroy()
+			p.shade = nil
+		end
+		return
+	end
+	local shade = p.shade
+	if not shade then
+		shade = umbrella(p)
+		p.shade = shade
+	end
+	assert(shade)
+	local w = p.walker
+	if p.open ~= was then
+		shade:ScaleTo(0.3 + 0.7 * p.open)
+	end
+	shade:PivotTo(move(w.x, 0.1 + p.tall + 0.9, w.z) * turn(0, w.yaw, 0) * turn(-0.12, 0, sin(clock * 1.7 + w.seed) * 0.06))
+	if shade.Parent ~= p.model.Parent then
+		shade.Parent = p.model.Parent
+	end
+end
+
 local function leave(i: number)
+	if people[i].shade then
+		(people[i].shade :: Model):Destroy()
+	end
 	people[i].model:Destroy()
 	table.remove(people, i)
 end
@@ -82,13 +149,15 @@ local function arrive(id: string, home: number)
 			end
 		end
 	end
+	local _, box = model:GetBoundingBox()
+	local tall = box.Y
 	local walker = Strolls.new(homes[home], home, 1 / math.max(size, 0.5) ^ 0.4)
 	local face = FaceRig.new(model)
 	local person: Person
 	local show: any = { beat = 1, sounds = {}, colors = {}, groups = Dances.get(id).groups, dance = function(t: number)
 		return posture(person, t)
 	end }
-	person = { id = id, home = home, walker = walker, model = model, face = face, pose = Dances.rig(model, show, CFrame.identity), lamp = lamp, hello = 0 }
+	person = { id = id, home = home, walker = walker, model = model, face = face, pose = Dances.rig(model, show, CFrame.identity), lamp = lamp, hello = 0, tall = tall, shade = nil, open = 0 }
 	person.pose(clock)
 	model.Parent = folder
 	table.insert(people, person)
@@ -105,15 +174,21 @@ end
 
 local function scan()
 	driver = nil
-	local race = false
+	local race, count = false, 0
 	for _, child in world:GetChildren() do
 		if child.Name == "Robot" and child:IsA("BasePart") then
-			if not child:GetAttribute("Echo") then
+			if child:GetAttribute("Echo") then
+				count += 1
+			else
 				driver = child
 			end
 			race = race or child:GetAttribute("UserId") ~= nil
 		end
 	end
+	if count > done and count > 0 then
+		party = 2.4
+	end
+	done = count
 	local hide = race or world:GetAttribute("Menu") == true or world:FindFirstChild("BossArena") ~= nil
 	folder.Parent = if hide then nil else workspace
 	if hide then
@@ -171,6 +246,7 @@ RunService.RenderStepped:Connect(function(dt)
 	if not folder.Parent then
 		return
 	end
+	party = math.max(party - dt, 0)
 	odd = not odd
 	if weak and odd then
 		return
@@ -194,7 +270,10 @@ RunService.RenderStepped:Connect(function(dt)
 		if near or focus.Y > 90 then
 			p.hello += ((if w.mode == "wave" then 1 else 0) - p.hello) * (1 - math.exp(-7 * step))
 			p.pose(clock)
-			FaceRig.update(p.face, clock + w.seed, 1, if w.mode == "scare" then 1 else 0)
+			shelter(p, step)
+			FaceRig.update(p.face, clock + w.seed, 1, if w.mode == "scare" or party > 0 then 1 else 0)
+		elseif p.shade and world:GetAttribute("Rain") ~= true then
+			shelter(p, 1) -- далеко от камеры: просто убираем
 		end
 	end
 end)

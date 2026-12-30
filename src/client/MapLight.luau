@@ -58,6 +58,7 @@ local world = workspace:WaitForChild("EchoCouriersWorld", math.huge)
 local moving: Tween? = nil
 local first = true
 local EVENING = TweenInfo.new(5, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut) -- солнце сдвигается не рывком
+local gloom = 0 -- тучи: 0 ясно, 1 пасмурно
 local part = 0 -- какая часть смены уже позади
 
 local function passed(): number
@@ -114,7 +115,8 @@ local function apply(slow: boolean?)
 	bloom.Intensity = 0.16 + dark * 0.14 -- вечером вывески и фары светятся сильнее
 	local mood = MOOD[id]
 	TweenService:Create(tone, change, {
-		Saturation = if sky then sky[3] else 0,
+		Saturation = (if sky then sky[3] else 0) - gloom * 0.16,
+		Brightness = -gloom * 0.05,
 		Contrast = if mood then mood[1] else 0,
 		TintColor = if mood then mood[2] else rgb(255, 255, 255),
 	}):Play()
@@ -145,9 +147,17 @@ end
 world.ChildAdded:Connect(echoes)
 world.ChildRemoved:Connect(echoes)
 
--- Насколько сейчас темно, 0..1: по этому числу горят фары.
+-- Насколько сейчас темно, 0..1: по этому числу горят фары. В пасмурную погоду их тоже включают.
 function MapLight.dark(): number
-	return Daylight.dark(world:GetAttribute("Level") or "dock", part)
+	return math.max(Daylight.dark(world:GetAttribute("Level") or "dock", part), gloom * 0.8)
+end
+
+-- Погода меняет небо: MapWeather.client.luau.
+function MapLight.gloom(value: number)
+	if value ~= gloom then
+		gloom = value
+		apply(true)
+	end
 end
 
 function MapLight.add(id: string, look: { [string]: any })
