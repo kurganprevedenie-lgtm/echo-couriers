@@ -2,9 +2,14 @@
 return {
 	-- Меню и поездка
 	["ЭХО-КУРЬЕРЫ"] = "ECHO COURIERS",
-	["Вези посылку по зелёной стрелке.\nТвои прошлые поездки едут рядом и мешают.\nКружок на полу даёт секунды.\nПять ударов, и машина взорвётся.\nПроехал впритирку к эху и не задел: монеты.\nW: газ, W × 2: рывок, S: тормоз, A/D: поворот, R: на старт\nТелефон: зажми край экрана"] = "Follow the green arrow with your parcel.\nYour past trips drive along and get in the way.\nFloor circles add seconds.\nFive hits and the car blows up.\nPass close to an echo without touching it: coins.\nW: gas, W × 2: dash, S: brake, A/D: turn, R: restart trip\nPhone: hold a side of the screen",
 	["Начать смену"] = "Start shift", ["Уровни"] = "Levels", ["УРОВНИ"] = "LEVELS", ["Гонка"] = "Race", ["Облава"] = "Chase",
-	["Тряска и вспышки: есть"] = "Shake and flashes: on", ["Тряска и вспышки: нет"] = "Shake and flashes: off",
+	["КАК УПРАВЛЯТЬ"] = "CONTROLS", ["КЛАВИАТУРА"] = "KEYBOARD", ["ТЕЛЕФОН"] = "PHONE",
+	["ГЕЙМПАД"] = "GAMEPAD", ["ЦЕЛЬ СМЕНЫ"] = "YOUR GOAL", ["газ"] = "gas",
+	["поворот"] = "turn", ["тормоз"] = "brake", ["заново"] = "retry",
+	["рывок"] = "dash", ["два нажатия — рывок"] = "press twice to dash", ["Стрелки ↑ ← ↓ → тоже работают."] = "Arrow keys ↑ ← ↓ → work too.",
+	["◀  ВЛЕВО"] = "◀  LEFT", ["ВПРАВО  ▶"] = "RIGHT  ▶", ["Робот едет сам. Зажми левую или правую половину."] = "The robot drives itself. Hold the left or right half.",
+	["Обе половины сразу — тормоз."] = "Both halves at once: brake.", ["Вези посылку по зелёной стрелке. Прошлые поездки становятся эхо и мешают. Кружки на полу добавляют секунды. Пять ударов, и машина взорвётся. Проехал рядом с эхо без удара — получил монеты."] = "Follow the green arrow with your parcel. Your past trips become echoes and get in the way. Floor circles add seconds. Five hits and the car blows up. Pass close to an echo without a hit to earn coins.",
+	["Тряска и вспышки: включены"] = "Shake and flashes: on", ["Тряска и вспышки: выключены"] = "Shake and flashes: off",
 	["Как играть"] = "How to play", ["скоро"] = "soon", ["Назад"] = "Back", ["Питомцы"] = "Pets",
 	["Заново\n−{} с"] = "Retry\n−{} s", ["R: на старт\n−{} с"] = "R: restart\n−{} s", ["R: перемотка\n−{} с"] = "R: rewind\n−{} s", ["+{} с"] = "+{} s", ["−{} с"] = "−{} s", ["{} с"] = "{} s",
 	["Финиш!"] = "Finish!", ["Батарея села"] = "Out of battery", ["Ждём остальных"] = "Waiting for others",
