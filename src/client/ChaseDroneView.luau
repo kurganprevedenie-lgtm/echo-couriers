@@ -81,8 +81,26 @@ function ChaseDroneView.new(world: Instance): (Drones.Pack, boolean) -> ()
 		puddles[n] = model
 	end
 
-	return function(pack: Drones.Pack, moving: boolean)
+	local endAge = 0
+	-- ending: "win" игрок победил, дроны выключились; "lose" поймали, ближние дроны пляшут вокруг него.
+	return function(pack: Drones.Pack, moving: boolean, ending: string?, at: Vector3?, dt: number?)
 		local t = os.clock()
+		endAge = if ending then endAge + (dt or 0) else 0
+		local dance = {}
+		if ending == "lose" and at then
+			local list = {}
+			for _, d in pack.drones do
+				if d.wait <= 0 and (d.x - at.X) ^ 2 + (d.z - at.Z) ^ 2 < 140 ^ 2 then
+					table.insert(list, d)
+				end
+			end
+			table.sort(list, function(a, b)
+				return (a.x - at.X) ^ 2 + (a.z - at.Z) ^ 2 < (b.x - at.X) ^ 2 + (b.z - at.Z) ^ 2
+			end)
+			for n = 1, math.min(#list, 5) do
+				dance[list[n]] = n
+			end
+		end
 		local alive = {}
 		local camera = workspace.CurrentCamera.CFrame.Position
 		for _, d in pack.drones do
@@ -115,6 +133,19 @@ function ChaseDroneView.new(world: Instance): (Drones.Pack, boolean) -> ()
 				end
 				local yaw = d.yaw + (if mood == "stun" then math.sin(t * 6) * 0.5 else 0)
 				local place = CFrame.new(d.x + sway, height, d.z) * CFrame.Angles(0, yaw, 0)
+				if dance[d] and at then
+					-- Подлетает по дуге над крышами и кружит.
+					local k = math.clamp(endAge / 1.4, 0, 1)
+					k = k * k * (3 - 2 * k)
+					local a = dance[d] * math.pi * 2 / 5 + (if calm() then 0 else t * 0.6)
+					local spot = Vector3.new(at.X + math.cos(a) * 7, height + (if calm() then 0 else math.abs(math.sin(t * 4 + dance[d])) * 1.4), at.Z + math.sin(a) * 7)
+					local here = Vector3.new(d.x, height, d.z):Lerp(spot, k) + Vector3.new(0, math.sin(k * math.pi) * 16, 0)
+					place = CFrame.lookAt(here, Vector3.new(at.X, here.Y, at.Z))
+				elseif ending == "win" then
+					-- Выключился: осел на дорогу и накренился.
+					local k = math.clamp(endAge / 0.8, 0, 1)
+					place = CFrame.new(d.x, height * (1 - k) + 0.2 * k, d.z) * CFrame.Angles(0, yaw, 0) * CFrame.Angles(0, 0, 0.32 * k * (if d.home[1] % 2 == 0 then 1 else -1))
+				end
 				look.model:PivotTo(place)
 				look.ice.Parent = if mood == "ice" then folder else nil
 				if mood == "ice" then
@@ -127,7 +158,7 @@ function ChaseDroneView.new(world: Instance): (Drones.Pack, boolean) -> ()
 						star.Position = Vector3.new(d.x + math.cos(a) * 2, height + 5.5 * d.kind.size, d.z + math.sin(a) * 2)
 					end
 				end
-				setText(look.mark, if mood == "chase" then "!" elseif mood == "search" then "?" else "")
+				setText(look.mark, if ending == "win" then "z z" elseif dance[d] then "♪" elseif mood == "chase" then "!" elseif mood == "search" then "?" else "")
 				look.mark.TextColor3 = if mood == "chase" then rgb(255, 80, 70) else rgb(255, 214, 90)
 			else
 				look.ice.Parent = nil

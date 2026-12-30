@@ -25,6 +25,7 @@ local ChaseCity = require(script.Parent:WaitForChild("ChaseCity"))
 local ChaseDroneView = require(script.Parent:WaitForChild("ChaseDroneView"))
 local calm = require(script.Parent:WaitForChild("ChaseCalm"))
 local ChaseRider = require(script.Parent:WaitForChild("ChaseRider"))
+local stage = require(script.Parent:WaitForChild("ChaseStage"))
 local ChaseWeather = require(script.Parent:WaitForChild("ChaseWeather"))
 local ChaseFx = require(script.Parent:WaitForChild("ChaseFx"))
 local ChaseGadgets = require(script.Parent:WaitForChild("ChaseGadgets"))
@@ -136,6 +137,7 @@ function ChaseMode.run()
 	local weather, sky = ChaseWeather.new(world), nil :: Sky.Sky?
 	local rider = ChaseRider.new(world, robot)
 	local crew: Crew.Driver = Crew.list[1]
+	local ending: string? = nil -- win или lose, когда раунд закончен
 	local showBars = ChaseHud.bars(robot)
 	local gadgets = ChaseGadgets.new(world, function(kind)
 		return ChaseParcels.model(kind, 0.6)
@@ -351,6 +353,7 @@ function ChaseMode.run()
 		pocket, errand, jump = nil, nil, nil
 		score = Rules.new()
 		score.wait = crew.streak
+		ending = nil
 		pocket = crew.pocket
 		if crew.shield then
 			effects.shield = crew.shield
@@ -393,6 +396,7 @@ function ChaseMode.run()
 	-- Конец раунда: карточка с итогом. Рекорд живёт, пока игрок на сервере.
 	local function finish(won: boolean)
 		state = "over"
+		ending = if won then "win" else "lose"
 		if won then
 			fx.win()
 		end
@@ -1049,9 +1053,15 @@ function ChaseMode.run()
 		for n, parcel in carried do
 			load[n] = if parcel.broken then "broken" else parcel.kind
 		end
-		local base = rider.update(robot.CFrame, if state == "drive" then math.abs(body.speed) else 0, has("phantom") or inBush or (state == "drive" and clock < safe), dt)
+		local base = rider.update(robot.CFrame, {
+			pose = ending or (if state == "ready" then "show" elseif state ~= "drive" then "idle" elseif (body.dashRemaining or 0) > 0 then "dash" else "run"),
+			speed = if state == "drive" then math.abs(body.speed) else 0,
+			turn = lean / 0.09, -- тот же наклон, что у стопки
+			dim = has("phantom") or inBush or (state == "drive" and clock < safe),
+			dt = dt,
+		})
 		showStack(load, base, lean)
-		showDrones(pack, state == "drive")
+		showDrones(pack, state == "drive", ending, robot.Position, dt)
 		showPlaces(spots, focus)
 		weather.update(focus, dt)
 		city.update(focus, if has("hush") then 1 else Chase.alert(delivered), dt)
@@ -1137,7 +1147,11 @@ function ChaseMode.run()
 
 		local wantedFocus = Vector3.new(body.x, 0, body.z)
 		local wantedEye = wantedFocus + fx.camera(CAMERA_OFFSET, look)
-		local k = 1 - math.exp(-Config.CameraSpeed * dt)
+		local near, aim = stage(state, os.clock())
+		if near and aim then
+			wantedEye, wantedFocus = wantedFocus + near, wantedFocus + aim
+		end
+		local k = 1 - math.exp(-(if near then 2.2 else Config.CameraSpeed) * dt)
 		-- После туннеля и портала камера прыгает сразу, а не летит через всю карту.
 		if (wantedFocus - focus).Magnitude > 120 and state == "drive" then
 			k = 1

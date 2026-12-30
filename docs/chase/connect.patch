@@ -1,20 +1,21 @@
 diff --git a/.github/workflows/check.yml b/.github/workflows/check.yml
-index 5f435e3..8a74a39 100644
+index 7189f49..4f42c02 100644
 --- a/.github/workflows/check.yml
 +++ b/.github/workflows/check.yml
-@@ -38,6 +38,10 @@ jobs:
-           luau tests/garage.luau
+@@ -39,6 +39,11 @@ jobs:
            luau tests/pad.luau
+           luau tests/economy.luau
            luau tests/stars.luau
 +          luau tests/chase.luau
 +          luau tests/chasesky.luau
 +          luau tests/chasecrew.luau
++          luau tests/chasestage.luau
 +          luau -O2 --codegen tests/chase_round.luau
            luau tests/bigmap.luau
            luau tests/iceport.luau
            luau tests/volcano.luau
 diff --git a/src/shared/LangEn.luau b/src/shared/LangEn.luau
-index b30e9d2..6070e6c 100644
+index f6b74e7..27edab0 100644
 --- a/src/shared/LangEn.luau
 +++ b/src/shared/LangEn.luau
 @@ -37,6 +37,38 @@ return {
