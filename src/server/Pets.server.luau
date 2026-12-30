@@ -40,6 +40,8 @@ type Session = {
 	fresh: { map: string, time: number }?, tapes: { [string]: buffer }, -- только что засчитанная смена и записи лучших смен для друзей
 }
 local sessions: { [Player]: Session } = {}
+local joining: { [Player]: { any } } = {} -- сохранение ещё грузится. Внутри доставки, которые игрок уже успел сделать
+local closing: { [number]: boolean } = {} -- прошлый вход этого игрока ещё сохраняется
 
 local net = Instance.new("Folder")
 net.Name = "PetsNet"
@@ -95,6 +97,9 @@ local function save(player: Player, session: Session, leave: boolean): boolean
 	local mine = false
 	local ok = pcall(function()
 		store:UpdateAsync(keyOf(player), function(saved)
+			if session.closed and not leave then
+				return nil -- уже вышел: последнее слово за прощальным сохранением
+			end
 			mine = not saved or not saved.lock or saved.lock.server == SERVER
 			if not mine then
 				return nil -- запись уже забрал другой сервер, чужое не затираем
@@ -172,10 +177,13 @@ local function free(player: Player, profile: PetRules.Profile?)
 	end
 end
 
+local actions: { [string]: (Player, Session, any, any, any, any) -> any } = {}
+
 local function join(player: Player)
-	if sessions[player] then
+	if sessions[player] or joining[player] then
 		return
 	end
+	joining[player] = {}
 	local stats = Instance.new("Folder")
 	stats.Name = "leaderstats"
 	local pets = Instance.new("IntValue")
@@ -190,6 +198,10 @@ local function join(player: Player)
 	stats.Parent = player
 
 	local profile = nil
+	-- Вышел и сразу вернулся на этот же сервер: сначала пусть запишется прошлый раз.
+	while closing[player.UserId] and player.Parent do
+		task.wait(0.2)
+	end
 	-- Запись ещё держит прошлый сервер: ждём, пока отпустит (не дольше LOCK). При сбое пробуем шесть раз.
 	local fails, started = 0, os.clock()
 	while player.Parent do
@@ -231,13 +243,21 @@ local function join(player: Player)
 	Twist.roll(session.profile.twist, today())
 	local gift = PetRules.daily(session.profile, today(), vip(session))
 	announce(player, session, { gift = gift, streak = session.profile.streak, sets = Collections.collect(session.profile.pets, session.profile.trails) })
+	-- Доставки, сделанные во время загрузки, не пропадают: засчитываем с настоящим временем.
+	local early = joining[player] or {}
+	joining[player] = nil
+	for _, trip in early do
+		actions.trip(player, session, trip.map, trip.route, trip.report, trip.at)
+	end
 end
 
 local leaving = 0 -- сколько прощальных сохранений ещё идёт
 local function leave(player: Player)
 	local session = sessions[player]
+	joining[player] = nil
 	if session then
 		leaving += 1
+		closing[player.UserId] = true
 		sessions[player] = nil
 		session.closed = true
 		-- На какой карте ушёл и сколько минут играл.
@@ -250,12 +270,12 @@ local function leave(player: Player)
 			task.wait(try)
 		end
 		leaving -= 1
+		closing[player.UserId] = nil
 	end
 end
 
 local random = Random.new()
 local sharedTrip: () -> () -- определена ниже: общая посылка сервера
-local actions: { [string]: (Player, Session, any, any, any) -> any } = {}
 
 function actions.get(_, session)
 	return view(session)
@@ -389,8 +409,9 @@ end
 
 -- Доставка. Езду считает игра игрока, поэтому сервер следит за временем между доставками, порядком и дневным пределом.
 -- report: { tricks, count, time, crashes }, рассказ игры игрока. Монеты за трюки ограничены, время и аварии проверяет Stars.honest.
-function actions.trip(player, session, map, route, report)
-	local now = os.clock()
+-- at: когда посылку довезли, если сохранение тогда ещё грузилось. Игра игрока это число прислать не может.
+function actions.trip(player, session, map, route, report, at)
+	local now = at or os.clock()
 	if type(map) ~= "string" or type(route) ~= "number" or not table.find(Level.ids, map) or route % 1 ~= 0 or route < 1 or route > #Level.routesOf(map) then
 		return nil
 	elseif now - session.tripAt < PetRules.TRIP_TIME then
@@ -560,6 +581,10 @@ end
 ask.OnServerInvoke = function(player, action, a, b, c)
 	local session = sessions[player]
 	local run = type(action) == "string" and actions[action]
+	local early = joining[player]
+	if not session and early and action == "trip" and #early < 12 then
+		table.insert(early, { map = a, route = b, report = c, at = os.clock() })
+	end
 	if not session or not run then
 		return nil
 	end
@@ -608,7 +633,21 @@ for _, player in Players:GetPlayers() do
 	task.spawn(join, player)
 end
 
--- Спин за время в игре, новый день и сохранение.
+-- Спин за время в игре и новый день.
+local function tend(player: Player, session: Session, now: number)
+	if now >= session.freeAt then
+		session.freeAt = now + PetRules.FREE_TIME
+		PetRules.addFree(session.profile, 1)
+		announce(player, session)
+	end
+	local fresh = Quests.roll(session.profile.quests, today())
+	local gift = PetRules.daily(session.profile, today(), vip(session))
+	if gift > 0 or fresh then
+		announce(player, session, { gift = gift, streak = session.profile.streak })
+	end
+end
+
+-- Раз в секунду: подарки, раз в минуту сохранение.
 task.spawn(function()
 	local nextSave = os.clock() + SAVE_EVERY
 	while true do
@@ -619,15 +658,10 @@ task.spawn(function()
 			nextSave = now + SAVE_EVERY
 		end
 		for player, session in sessions do
-			if now >= session.freeAt then
-				session.freeAt = now + PetRules.FREE_TIME
-				PetRules.addFree(session.profile, 1)
-				announce(player, session)
-			end
-			local fresh = Quests.roll(session.profile.quests, today())
-			local gift = PetRules.daily(session.profile, today(), vip(session))
-			if gift > 0 or fresh then
-				announce(player, session, { gift = gift, streak = session.profile.streak })
+			-- Ошибка у одного игрока не должна остановить сохранения у всех.
+			local ok, why = pcall(tend, player, session, now)
+			if not ok then
+				warn("Сбой у одного игрока: " .. tostring(why))
 			end
 			if saving then
 				task.spawn(save, player, session, false)
