@@ -84,7 +84,7 @@ class Body:
         else:
             P=[add(top,add(mul(F[0],math.cos(math.pi*i/3)*w/2),mul(F[2],math.sin(math.pi*i/3)*w/2))) for i in range(6)]
             for i in range(3):
-                t=math.pi*(i/3+1/6);u=add(mul(F[0],math.cos(t)),mul(F[2],math.sin(t)));self.put('Block',[w/2*1.0,l*(1-tip),w*.866],m,[cross(a,u),a,u],self.shade(col,i),mat)
+                t=math.pi*(i/3+1/6);u=add(mul(F[0],math.cos(t)),mul(F[2],math.sin(t)));self.put('Block',[w/2*1.0,l*(1-tip)-.02*i,w*.866],m,[cross(a,u),a,u],self.shade(col,i),mat)
         for i in range(len(P)):self.tri(P[i],P[(i+1)%len(P)],apex,self.shade(col,i+1),top,mat,.05)
     def chain(self,pts,ds,cols,mat='SmoothPlastic'):
         for i,p in enumerate(pts):self.ball(ds[i] if isinstance(ds,list) else ds,p,cols[i%len(cols)],mat)
