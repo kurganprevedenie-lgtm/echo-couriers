@@ -22,6 +22,7 @@ export type Pack = {
 
 local Drones = {}
 local N, CELL = Chase.N, Chase.CELL
+local WIDE = N * CELL -- ширина карты вместе с туннелем
 
 Drones.KINDS = {
 	hound = { id = "hound", name = "Гончая", speed = 1, size = 1 }, -- едет прямо за тобой
@@ -185,9 +186,6 @@ local function think(pack: Pack, d: Drone, view: View, pi: number, pj: number)
 	end
 	if best then
 		d.ti, d.tj = best[1], best[2]
-		if math.abs(d.ti - d.i) > 1 then -- туннель: переезжаем на другой край карты
-			d.x = Chase.world(d.ti, d.tj)
-		end
 	end
 end
 
@@ -290,9 +288,15 @@ function Drones.step(pack: Pack, dt: number, view: View)
 		end
 		local tx, tz = Chase.world(d.ti, d.tj)
 		local dx, dz = tx - d.x, tz - d.z
+		if math.abs(dx) > WIDE / 2 then -- боковой туннель: едем за край, а не через всю карту
+			dx -= math.sign(dx) * WIDE
+		end
 		local far = math.sqrt(dx * dx + dz * dz)
 		if far > left then
 			d.x += dx / far * left
+			if math.abs(d.x) > WIDE / 2 then -- выехал за край: появляется с другой стороны
+				d.x -= math.sign(d.x) * WIDE
+			end
 			d.z += dz / far * left
 			d.yaw = math.atan2(-dx, -dz)
 		else

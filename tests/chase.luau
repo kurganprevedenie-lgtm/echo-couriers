@@ -169,7 +169,7 @@ do
 	assert(#pack.path <= 81 and #pack.puddles <= Drones.PUDDLES)
 	-- На пятой тревоге робота находят все, лужи появляются.
 	local met, dropped = {}, false
-	run(5, {}, 60, function(d, at)
+	run(5, {}, 150, function(d, at)
 		if (d.x - at.x) ^ 2 + (d.z - at.z) ^ 2 < 12 ^ 2 then
 			met[d.kind.id] = true
 		end

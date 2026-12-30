@@ -1,8 +1,8 @@
 diff --git a/.github/workflows/check.yml b/.github/workflows/check.yml
-index 7189f49..45a80bd 100644
+index 7189f49..7244496 100644
 --- a/.github/workflows/check.yml
 +++ b/.github/workflows/check.yml
-@@ -39,6 +39,12 @@ jobs:
+@@ -39,6 +39,13 @@ jobs:
            luau tests/pad.luau
            luau tests/economy.luau
            luau tests/stars.luau
@@ -11,6 +11,7 @@ index 7189f49..45a80bd 100644
 +          luau tests/chasecrew.luau
 +          luau tests/chasestage.luau
 +          luau tests/chaselayout.luau
++          luau -O2 --codegen tests/chasesoak.luau
 +          luau -O2 --codegen tests/chase_round.luau
            luau tests/bigmap.luau
            luau tests/iceport.luau

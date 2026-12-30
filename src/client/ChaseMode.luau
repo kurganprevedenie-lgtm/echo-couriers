@@ -5,6 +5,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
+local GuiService = game:GetService("GuiService")
 local Lighting = game:GetService("Lighting")
 local SoundService = game:GetService("SoundService")
 
@@ -714,7 +715,7 @@ function ChaseMode.run()
 	local function gas(): boolean
 		return pad.gas or UserInputService:IsKeyDown(Enum.KeyCode.W) or UserInputService:IsKeyDown(Enum.KeyCode.Up)
 	end
-	-- Рывок: W два раза, на телефоне кнопка.
+	-- Рывок: W два раза, на телефоне кнопка. now: часы раунда, на паузе они стоят.
 	local function dash(now: number)
 		if state == "drive" and not has("anchor") and not has("spikes") and not jump and Driving.pressDash(body, now) then
 			body.dashReadyAt = (body.dashReadyAt or now) - (crew.dash or 0)
@@ -736,7 +737,7 @@ function ChaseMode.run()
 	end
 	local dashButton = button("Рывок", Vector2.new(0.5, 1), UDim2.new(0.5, 0, 1, -20), UDim2.fromOffset(130, 54), rgb(255, 206, 78))
 	dashButton.Activated:Connect(function()
-		local now = os.clock()
+		local now = clock
 		if now >= (body.dashReadyAt or 0) then
 			body.dashTap = now
 			dash(now)
@@ -747,6 +748,9 @@ function ChaseMode.run()
 	local leave = button("В меню", Vector2.new(1, 0), UDim2.new(1, -12, 0, 60), UDim2.fromOffset(110, 38), rgb(255, 241, 202))
 	local sure = 0
 	leave.Activated:Connect(function()
+		if state == "left" then
+			return -- второе нажатие подряд
+		end
 		if state == "drive" and os.clock() > sure then
 			sure = os.clock() + 3
 			leave.Text = "Точно?"
@@ -782,7 +786,7 @@ function ChaseMode.run()
 	pad = ChasePad.new(connections, {
 		pocket = usePocket,
 		dash = function() -- на геймпаде рывок по одному нажатию
-			local now = os.clock()
+			local now = clock
 			if now >= (body.dashReadyAt or 0) then
 				body.dashTap = now
 				dash(now)
@@ -826,9 +830,18 @@ function ChaseMode.run()
 		elseif input.KeyCode == Enum.KeyCode.Space or input.KeyCode == Enum.KeyCode.E then
 			usePocket()
 		elseif input.KeyCode == Enum.KeyCode.W or input.KeyCode == Enum.KeyCode.Up then
-			dash(os.clock())
+			dash(clock)
 		end
 	end))
+	-- Игрок ушёл в другое окно или открыл меню Roblox: сами ставим паузу и отпускаем пальцы.
+	local function away()
+		table.clear(touches)
+		if state == "drive" then
+			togglePause()
+		end
+	end
+	table.insert(connections, UserInputService.WindowFocusReleased:Connect(away))
+	table.insert(connections, GuiService.MenuOpened:Connect(away))
 	table.insert(connections, UserInputService.InputEnded:Connect(function(input)
 		touches[input] = nil
 	end))
@@ -1078,7 +1091,8 @@ function ChaseMode.run()
 				table.insert(bars, { name = info.name, color = ItemsView.COLORS[kind], share = (effects[kind] - clock) / info.time })
 			end
 		end
-		showBars(bars)
+		local rest = (body.dashReadyAt or 0) - clock
+		showBars(bars, if rest > 0 and state == "drive" then 1 - rest / (Config.DashCooldown - (crew.dash or 0)) else nil)
 		showPocket(pocket and Chase.ITEMS[pocket].name, pocket and ItemsView.COLORS[pocket])
 		if not has("decoy") then
 			gadgets.decoy(nil)
@@ -1148,7 +1162,7 @@ function ChaseMode.run()
 		showCrew(state == "ready", crew.name, crew.about)
 		showArrow(#carried > 0 and state ~= "over", body.x, body.z, 0, 0)
 		dashButton.Visible = usesTouch and state == "drive"
-		dashButton.BackgroundTransparency = if os.clock() >= (body.dashReadyAt or 0) then 0 else 0.6
+		dashButton.BackgroundTransparency = if clock >= (body.dashReadyAt or 0) then 0 else 0.6
 		smoke.Enabled = has("slime")
 
 		local wantedFocus = Vector3.new(body.x, 0, body.z)

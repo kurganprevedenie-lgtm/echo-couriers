@@ -80,17 +80,18 @@ end
 
 -- Полоски над роботом: сколько ещё действуют предметы. Не больше четырёх, самые короткие сверху.
 export type Bar = { name: string, color: Color3, share: number }
-function ChaseHud.bars(robot: BasePart): ({ Bar }) -> ()
+-- Нижняя жёлтая полоска: рывок перезаряжается, полная и пропала: можно снова.
+function ChaseHud.bars(robot: BasePart): ({ Bar }, number?) -> ()
 	local gui = Instance.new("BillboardGui")
 	gui.Name = "Bars"
-	gui.Size = UDim2.fromOffset(112, 60)
+	gui.Size = UDim2.fromOffset(112, 74)
 	gui.StudsOffsetWorldSpace = Vector3.new(0, 11, 0)
 	gui.AlwaysOnTop = true
 	gui.Parent = robot
 	local rows = {}
-	for n = 1, 4 do
+	for n = 0, 4 do
 		local back = Instance.new("Frame")
-		back.Position, back.Size = UDim2.new(0, 0, 1, -14 * n), UDim2.new(1, 0, 0, 9)
+		back.Position, back.Size = UDim2.new(0, 0, 1, -14 * (n + 1)), UDim2.new(1, 0, 0, 9)
 		back.BackgroundColor3, back.BackgroundTransparency, back.BorderSizePixel, back.Visible = INK, 0.25, 0, false
 		round(back, 5)
 		back.Parent = gui
@@ -100,12 +101,12 @@ function ChaseHud.bars(robot: BasePart): ({ Bar }) -> ()
 		fill.Parent = back
 		rows[n] = { back, fill }
 	end
-	return function(bars: { Bar })
+	return function(bars: { Bar }, dash: number?)
 		table.sort(bars, function(a, b)
 			return a.share < b.share
 		end)
 		for n, row in rows do
-			local bar = bars[n]
+			local bar: Bar? = if n > 0 then bars[n] elseif dash then { name = "", color = GOLD, share = dash } else nil
 			row[1].Visible = bar ~= nil
 			if bar then
 				row[2].Size = UDim2.fromScale(math.clamp(bar.share, 0, 1), 1)
