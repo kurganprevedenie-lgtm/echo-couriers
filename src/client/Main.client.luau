@@ -231,6 +231,17 @@ local function restartShift()
 	startRoute()
 end
 
+-- Ещё раз после итога. Из гонки можно уйти только с пустой батареей: доехавшим ждать недолго.
+local function again()
+	if Race.active then
+		if battery > 0 then
+			return
+		end
+		Race.exit()
+	end
+	restartShift()
+end
+
 local function gas(): boolean
 	return UserInputService:IsKeyDown(Enum.KeyCode.W) or UserInputService:IsKeyDown(Enum.KeyCode.Up) or Pad.gas()
 end
@@ -280,8 +291,8 @@ UserInputService.InputBegan:Connect(function(input, processed)
 			paradeTime = paradePlan.time
 		end
 	elseif input.KeyCode == Enum.KeyCode.R or input.KeyCode == Enum.KeyCode.ButtonY then
-		if state == "over" and not Race.active then
-			restartShift()
+		if state == "over" then
+			again()
 		elseif state == "drive" then
 			retryRoute()
 		end
@@ -292,8 +303,8 @@ UserInputService.InputBegan:Connect(function(input, processed)
 		elseif input.KeyCode == Enum.KeyCode.DPadUp and not Race.active then
 			UiPets.show()
 		end
-	elseif state == "over" and overTime > 1.5 and not Race.active and input.UserInputType == Enum.UserInputType.Touch then
-		restartShift()
+	elseif state == "over" and overTime > 1.5 and input.UserInputType == Enum.UserInputType.Touch then
+		again()
 	end
 
 	if input.KeyCode == Enum.KeyCode.ButtonX and state == "drive" then

@@ -252,7 +252,11 @@ function Ui.update(view: View)
 	local touch = UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
 	local words
 	if view.state == "over" and view.race then
-		words = (if view.battery > 0 then "Финиш!" else "Батарея села") .. "\nЖдём остальных"
+		if view.battery > 0 then
+			words = "Финиш!" .. "\nЖдём остальных"
+		else
+			words = "Батарея села" .. (if touch then "\nКоснись: дальше один" elseif Pad.using then "\nY: дальше один" else "\nR: дальше один")
+		end
 	elseif view.state == "over" then
 		words = (if view.battery > 0 then "Смена закончена" else "Батарея села")
 			.. (if touch then "\nКоснись: ещё раз" elseif Pad.using then "\nY: ещё раз" else "\nR: ещё раз")

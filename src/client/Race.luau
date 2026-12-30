@@ -85,6 +85,7 @@ event.OnClientEvent:Connect(function(new)
 		end
 	elseif playing == new.round and playing > 0 and new.phase == "idle" and results == nil then
 		results = new.results
+		playing = 0 -- итог показываем один раз: сервер шлёт его снова, когда кто-то встаёт в очередь
 		clearRivals()
 		if Race.active then
 			Race.active = false
@@ -96,7 +97,7 @@ event.OnClientEvent:Connect(function(new)
 end)
 
 motion.OnClientEvent:Connect(function(list)
-	if not view or not myPlace(view.racers) then
+	if not view or not Race.active or not myPlace(view.racers) then
 		return
 	end
 	for _, spot in list do
@@ -143,6 +144,13 @@ function Race.quit()
 	if Race.active then
 		event:FireServer("leave")
 	end
+end
+
+-- Батарея села, а гонка ещё идёт: не ждём, едем дальше один. Монеты за довезённое сервер даст в конце.
+function Race.exit()
+	Race.quit()
+	Race.active, playing, results = false, 0, nil
+	clearRivals()
 end
 
 -- Сколько секунд до общего старта. 0, если уже можно ехать.

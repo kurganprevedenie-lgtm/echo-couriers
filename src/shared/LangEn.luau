@@ -8,7 +8,7 @@ return {
 	["Как играть"] = "How to play", ["скоро"] = "soon", ["Назад"] = "Back", ["Питомцы"] = "Pets",
 	["Заново\n−{} с"] = "Retry\n−{} s", ["R: на старт\n−{} с"] = "R: restart\n−{} s", ["+{} с"] = "+{} s", ["−{} с"] = "−{} s", ["{} с"] = "{} s",
 	["Финиш!"] = "Finish!", ["Батарея села"] = "Out of battery", ["Ждём остальных"] = "Waiting for others",
-	["Смена закончена"] = "Shift complete", ["Коснись: ещё раз"] = "Tap: play again", ["R: ещё раз"] = "R: play again",
+	["Смена закончена"] = "Shift complete", ["Коснись: ещё раз"] = "Tap: play again", ["Коснись: дальше один"] = "Tap: go on solo", ["R: дальше один"] = "R: go on solo", ["Y: дальше один"] = "Y: go on solo", ["R: ещё раз"] = "R: play again",
 	["Доставлено!"] = "Delivered!", ["Взрыв! Заново, −{} с"] = "Boom! Again, −{} s", ["Удары: {}/{}"] = "Hits: {}/{}",
 	["Коснись: поехали"] = "Tap to go", ["W: газ · A/D: поворот · S: тормоз"] = "W: gas · A/D: turn · S: brake",
 	["Держи газ!"] = "Hold the gas!", ["Поворот"] = "Turn", ["Это эхо. Так ехал ты! Не врежься"] = "It's your echo. Don't crash into it!",
