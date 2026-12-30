@@ -23,7 +23,7 @@ local function part(model: Model, shape: string, size: Vector3, at: CFrame, colo
 	p.Material = if glow then Enum.Material.Neon else Enum.Material.SmoothPlastic
 	p.Transparency = alpha or 0
 	p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch = true, false, false, false
-	p.CastShadow = not glow
+	p.CastShadow = false -- предмет крутится, тень пришлось бы считать каждый кадр. Место на земле показывает кольцо
 	p.Parent = model
 end
 
@@ -199,6 +199,77 @@ function BUILD.thief(m)
 		part(m, "Ball", Vector3.new(0.3, 0.3, 0.3), CFrame.new(side, 1.7, 1.28), rgb(255, 230, 90), true)
 	end
 end
+
+function BUILD.decoy(m)
+	ring(m, rgb(80, 255, 140))
+	part(m, "Block", Vector3.new(1.9, 1.1, 2), CFrame.new(0, 1.7, 0), rgb(255, 110, 25))
+	part(m, "Ball", Vector3.new(1.5, 1.5, 1.5), CFrame.new(0, 2.7, -0.2), rgb(255, 160, 90))
+	part(m, "Ball", Vector3.new(0.6, 0.6, 0.6), CFrame.new(0, 3.8, -0.2), rgb(120, 255, 170), true)
+	for _, side in { -0.35, 0.35 } do
+		part(m, "Ball", Vector3.new(0.4, 0.4, 0.4), CFrame.new(side, 2.9, -0.85), rgb(23, 30, 50))
+	end
+end
+
+function BUILD.smoke(m)
+	ring(m, rgb(80, 255, 140))
+	part(m, "Cylinder", Vector3.new(1.8, 1.2, 1.2), CFrame.new(0, 1.4, 0) * UP, rgb(96, 130, 110))
+	part(m, "Cylinder", Vector3.new(0.3, 1.3, 1.3), CFrame.new(0, 1.4, 0) * UP, rgb(255, 225, 120))
+	part(m, "Block", Vector3.new(0.3, 0.6, 0.3), CFrame.new(0, 2.5, 0), rgb(200, 206, 220))
+	for i, puff in { { 0.4, 3, 1.1 }, { -0.4, 3.5, 0.9 }, { 0.2, 4.1, 0.6 } } do
+		part(m, "Ball", Vector3.one * puff[3], CFrame.new(puff[1], puff[2], i * 0.1), rgb(220, 226, 238), false, 0.25)
+	end
+end
+
+function BUILD.spring(m)
+	ring(m, rgb(80, 255, 140))
+	for n = 0, 4 do
+		part(m, "Cylinder", Vector3.new(0.22, 1.9, 1.9), CFrame.new(0, 0.7 + n * 0.5, 0) * CFrame.Angles(0, n, 0.22) * UP, if n % 2 == 0 then rgb(150, 190, 255) else rgb(230, 238, 255))
+	end
+	part(m, "Block", Vector3.new(2.4, 0.35, 2.4), CFrame.new(0, 3.3, 0), rgb(255, 120, 90))
+end
+
+function BUILD.watch(m)
+	ring(m, rgb(80, 255, 140))
+	part(m, "Cylinder", Vector3.new(0.5, 2.6, 2.6), CFrame.new(0, 2.3, 0) * CFrame.Angles(0, math.pi / 2, 0), rgb(255, 206, 78))
+	part(m, "Cylinder", Vector3.new(0.56, 2.1, 2.1), CFrame.new(0, 2.3, 0) * CFrame.Angles(0, math.pi / 2, 0), rgb(255, 250, 236))
+	part(m, "Block", Vector3.new(0.2, 0.9, 0.7), CFrame.new(0, 2.6, 0), rgb(23, 30, 50))
+	part(m, "Block", Vector3.new(0.7, 0.2, 0.7), CFrame.new(0.25, 2.3, 0), rgb(230, 70, 70))
+	part(m, "Block", Vector3.new(0.5, 0.4, 0.4), CFrame.new(0, 3.8, 0), rgb(255, 206, 78))
+end
+
+function BUILD.helper(m)
+	ring(m, rgb(80, 255, 140))
+	part(m, "Block", Vector3.new(1.6, 1, 1.6), CFrame.new(0, 1.3, 0), rgb(110, 230, 190))
+	part(m, "Ball", Vector3.new(1.3, 1.3, 1.3), CFrame.new(0, 2.3, 0), rgb(236, 250, 246))
+	part(m, "Ball", Vector3.new(0.4, 0.4, 0.4), CFrame.new(0, 3.3, 0), rgb(255, 206, 78), true)
+	for _, side in { -0.3, 0.3 } do
+		part(m, "Ball", Vector3.new(0.36, 0.36, 0.36), CFrame.new(side, 2.4, -0.58), rgb(23, 30, 50))
+	end
+end
+
+function BUILD.spikes(m)
+	ring(m, rgb(255, 80, 70))
+	part(m, "Block", Vector3.new(3.2, 0.3, 1.2), CFrame.new(0, 0.3, 0), rgb(70, 74, 92))
+	for n = -2, 2 do
+		part(m, "Block", Vector3.new(0.42, 1.1, 0.42), CFrame.new(n * 0.62, 0.8, 0) * CFrame.Angles(0.7, n, 0.6), rgb(214, 220, 232))
+	end
+end
+
+function BUILD.mark(m)
+	ring(m, rgb(255, 80, 70))
+	part(m, "Cylinder", Vector3.new(0.2, 2.8, 2.8), CFrame.new(0, 2.2, 0) * CFrame.Angles(0, math.pi / 2, 0), rgb(255, 90, 150), true)
+	part(m, "Cylinder", Vector3.new(0.26, 1.9, 1.9), CFrame.new(0, 2.2, 0) * CFrame.Angles(0, math.pi / 2, 0), rgb(255, 245, 250))
+	part(m, "Cylinder", Vector3.new(0.32, 0.9, 0.9), CFrame.new(0, 2.2, 0) * CFrame.Angles(0, math.pi / 2, 0), rgb(255, 90, 150), true)
+end
+
+-- Главный цвет предмета: вспышка при подборе и полоска времени.
+ItemsView.COLORS = {
+	turbo = rgb(255, 130, 40), shield = rgb(90, 190, 255), phantom = rgb(225, 235, 255), freeze = rgb(150, 230, 255),
+	jammer = rgb(190, 90, 255), magnet = rgb(230, 70, 70), radar = rgb(80, 255, 140), wave = rgb(90, 220, 255), life = rgb(255, 70, 110),
+	decoy = rgb(255, 160, 90), smoke = rgb(196, 204, 224), spring = rgb(150, 190, 255), watch = rgb(255, 206, 78), helper = rgb(110, 230, 190),
+	oil = rgb(70, 66, 90), slime = rgb(120, 215, 60), glitch = rgb(200, 80, 255), fog = rgb(95, 90, 110), alarm = rgb(255, 50, 50),
+	anchor = rgb(110, 116, 140), portal = rgb(255, 120, 230), thief = rgb(150, 105, 70), spikes = rgb(214, 220, 232), mark = rgb(255, 90, 150),
+} :: { [string]: Color3 }
 
 -- Модель предмета с опорой в точке на полу: ставить через PivotTo.
 function ItemsView.build(kind: string): Model

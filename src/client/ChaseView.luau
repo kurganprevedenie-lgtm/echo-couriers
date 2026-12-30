@@ -1,4 +1,4 @@
--- Вид режима «Облава»: четыре района, склад, дроны и стопка посылок. Файл графики (klarik9107).
+-- Вид режима «Облава»: четыре района, склад и дроны. Файл графики (klarik9107).
 -- Только картинка: стены и правила лежат в src/shared/Chase.luau.
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local Chase = require(Shared:WaitForChild("Chase"))
@@ -19,7 +19,9 @@ local function new(parent: Instance, shape: Enum.PartType, size: Vector3, at: CF
 	p.Color = color
 	p.Material = material or M.SmoothPlastic
 	p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch = true, false, false, false
-	p.CastShadow = p.Material ~= M.Neon and math.max(size.X, size.Y, size.Z) > 5
+	-- Мелочь, свет и плоские детали тени не дают: телефону легче, а разницы не видно.
+	local flat = math.min(size.X, size.Y, size.Z) <= 1 -- разметка, полоски и доски на крышах
+	p.CastShadow = p.Material ~= M.Neon and math.max(size.X, size.Y, size.Z) > 5 and not flat
 	p.Parent = parent
 	return p
 end
@@ -78,11 +80,11 @@ ChaseView.districts = {
 		roof = function(world, x, y, z, kind) -- трубы, вентиляторы, полосатый край
 			if kind == 1 then
 				can(world, 6, 3, x, y + 1.5, z, rgb(132, 78, 70))
-				can(world, 4.4, 0.3, x, y + 3.1, z, rgb(255, 128, 50), M.Neon)
+				can(world, 4.4, 0.3, x, y + 3.1, z, rgb(255, 128, 50), M.Neon).Name = "Pipe" -- имена для ChaseCity: дым, вращение, качание
 			elseif kind == 2 then
 				can(world, 9, 0.8, x, y + 0.4, z, rgb(44, 46, 58), M.Metal)
-				box(world, Vector3.new(8, 0.3, 1.4), x, y + 0.9, z, rgb(170, 176, 192), M.Metal)
-				box(world, Vector3.new(1.4, 0.3, 8), x, y + 0.9, z, rgb(170, 176, 192), M.Metal)
+				box(world, Vector3.new(8, 0.3, 1.4), x, y + 0.9, z, rgb(170, 176, 192), M.Metal).Name = "Fan"
+				box(world, Vector3.new(1.4, 0.3, 8), x, y + 0.9, z, rgb(170, 176, 192), M.Metal).Name = "Fan"
 			else
 				for n = 0, 3 do
 					box(world, Vector3.new(4, 0.3, 2), x - 6 + n * 4, y + 0.15, z + 6.8, if n % 2 == 0 then GOLD else INK)
@@ -95,8 +97,8 @@ ChaseView.districts = {
 		walls = { rgb(62, 128, 78), rgb(78, 146, 84), rgb(52, 112, 80) }, wall = M.Grass,
 		roof = function(world, x, y, z, kind) -- круглые деревья и цветы
 			if kind <= 2 then
-				ball(world, 9, x, y + 1.5, z, rgb(96, 170, 92), M.Grass)
-				ball(world, 6, x + 4, y + 1, z + 3, rgb(122, 190, 100), M.Grass)
+				ball(world, 9, x, y + 1.5, z, rgb(96, 170, 92), M.Grass).Name = "Tree"
+				ball(world, 6, x + 4, y + 1, z + 3, rgb(122, 190, 100), M.Grass).Name = "Tree"
 			elseif kind == 3 then
 				for n = 0, 4 do
 					ball(world, 1.8, x - 5 + n * 2.6, y + 0.4, z + (n * 3) % 8 - 4, ({ rgb(255, 150, 180), rgb(255, 224, 120), CREAM })[n % 3 + 1])
@@ -106,7 +108,8 @@ ChaseView.districts = {
 	},
 } :: { District }
 
-function ChaseView.city(world: Instance)
+-- quarter: папка квартала, куда встаёт украшение крыши. Далёкие кварталы ChaseCity убирает.
+function ChaseView.city(world: Instance, quarter: (number, number) -> Instance)
 	for n, district in ChaseView.districts do
 		local sx, sz = if n % 2 == 1 then -1 else 1, if n <= 2 then -1 else 1
 		-- Граница районов идёт по краю средней улицы, как в Chase.district.
@@ -124,7 +127,8 @@ function ChaseView.city(world: Instance)
 		-- Светлая кромка внизу: сразу видно, где кончается дорога.
 		box(world, Vector3.new(x2 - x1 + CELL + 0.4, 0.4, CELL + 0.4), (x1 + x2) / 2, 0.2, z, district.line:Lerp(district.floor, 0.35))
 		for i = first, last do
-			district.roof(world, (Chase.world(i, j)), height, z, (i * 31 + j * 17 + i * j) % 4 + 1)
+			local x = Chase.world(i, j)
+			district.roof(quarter(x, z), x, height, z, (i * 31 + j * 17 + i * j) % 4 + 1)
 		end
 	end
 end
@@ -197,40 +201,29 @@ function ChaseView.depot(world: Instance, total: number): (number) -> ()
 	end
 end
 
--- Стопка посылок на роботе. Возвращает функцию: сколько посылок, где робот, наклон.
-function ChaseView.stack(world: Instance, most: number): (number, CFrame, number) -> ()
-	local boxes: { Model } = {}
-	for n = 1, most do
-		boxes[n] = parcel(world, 0.85)
-		boxes[n].Parent = nil
-	end
-	return function(count: number, robot: CFrame, lean: number)
-		local at = robot * CFrame.new(0, 2.6, 0.9)
-		for n, model in boxes do
-			model.Parent = if n <= count then world else nil
-			if n <= count then
-				at *= CFrame.Angles(0, 0, lean)
-				model:PivotTo(at * CFrame.Angles(0, (n * 41 % 7 - 3) * 0.06, 0))
-				at *= CFrame.new(0, 1.55, 0)
-			end
-		end
-	end
-end
-
 -- Стрелка у робота: показывает, где склад.
-function ChaseView.arrow(world: Instance): (boolean, number, number) -> ()
+-- Вторая стрелка, поменьше, ведёт к ближайшей посылке и красится в её цвет.
+function ChaseView.arrow(world: Instance, size: number, away: number): (boolean, number, number, number, number, Color3?) -> ()
 	local model = Instance.new("Model")
-	local stem = box(model, Vector3.new(0.9, 0.3, 2.6), 0, 0, 0.6, GOLD, M.Neon)
+	local stem = box(model, Vector3.new(0.9, 0.3, 2.6) * size, 0, 0, 0.6 * size, GOLD, M.Neon)
 	for _, s in { -1, 1 } do
-		new(model, Enum.PartType.Block, Vector3.new(0.9, 0.3, 2.6), CFrame.new(s * 0.75, 0, -0.7) * CFrame.Angles(0, s * 0.8, 0), GOLD, M.Neon)
+		new(model, Enum.PartType.Block, Vector3.new(0.9, 0.3, 2.6) * size, CFrame.new(s * 0.75 * size, 0, -0.7 * size) * CFrame.Angles(0, s * 0.8, 0), GOLD, M.Neon)
 	end
 	stem.PivotOffset = stem.CFrame:Inverse()
 	model.PrimaryPart = stem
-	return function(visible: boolean, x: number, z: number)
+	local painted: Color3 = GOLD
+	return function(visible: boolean, x: number, z: number, tx: number, tz: number, color: Color3?)
+		visible = visible and (tx - x) ^ 2 + (tz - z) ^ 2 > (away + 3) ^ 2 -- вплотную стрелка уже не нужна
 		model.Parent = if visible then world else nil
 		if visible then
-			local side = CFrame.lookAt(Vector3.new(x, 0.8, z), Vector3.new(0, 0.8, 0))
-			model:PivotTo(side * CFrame.new(0, 0, -7.5))
+			if color and color ~= painted then
+				painted = color
+				for _, p in model:GetChildren() do
+					(p :: Part).Color = color
+				end
+			end
+			local side = CFrame.lookAt(Vector3.new(x, 0.8, z), Vector3.new(tx, 0.8, tz))
+			model:PivotTo(side * CFrame.new(0, 0, -away))
 		end
 	end
 end
@@ -292,7 +285,74 @@ local shapes: { [string]: (any, Color3) -> () } = {
 	end,
 }
 
-function ChaseView.drone(id: string, color: Color3, size: number): Model
+-- Нюхач: длинный нос на колёсиках, уши-радары.
+shapes.sniffer = function(add, color)
+	add("Block", Vector3.new(2.2, 1.5, 3), CFrame.new(0, 1.7, 0.6), color)
+	add("Block", Vector3.new(2.3, 0.4, 3.1), CFrame.new(0, 1.2, 0.6), INK)
+	add("Cylinder", Vector3.new(2, 1.1, 1.1), CFrame.new(0, 1.3, -1.8) * CFrame.Angles(0, math.pi / 2, 0), color)
+	add("Ball", Vector3.one * 1.2, CFrame.new(0, 1.3, -2.8), INK)
+	for _, s in { -1, 1 } do
+		add("Ball", Vector3.one * 0.8, CFrame.new(s * 0.6, 2.4, -0.8), CREAM, true)
+		add("Ball", Vector3.one * 0.36, CFrame.new(s * 0.6, 2.45, -1.14), INK)
+		add("Cylinder", Vector3.new(0.3, 1.5, 1.5), CFrame.new(s * 1.3, 2.9, 0.9) * CFrame.Angles(0, 0, s * 0.5), rgb(220, 224, 236))
+		add("Cylinder", Vector3.new(0.6, 1.2, 1.2), CFrame.new(s * 1.3, 0.6, 1.5), rgb(40, 44, 60))
+		add("Cylinder", Vector3.new(0.6, 1.2, 1.2), CFrame.new(s * 1.3, 0.6, -0.2), rgb(40, 44, 60))
+	end
+end
+-- Липучка: бак со слизью и капающая труба.
+shapes.sticky = function(add, color)
+	add("Block", Vector3.new(3, 0.9, 3.6), CFrame.new(0, 0.9, 0), INK)
+	add("Ball", Vector3.one * 2.9, CFrame.new(0, 2.5, 0.2), color).Transparency = 0.25
+	add("Ball", Vector3.one * 1.7, CFrame.new(0, 2.2, 0.2), color, true)
+	add("Cylinder", Vector3.new(0.4, 1.7, 1.7), CFrame.new(0, 3.9, 0.2) * UP, rgb(220, 224, 236))
+	add("Cylinder", Vector3.new(1.5, 0.8, 0.8), CFrame.new(0, 1.2, 2.2) * CFrame.Angles(0, math.pi / 2, 0.4), rgb(120, 126, 146))
+	for _, s in { -1, 1 } do
+		add("Ball", Vector3.one * 0.7, CFrame.new(s * 0.6, 3, -1.05), CREAM, true)
+		add("Ball", Vector3.one * 0.34, CFrame.new(s * 0.6, 3, -1.36), INK)
+		add("Cylinder", Vector3.new(0.6, 1.3, 1.3), CFrame.new(s * 1.6, 0.65, 0), rgb(40, 44, 60))
+	end
+end
+-- Летун: четыре винта и прожектор вниз.
+shapes.flyer = function(add, color)
+	add("Ball", Vector3.one * 2.2, CFrame.new(0, 2, 0), color)
+	add("Cylinder", Vector3.new(0.35, 2.4, 2.4), CFrame.new(0, 2, 0) * UP, INK)
+	add("Ball", Vector3.one * 1, CFrame.new(0, 1.9, -0.8), CREAM, true)
+	add("Ball", Vector3.one * 0.45, CFrame.new(0, 1.85, -1.2), INK)
+	for _, x in { -1, 1 } do
+		for _, z in { -1, 1 } do
+			add("Block", Vector3.new(0.3, 0.25, 2.4), CFrame.new(x, 2.4, z) * CFrame.Angles(0, x * z * math.pi / 4, 0), INK)
+			add("Cylinder", Vector3.new(0.12, 2, 2), CFrame.new(x * 1.7, 2.7, z * 1.7) * UP, rgb(220, 236, 255)).Transparency = 0.5
+			add("Ball", Vector3.one * 0.4, CFrame.new(x * 1.7, 2.75, z * 1.7), color, true)
+		end
+	end
+end
+-- Командир: броневик с мигалкой и звездой.
+shapes.boss = function(add, color)
+	add("Block", Vector3.new(3.2, 1.5, 4.4), CFrame.new(0, 1.6, 0), INK)
+	add("Block", Vector3.new(2.6, 1.2, 2.4), CFrame.new(0, 2.9, 0.4), color)
+	add("Block", Vector3.new(2.2, 0.5, 0.2), CFrame.new(0, 3, -0.85), rgb(255, 90, 80), true)
+	add("Block", Vector3.new(3.4, 0.35, 4.6), CFrame.new(0, 1.3, 0), GOLD)
+	add("Block", Vector3.new(3, 0.9, 0.6), CFrame.new(0, 1, -2.3) * CFrame.Angles(0.35, 0, 0), rgb(170, 176, 192))
+	for n = 0, 2 do -- звезда на крыше
+		add("Block", Vector3.new(1.1, 0.16, 1.1), CFrame.new(0, 3.6, 0.6) * CFrame.Angles(0, n * math.pi / 6, 0), GOLD, true)
+	end
+	for _, s in { -1, 1 } do
+		add("Ball", Vector3.one * 0.7, CFrame.new(s * 0.9, 3.8, -0.4), if s < 0 then rgb(255, 60, 60) else rgb(70, 130, 255), true)
+		for _, z in { -1.4, 0, 1.4 } do
+			add("Cylinder", Vector3.new(0.7, 1.3, 1.3), CFrame.new(s * 1.7, 0.65, z), rgb(40, 44, 60))
+		end
+		add("Cylinder", Vector3.new(2.4, 0.18, 0.18), CFrame.new(s * 1.1, 4.4, 1.5) * UP, rgb(200, 205, 220))
+	end
+end
+
+-- Цвета видов: у модели и на мини-карте.
+ChaseView.DRONES = {
+	hound = rgb(255, 70, 70), ambush = rgb(255, 120, 220), guard = rgb(186, 240, 84), heavy = rgb(255, 165, 50),
+	sniffer = rgb(150, 120, 255), sticky = rgb(90, 220, 120), flyer = rgb(90, 200, 255), boss = rgb(200, 40, 60),
+} :: { [string]: Color3 }
+
+function ChaseView.drone(id: string, size: number): Model
+	local color = ChaseView.DRONES[id]
 	local model = Instance.new("Model")
 	model.Name = id
 	local function add(shape: string, s: Vector3, at: CFrame, c: Color3, glow: boolean?): Part

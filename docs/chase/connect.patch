@@ -1,0 +1,62 @@
+diff --git a/.github/workflows/check.yml b/.github/workflows/check.yml
+index 7189f49..7244496 100644
+--- a/.github/workflows/check.yml
++++ b/.github/workflows/check.yml
+@@ -39,6 +39,13 @@ jobs:
+           luau tests/pad.luau
+           luau tests/economy.luau
+           luau tests/stars.luau
++          luau tests/chase.luau
++          luau tests/chasesky.luau
++          luau tests/chasecrew.luau
++          luau tests/chasestage.luau
++          luau tests/chaselayout.luau
++          luau -O2 --codegen tests/chasesoak.luau
++          luau -O2 --codegen tests/chase_round.luau
+           luau tests/bigmap.luau
+           luau tests/iceport.luau
+           luau tests/volcano.luau
+diff --git a/src/shared/LangEn.luau b/src/shared/LangEn.luau
+index f6b74e7..cbe9a57 100644
+--- a/src/shared/LangEn.luau
++++ b/src/shared/LangEn.luau
+@@ -37,6 +37,39 @@ return {
+ 	["Ты"] = "You", ["выбыл"] = "out", ["{}. {}"] = "{}. {}", ["Старт через {}\nОтмена"] = "Starts in {}\nCancel", ["Ждём конца гонки\nОтмена"] = "Race in progress\nCancel",
+ 	["Ждём соперника\nОтмена"] = "Waiting for a rival\nCancel", ["СТАРТ!"] = "GO!", ["До конца: {}"] = "Time left: {}", ["Победа!"] = "You won!", ["Гонка окончена"] = "Race over",
+ 	-- Предметы и «Облава»
++	["Дымовая завеса"] = "Smoke screen", ["Колючки: колесо спустило"] = "Spikes: flat tire", ["Наклейка: тебя видно издалека"] = "Sticker: they see you from afar",
++	["Помощник"] = "Helper", ["Приманка"] = "Decoy", ["Пружина"] = "Spring",
++	["Часы: дроны медленнее"] = "Watch: slower drones", ["В городе {}"] = "City weather: {}", ["Робот-курьер"] = "Courier robot",
++	["Рывок готов быстрее"] = "Dash is ready sooner", ["Тяжёлые посылки не тормозят"] = "Heavy parcels don't slow you", ["Срочные ждут на 15 секунд дольше"] = "Urgent ones wait 15 seconds longer",
++	["Хрупкие посылки не трескаются"] = "Fragile parcels don't crack", ["«На волоске» втрое дороже"] = "Close calls are worth triple", ["В кустах почти не видно"] = "Almost invisible in the bushes",
++	["Начинает с приманкой в кармане"] = "Starts with a decoy", ["Хорошие предметы действуют дольше"] = "Good items last longer", ["Серия ждёт на 10 секунд дольше"] = "Combo waits 10 seconds longer",
++	["Первую минуту едет со щитом"] = "Shield for the first minute", ["ясная ночь"] = "clear night", ["дождь"] = "rain",
++	["снегопад"] = "snowfall", ["листопад"] = "falling leaves", ["туман"] = "fog",
++	["рассвет"] = "dawn", ["ЗАВОД"] = "FACTORY", ["ПАРК"] = "PARK",
++	["РЫНОК"] = "MARKET", ["Бульдозер"] = "Bulldozer", ["Гончая"] = "Hound",
++	["Засадник"] = "Ambusher", ["Командир"] = "Commander", ["Летун"] = "Flyer",
++	["Липучка"] = "Sticky", ["Нюхач"] = "Sniffer", ["Сторож"] = "Guard",
++	["Все посылки на складе!"] = "All parcels delivered!", ["Город"] = "City", ["Ещё раз (R)"] = "Again (R)",
++	["Нажми: включить"] = "Tap: use", ["Пауза\nНажми, чтобы ехать дальше"] = "Paused\nTap to go on", ["Предмет в кармане. Нажми на него слева внизу"] = "An item is in your pocket. Tap it at the bottom left",
++	["Вози посылки на склад, до 5 за раз.\nНажми на экран: старт. Держи слева или справа: поворот"] = "Bring parcels to the warehouse, up to 5 at a time.\nTap to start. Hold left or right to turn", ["Новый рекорд! {}"] = "New best! {}", ["Поймали!"] = "Caught!",
++	["Пробел: включить"] = "Space: use", ["Рекорд: {} · {}"] = "Best: {} · {}", ["Серии нет"] = "No combo",
++	["Серия {} · дальше x{}"] = "Combo {} · next x{}", ["затишье"] = "calm", ["облава, очки x1.5"] = "raid, points x1.5",
++	["очки x2"] = "points x2", ["+{}! Серия {}"] = "+{}! Combo {}", ["{} из {}"] = "{} of {}",
++	["{}: в кармане"] = "{}: in your pocket", ["Весь город"] = "Whole city", ["Время"] = "Time",
++	["Выехал Командир! Рядом с ним дроны быстрее"] = "The Commander is out! Drones near him are faster", ["Здесь не перепрыгнуть"] = "Can't jump here", ["Лавка: приезжай с посылкой"] = "Stall: come back with a parcel",
++	["Лучшая серия"] = "Best combo", ["Мастерская: +1 жизнь"] = "Workshop: +1 life", ["На волоске"] = "Close calls",
++	["На волоске +{}"] = "Close call +{}", ["Рывок в спину +{}"] = "Dash from behind +{}", ["Сдано посылок"] = "Parcels delivered",
++	["Тревога выключена на 10 секунд"] = "Alarm is off for 10 seconds", ["Треснуло и опоздало"] = "Cracked and late", ["Хрупкая треснула!"] = "A fragile one cracked!",
++	["Хрупкие треснули!"] = "Fragile ones cracked!", ["двойные очки за посылки!"] = "double points for parcels!", ["затишье, дроны едут медленнее"] = "calm, drones are slower",
++	["облава! Очки в полтора раза дороже"] = "raid! Points are worth half as much again", ["Л"] = "S", ["О"] = "H",
++	["Рубильник: 10 с тишины"] = "Switch: 10 s of quiet", ["Стой: меняю посылку на буст"] = "Stop: parcel for a boost", ["2 жизни, очков в полтора раза больше"] = "2 lives, half as many points again",
++	["3 жизни"] = "3 lives", ["4 жизни, дронов мало"] = "4 lives, few drones", ["Жёсткая"] = "Hard",
++	["Золотая посылка"] = "Golden parcel", ["Золотая! Втрое дороже"] = "Golden! Worth triple", ["Лёгкая"] = "Easy",
++	["Обычная"] = "Normal", ["Посылка"] = "Parcel", ["Срочная посылка"] = "Urgent parcel",
++	["Срочная: 40 секунд до склада!"] = "Urgent: 40 seconds to the depot!", ["Тяжёлая посылка"] = "Heavy parcel", ["Тяжёлая: робот едет медленнее"] = "Heavy: the robot is slower",
++	["Хрупкая посылка"] = "Fragile parcel", ["Хрупкая: не бейся о стены!"] = "Fragile: don't hit the walls!", ["Дрон заметил тебя! Сверни за угол или спрячься в кустах"] = "A drone sees you! Turn a corner or hide in the bushes",
++	["Жёлтая стрелка ведёт на склад. Полный кузов дороже!"] = "The yellow arrow leads to the depot. A full load is worth more!", ["Отлично! Успей сдать ещё за 30 секунд, и очки вырастут"] = "Great! Deliver again within 30 seconds for more points", ["Пауза\nP или нажми сюда: дальше"] = "Paused\nP or tap here to go on",
++	["Предмет в кармане. Пробел включает его"] = "An item is in your pocket. Space uses it", ["Собирай светящиеся коробки. Маленькая стрелка ведёт к ближайшей"] = "Collect glowing boxes. The small arrow points to the nearest", ["Чем больше сдано, тем выше тревога: пять чёрточек сверху"] = "The more you deliver, the higher the alarm: five bars on top",
+ 	["Турбо!"] = "Turbo!", ["Масло: занесло"] = "Oil: slippery", ["Слизь: вязко"] = "Slime: sticky", ["Помехи: руль наоборот"] = "Glitch: reversed", ["{} {}"] = "{} {}",
+ 	["Масло: занесло {}"] = "Oil: slippery {}", ["Слизь: вязко {}"] = "Slime: sticky {}", ["Помехи: руль наоборот {}"] = "Glitch: reversed {}", ["Руль наоборот {}"] = "Reversed {}", ["Ударная волна {}"] = "Shock wave {}", ["Глушилка: лови дронов! {}"] = "Jammer: catch the drones! {}",
+ 	["Турбо"] = "Turbo", ["Щит"] = "Shield", ["Фантом"] = "Phantom", ["Заморозка"] = "Freeze", ["Глушилка: лови дронов!"] = "Jammer: catch the drones!", ["Магнит"] = "Magnet", ["Радар"] = "Radar",

@@ -139,17 +139,12 @@ end
 Chase.PARCELS = 30
 Chase.CARRY = 5 -- столько посылок помещается на робота
 
--- С каждой посылкой робот чуть медленнее.
-function Chase.load(count: number): number
-	return 1 - 0.05 * count
-end
-
 -- Тревога растёт от сданных посылок, от 1 до 5.
 function Chase.alert(delivered: number): number
 	return math.min(1 + delivered // 6, 5)
 end
-Chase.DRONES = { 6, 8, 10, 13, 16 } -- сколько дронов на каждой ступени тревоги
-Chase.SPEED = { 14, 16.5, 19, 21.5, 23.5 } -- их скорость, у робота без груза около 27
+Chase.DRONES = { 6, 8, 10, 11, 12 } -- сколько дронов на каждой ступени тревоги
+Chase.SPEED = { 14, 16.5, 18.5, 20, 21 } -- их скорость, у робота без груза около 27
 
 -- Сколько шагов от каждой клетки до цели в обход склада. Одно такое поле ведёт сразу всех дронов.
 function Chase.field(i: number, j: number): { [number]: number }
@@ -206,8 +201,16 @@ Chase.ITEMS = {
 	anchor = { name = "Якорь", good = false, time = 1.5 },
 	portal = { name = "Портал", good = false, time = 0 },
 	thief = { name = "Воришка: -3 посылки", good = false, time = 0 },
-}
-Chase.GOOD = { "turbo", "shield", "phantom", "freeze", "jammer", "magnet", "radar", "wave", "turbo", "life" }
-Chase.BAD = { "oil", "slime", "glitch", "fog", "alarm", "anchor", "portal", "thief" }
+	-- keep: кладётся в карман и включается пробелом.
+	decoy = { name = "Приманка", good = true, time = 8, keep = true },
+	smoke = { name = "Дымовая завеса", good = true, time = 6, keep = true },
+	spring = { name = "Пружина", good = true, time = 0, keep = true },
+	watch = { name = "Часы: дроны медленнее", good = true, time = 6, keep = true },
+	helper = { name = "Помощник", good = true, time = 0 },
+	spikes = { name = "Колючки: колесо спустило", good = false, time = 5 },
+	mark = { name = "Наклейка: тебя видно издалека", good = false, time = 12 },
+} :: { [string]: { name: string, good: boolean, time: number, keep: boolean? } }
+Chase.GOOD = { "turbo", "shield", "phantom", "freeze", "jammer", "magnet", "radar", "wave", "turbo", "life", "decoy", "smoke", "spring", "watch", "helper" }
+Chase.BAD = { "oil", "slime", "glitch", "fog", "alarm", "anchor", "portal", "thief", "spikes", "mark" }
 
 return Chase
