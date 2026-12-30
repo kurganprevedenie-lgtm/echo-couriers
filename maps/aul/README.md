@@ -4,7 +4,7 @@
 В меню её пока нет: `Level.luau`, `UiMenu.luau`, `LangEn.luau` и другие файлы принадлежат товарищам.
 
 ## Как подключить
-`git apply --3way maps/aul/connect.patch`, потом все тесты из `.github/workflows/check.yml`, `luau tests/mine.luau` и `luau tests/aul.luau`.
+`git apply --3way maps/aul/connect.patch`, потом все тесты из `.github/workflows/check.yml`, `luau tests/mine.luau`, `luau tests/aul.luau` и `python3 tests/startup.py` (игра не зависнет на старте).
 
 Патч сделан к ветке `gameplay/night` и подключает сразу **обе** карты: шахту и аул. Отдельный патч шахты (`maps/mine/connect.patch`) тогда не нужен.
 Патч проверен на `gameplay/night` от 30.12, 06:40: карты встают после «Чердака», перед «Ледяным портом». В нём есть двери, открытки с переводом, звёзды и строка в MapTrim.
