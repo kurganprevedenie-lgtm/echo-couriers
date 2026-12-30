@@ -42,7 +42,7 @@ local function add(shape: string, place: CFrame, size: Vector3, color: Color3, m
 	p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch = true, false, false, false
 	p.TopSurface, p.BottomSurface = Enum.SurfaceType.Smooth, Enum.SurfaceType.Smooth
 	p.Size, p.CFrame, p.Color, p.Material, p.Transparency = size, place, color, material or M.SmoothPlastic, see or 0
-	p.CastShadow = size.Y > 1 and material ~= M.Neon
+	p.CastShadow = size.Y > 1 and size.Magnitude > 5 and material ~= M.Neon
 	p.Parent = island
 	count += 1
 	if count % 400 == 0 then

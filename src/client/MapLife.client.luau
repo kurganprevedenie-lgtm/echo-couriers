@@ -6,6 +6,7 @@ local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local Level = require(Shared:WaitForChild("Level"))
 local PetModel = require(Shared:WaitForChild("PetModel"))
 local Pace = require(Shared:WaitForChild("Pace"))
+local MapTrim = require(script.Parent:WaitForChild("MapTrim"))
 
 local world = workspace:WaitForChild("EchoCouriersWorld", math.huge)
 local M = Enum.Material
@@ -1109,7 +1110,26 @@ local function thin(life: Life)
 	end
 end
 
+-- Карта строится по частям, поэтому прячем лишнее чуть позже смены карты.
+local asked = 0
+local function trim()
+	asked += 1
+	local mine = asked
+	MapTrim.restore()
+	if not weak then
+		return
+	end
+	task.delay(3, function()
+		if mine == asked and weak then
+			MapTrim.trim(world)
+		end
+	end)
+end
+
 local function refresh()
+	if weak then
+		trim()
+	end
 	if current then
 		current.folder.Parent = nil
 		current = nil
@@ -1144,6 +1164,7 @@ RunService.RenderStepped:Connect(function(dt)
 		for _, each in lives do
 			thin(each)
 		end
+		trim()
 	end
 	late += dt
 	odd = not odd

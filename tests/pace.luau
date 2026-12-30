@@ -19,4 +19,5 @@ for i = 1, 6000 do
 	if s.weak ~= was then flips += 1 was = s.weak end
 end
 assert(flips <= 1, "дёргается")
+assert(Pace.tiny(1, false) and not Pace.tiny(1, true) and not Pace.tiny(4, false), "прячем только мелочи без огней")
 print("OK: слабый телефон")
