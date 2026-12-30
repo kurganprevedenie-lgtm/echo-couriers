@@ -3,6 +3,7 @@
 local RunService = game:GetService("RunService")
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local Level = require(Shared:WaitForChild("Level")) :: any
+local MapEase = require(Shared:WaitForChild("MapEase"))
 local world = workspace:WaitForChild("EchoCouriersWorld", math.huge)
 
 local MapKit = {}
@@ -16,7 +17,7 @@ export type Kit = {
 	make: (shape: string, size: Vector3, place: CFrame, color: Color3, material: Enum.Material?, alpha: number?, parent: Instance?) -> any,
 	load: (data: any, parts: Instance) -> (),
 	roads: (roads: any, color: Color3) -> (),
-	live: (move: Move) -> (),
+	live: (move: Move, every: number?) -> (), -- every: раз в сколько кадров двигать. Далёкому хватает 2 или 3
 	shown: (action: () -> ()) -> (),
 }
 
@@ -45,7 +46,7 @@ end
 function MapKit.map(id: string, name: string, build: (Kit) -> ())
 	local folder = Instance.new("Folder")
 	folder.Name = name
-	local moves: { Move } = {}
+	local moves: { { move: Move, every: number, dt: number } } = {}
 	local openings: { () -> () } = {}
 	local count = 0
 	local ready = false
@@ -58,7 +59,11 @@ function MapKit.map(id: string, name: string, build: (Kit) -> ())
 			if count % BATCH == 0 and not ready then
 				task.wait()
 			end
-			return MapKit.part(shape, size, place, color, material, alpha, parent or folder)
+			local p = MapKit.part(shape, size, place, color, material, alpha, parent or folder)
+			local at = place.Position
+			local tall = math.abs(place.RightVector.Y) * size.X + math.abs(place.UpVector.Y) * size.Y + math.abs(place.LookVector.Y) * size.Z
+			p.CastShadow = MapEase.shadow(at.X, at.Y, at.Z, tall, math.max(size.X, size.Y, size.Z), material == Enum.Material.Neon, alpha or 0)
+			return p
 		end,
 		-- Детали из файлов convert.py: форма, материал, цвет, прозрачность, размер, место, поворот.
 		load = function(data, parts)
@@ -91,8 +96,8 @@ function MapKit.map(id: string, name: string, build: (Kit) -> ())
 				end
 			end
 		end,
-		live = function(move)
-			table.insert(moves, move)
+		live = function(move, every)
+			table.insert(moves, { move = move, every = every or 1, dt = 0 })
 		end,
 		shown = function(action)
 			table.insert(openings, action)
@@ -141,7 +146,7 @@ function MapKit.map(id: string, name: string, build: (Kit) -> ())
 		seen = now
 	end
 
-	local clock, look = 0, 0
+	local clock, look, frame = 0, 0, 0
 	RunService.Heartbeat:Connect(function(dt)
 		if not ready or not folder.Parent then
 			return
@@ -153,8 +158,13 @@ function MapKit.map(id: string, name: string, build: (Kit) -> ())
 			watch(look)
 			look = 0
 		end
-		for _, move in moves do
-			move(clock, dt, robots)
+		frame += 1
+		for n, m in moves do
+			m.dt += dt
+			if (frame + n) % m.every == 0 then -- редкие движутся по очереди, а не все в один кадр
+				m.move(clock, m.dt, robots)
+				m.dt = 0
+			end
 		end
 		for _, robot in robots do
 			robot.crashed = false -- об аварии говорим один раз
