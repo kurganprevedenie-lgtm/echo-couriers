@@ -31,9 +31,8 @@
   `Chase.DRONES`, `Chase.SPEED` или `Rules.LEVELS` и раунд станет непроходимым, тест упадёт. Одну сложность проверяет
   `luau -O2 --codegen tests/chase_round.luau -a hard`.
 
-## Подключить к ветке `gameplay/night`
-После объединения веток: `git apply --3way docs/chase/connect.patch`. Патч добавляет английский перевод 95 надписей в
-`LangEn.luau` и семь тестов в `check.yml`. Сам я эти файлы не трогал: у них другие хозяева.
+## Как менять
+«Облава» уже в `main`, перевод и тесты подключены.
 Новый водитель: строка в `ChaseCrew.luau`, его модель должна лежать в `Characters`, а езда в `Riders.luau`.
 Новую надпись «Облавы» сразу добавляй в `LangEn.luau`, иначе `tests/lang.py` не пройдёт.
 

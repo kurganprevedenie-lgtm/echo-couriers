@@ -1,0 +1,12 @@
+diff --git a/src/client/Main.client.luau b/src/client/Main.client.luau
+index 35cfe75..881066b 100644
+--- a/src/client/Main.client.luau
++++ b/src/client/Main.client.luau
+@@ -668,6 +668,7 @@ local function travel(dt: number)
+ 	if travelTo and travelTime >= Travel.switchAt then
+ 		Doorstep.hide()
+ 		buildLevel(travelTo)
++		routeIndex = 1 -- у новой карты поездок может быть меньше: с 12-й в «Луна-парке» на «Док 7», где их 8
+ 		travelTo = nil
+ 	end
+ 	if travelTime < Travel.time then
