@@ -38,44 +38,49 @@ local walls: { Wall } = {
 	{ x = 0, z = 0, w = 16, d = 16 },
 }
 
--- Точки доставки: сначала близко, у диспетчерской, потом у ворот складов на другом конце дока.
--- cx, cz: кружок с секундами у стены, в стороне от прямого пути, виден только в своей поездке.
+-- Дороги нарочно пересекаются: старты со всех сторон, твои прошлые поездки едут навстречу. Места подобраны перебором, встречи проверяет tests/trips.luau.
+-- Персонажи возвращаются: это одна история про коробку, которая мурлычет.
+-- cx, cz: кружок с секундами. До него крюк, в среднем две с половиной секунды.
 -- yaw = 0 смотрит в сторону -Z
 local routes: { Route } = {
-	{ id = "bip3", name = "Бип-3", line = "Лампочки для оранжереи. Не трясти!", after = "Довёз! Ни одна лампочка не лопнула. Почти.", sx = 0, sz = 88, yaw = 0, gx = 0, gz = 20, cx = -19, cz = 50 },
-	{ id = "gaika", name = "Тётя Гайка", line = "Суп для ремонтной бригады. Ещё горячий.", after = "Суп ещё горячий. Крышку, правда, потеряла.", sx = -88, sz = 0, yaw = -math.pi / 2, gx = 0, gz = -20, cx = -60, cz = 22 },
-	{ id = "kvant", name = "Модуль Квант", line = "Коробка с надписью «не открывать». Она мурлычет.", after = "Коробка больше не мурлычет. Теперь она храпит.", sx = 88, sz = -86, yaw = math.pi / 2, gx = 45, gz = 20, cx = 95, cz = -20 },
-	{ id = "polkilo", name = "Полкило", line = "Самый маленький робот везёт самый большой болт.", after = "Болт на месте. Можно я теперь прилягу?", sx = -88, sz = -86, yaw = -math.pi / 2, gx = 45, gz = -20, cx = -40, cz = -95 },
-	-- Дальше путь длиннее и идёт мимо тех, кто уже доехал.
-	{ id = "shpulya", name = "Шпуля", line = "Сорок метров кабеля. Уже запутался.", after = "Сорок метров кабеля. Тридцать девять на мне.", sx = 0, sz = -88, yaw = math.pi, gx = -45, gz = 20, cx = 19, cz = -45 },
-	{ id = "foton", name = "Фотон Петрович", line = "Вчерашняя газета. Новости летели долго.", after = "Газета вчерашняя, зато новости хорошие.", sx = 88, sz = 0, yaw = math.pi / 2, gx = -45, gz = -20, cx = 60, cz = 22 },
-	{ id = "rezistor", name = "Бабуля Резистор", line = "Кактус для капитана. Обнимать нельзя.", after = "Кактус доехал. Обняла один раз. Зря.", sx = -88, sz = 86, yaw = -math.pi / 2, gx = 45, gz = -66, cx = -95, cz = 20 },
-	{ id = "nol", name = "Стажёр Ноль", line = "Первый рабочий день. Груз: собственная инструкция.", after = "Инструкцию доставил! Надо было сначала прочитать.", sx = 88, sz = 86, yaw = math.pi / 2, gx = -45, gz = -66, cx = 95, cz = -40 },
+	{ id = "bip3", name = "Бип-3", line = "Лампочки для оранжереи. Не трясти!", after = "Ни одна не лопнула. Почти!", sx = 0, sz = 90, yaw = 0, gx = 0, gz = -91, cx = 70, cz = -60 },
+	{ id = "gaika", name = "Тётя Гайка", line = "Суп для ремонтной бригады. Ещё горячий.", after = "Суп горячий! А где крышка?", sx = 88, sz = -86, yaw = math.pi / 2, gx = -45, gz = 64, cx = -15, cz = 95 },
+	{ id = "kvant", name = "Модуль Квант", line = "Коробка с надписью «не открывать». Она мурлычет.", after = "Она мурлычет. Не к добру.", sx = 90, sz = 0, yaw = math.pi / 2, gx = -73, gz = 42, cx = -95, cz = 50 },
+	{ id = "polkilo", name = "Полкило", line = "Самый маленький робот везёт самый большой болт.", after = "Болт на месте. Я прилягу?", sx = -18, sz = 90, yaw = 0, gx = 73, gz = -42, cx = 95, cz = -35 },
+	{ id = "shpulya", name = "Шпуля", line = "Сорок метров кабеля. Уже запутался.", after = "Кабель весь на мне. Помоги!", sx = -90, sz = 0, yaw = -math.pi / 2, gx = 73, gz = 42, cx = 95, cz = 50 },
+	{ id = "foton", name = "Фотон Петрович", line = "Вчерашняя газета. Новости летели долго.", after = "Пишут: пропал котёнок!", sx = 18, sz = 90, yaw = 0, gx = -17, gz = -42, cx = -70, cz = 25 },
+	{ id = "rezistor", name = "Бабуля Резистор", line = "Кактус для капитана. Обнимать нельзя.", after = "Обняла кактус. Зря.", sx = 90, sz = -14, yaw = math.pi / 2, gx = -91, gz = 30, cx = -50, cz = 95 },
+	{ id = "nol", name = "Стажёр Ноль", line = "Первый рабочий день. Груз: собственная инструкция.", after = "Прочитал! Я всё делал не так.", sx = 18, sz = -90, yaw = math.pi, gx = 45, gz = 20, cx = 95, cz = -65 },
+	{ id = "gaika", name = "Тётя Гайка", line = "Нашлась крышка от супа. Вся в шерсти.", after = "Крышка! Кто её облизал?", sx = 90, sz = 14, yaw = math.pi / 2, gx = -45, gz = -20, cx = 20, cz = -60 },
+	{ id = "polkilo", name = "Полкило", line = "Подушка. Он всё-таки прилёг.", after = "Тише. На мне кто-то спит.", sx = -90, sz = -14, yaw = -math.pi / 2, gx = 91, gz = 70, cx = -95, cz = 15 },
+	{ id = "kvant", name = "Модуль Квант", line = "Молоко. Коробка очень просила.", after = "Открыл. Это котёнок!", sx = -88, sz = -86, yaw = -math.pi / 2, gx = 45, gz = 64, cx = 50, cz = 95 },
+	{ id = "bip3", name = "Бип-3", line = "Котёнок. Просто держи крепче.", after = "Нашёлся! Лампочкам конец.", sx = -18, sz = -90, yaw = math.pi, gx = 91, gz = 30, cx = 95, cz = 5 },
 }
 
--- battery: чтобы у робота-водителя в конце смены оставалось хотя бы 10 секунд, иначе ребёнку слишком трудно.
+-- battery: водитель в 1.3 раза медленнее робота из tests/logic.luau должен успеть всю смену, как на «Доке 7».
+-- version: поменял маршруты карты, прибавь единицу: старый рекорд времени больше не сравнить. Сейчас у всех 2.
 local maps: { [string]: any } = {
-	dock = { name = "Док 7", badge = "ДОК 7", walls = walls, routes = routes },
-	moscow = { name = "Москва", badge = "МОСКВА", battery = 40, walls = Moscow.walls, routes = Moscow.routes, firstRider = Moscow.firstRider },
-	garden = { name = "Садовый квартал", badge = "САД", battery = 36, walls = {}, routes = Garden.routes, curves = Garden.curves, rim = Garden.rim, firstRider = "sputnik" },
-	abyss = { name = "Abyss 8", badge = "ABYSS 8", battery = 38, walls = Abyss.walls, routes = Abyss.routes, firstRider = "krot" },
-	village = { name = "Деревня", badge = "ДЕРЕВНЯ", walls = Village.walls, routes = Village.routes, firstRider = "village_courier" },
-	kitchen = { name = "Ночная кухня", badge = "КУХНЯ", walls = Kitchen.walls, routes = Kitchen.routes, firstRider = "village_rooster" },
-	attic = { name = "Чердак после полуночи", badge = "ЧЕРДАК", walls = Attic.walls, routes = Attic.routes, curves = Attic.curves, firstRider = "kit_mayak" },
-	mine = { name = "Шахта самоцветов", badge = "ШАХТА", walls = Mine.walls, routes = Mine.routes, curves = Mine.curves, firstRider = "attic_uh" },
-	aul = { name = "Аул над облаками", badge = "АУЛ", walls = Aul.walls, routes = Aul.routes, curves = Aul.curves, firstRider = "mine_malahit" },
+	dock = { name = "Док 7", badge = "ДОК 7", battery = 40, walls = walls, routes = routes },
+	moscow = { name = "Москва", badge = "МОСКВА", battery = 28, walls = Moscow.walls, routes = Moscow.routes, firstRider = Moscow.firstRider },
+	garden = { name = "Садовый квартал", badge = "САД", battery = 28, walls = {}, routes = Garden.routes, curves = Garden.curves, rim = Garden.rim, firstRider = "sputnik" },
+	abyss = { name = "Abyss 8", badge = "ABYSS 8", battery = 28, walls = Abyss.walls, routes = Abyss.routes, firstRider = "krot" },
+	village = { name = "Деревня", badge = "ДЕРЕВНЯ", battery = 39, walls = Village.walls, routes = Village.routes, firstRider = "village_courier" },
+	kitchen = { name = "Ночная кухня", badge = "КУХНЯ", battery = 28, walls = Kitchen.walls, routes = Kitchen.routes, firstRider = "village_rooster" },
+	attic = { name = "Чердак после полуночи", badge = "ЧЕРДАК", battery = 28, walls = Attic.walls, routes = Attic.routes, curves = Attic.curves, firstRider = "kit_mayak" },
+	mine = { name = "Шахта самоцветов", badge = "ШАХТА", battery = 28, walls = Mine.walls, routes = Mine.routes, curves = Mine.curves, firstRider = "attic_kubik" },
+	aul = { name = "Аул над облаками", badge = "АУЛ", battery = 46, walls = Aul.walls, routes = Aul.routes, curves = Aul.curves, firstRider = "mine_opal" },
 	iceport = { name = "Ледяной порт", badge = "ПОРТ", size = IcePort.size, battery = IcePort.battery, walls = IcePort.walls, routes = IcePort.routes, firstRider = "aul_madina",
 		terrainAt = IcePort.terrainAt, moving = IcePort.moving, crossing = IcePort.crossing },
-	volcano = { name = "Остров Вулкан", badge = "ВУЛКАН", size = Volcano.size, battery = Volcano.battery, walls = Volcano.walls, routes = Volcano.routes, firstRider = "aisberg",
+	volcano = { name = "Остров Вулкан", badge = "ВУЛКАН", size = Volcano.size, battery = Volcano.battery, walls = Volcano.walls, routes = Volcano.routes, firstRider = "migalych",
 		moving = Volcano.moving, crossing = Volcano.crossing, lift = Volcano.lift },
-	airport = { name = "Птичий аэропорт", badge = "АЭРОПОРТ", size = Airport.size, battery = Airport.battery, walls = Airport.walls, routes = Airport.routes, firstRider = "tumba",
+	airport = { name = "Птичий аэропорт", badge = "АЭРОПОРТ", size = Airport.size, battery = Airport.battery, walls = Airport.walls, routes = Airport.routes, firstRider = "magma",
 		moving = Airport.moving, crossing = Airport.crossing, carry = Airport.carry },
-	lunapark = { name = "Луна-парк на Луне", badge = "ЛУНА-ПАРК", size = Lunapark.size, battery = Lunapark.battery, walls = Lunapark.walls, routes = Lunapark.routes, firstRider = "kondor",
+	lunapark = { name = "Луна-парк на Луне", badge = "ЛУНА-ПАРК", size = Lunapark.size, battery = Lunapark.battery, walls = Lunapark.walls, routes = Lunapark.routes, firstRider = "kivi",
 		terrainAt = Lunapark.terrainAt, moving = Lunapark.moving, crossing = Lunapark.crossing, carry = Lunapark.carry, lift = Lunapark.lift, float = Lunapark.float },
 }
 
 local NONE: { Wall } = {}
-local Level = { twist = nil :: string?, moving = NONE, clock = 0, icy = false, id = "dock", badge = maps.dock.badge, ids = { "dock", "moscow", "garden", "abyss", "village", "kitchen", "attic", "mine", "aul", "iceport", "volcano", "airport", "lunapark" }, size = 204, battery = Config.Battery, walls = walls, routes = routes, curves = {} :: { Curve }, rim = nil :: number?, firstRider = nil :: string? }
+local Level = { twist = nil :: string?, moving = NONE, clock = 0, icy = false, id = "dock", badge = maps.dock.badge, ids = { "dock", "moscow", "garden", "abyss", "village", "kitchen", "attic", "mine", "aul", "iceport", "volcano", "airport", "lunapark" }, size = 204, battery = maps.dock.battery, walls = walls, routes = routes, curves = {} :: { Curve }, rim = nil :: number?, firstRider = nil :: string? }
 
 -- Все персонажи со всех карт: по этому списку Cutscene проверяет имена моделей.
 Level.couriers = { village_courier = true } :: { [string]: boolean }
@@ -114,6 +119,10 @@ function Level.batteryOf(id: string): number
 	return maps[id].battery or Config.Battery
 end
 
+function Level.versionOf(id: string): number
+	return maps[id].version or 2
+end
+
 function Level.nameOf(id: string): string
 	return maps[id].name
 end
@@ -121,6 +130,18 @@ end
 -- Маршруты любой карты, не переключая текущую: нужны серверу.
 function Level.routesOf(id: string): { Route }
 	return maps[id].routes
+end
+
+-- Персонажи карты по одному разу: некоторые получают две посылки.
+function Level.peopleOf(id: string): { Route }
+	local list, seen = {}, {}
+	for _, route in maps[id].routes do
+		if not seen[route.id] then
+			seen[route.id] = true
+			table.insert(list, route)
+		end
+	end
+	return list
 end
 
 -- Кто за рулём в этой поездке: тот, кому доставили посылку в прошлой.

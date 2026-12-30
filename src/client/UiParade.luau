@@ -35,7 +35,7 @@ local UiParade = {}
 
 function UiParade.show(trips: number, crashes: number, tricks: number)
 	local size = gui.AbsoluteSize
-	local scale = math.clamp(math.min(size.X / 800, size.Y / 560), 0.6, 1.6)
+	local scale = math.clamp(math.min(size.X / 800, size.Y / 420), 0.6, 1.6)
 	labels[1].Text, labels[1].TextSize = "ПАРАД ЭХО", 38 * scale
 	labels[2].TextSize = 22 * scale
 	labels[2].Text = Parade.words(trips, "посылка", "посылки", "посылок")

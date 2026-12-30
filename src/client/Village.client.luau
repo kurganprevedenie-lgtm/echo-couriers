@@ -4,6 +4,7 @@ local Level = require(Shared:WaitForChild("Level"))
 local Village = require(Shared:WaitForChild("LevelVillage"))
 local Scenery = require(script.Parent:WaitForChild("VillageScenery"))
 local MapLight = require(script.Parent:WaitForChild("MapLight"))
+local MapEase = require(Shared:WaitForChild("MapEase"))
 local world = workspace:WaitForChild("EchoCouriersWorld", math.huge)
 MapLight.add("village", {
     ClockTime = 16.2,
@@ -22,6 +23,16 @@ local function refresh()
     task.defer(function()
         if revision == mine and world:GetAttribute("Level") == "village" then
             Scenery.build(world, Village)
+            -- Тени только там, где их видно: мелочь и плоские детали без тени, телефону легче.
+            for _, folder in world:GetChildren() do
+                if folder.Name:find("^Village") then
+                    for _, p in folder:GetDescendants() do
+                        if p:IsA("BasePart") and p.CastShadow then
+                            p.CastShadow = MapEase.cast(p.Size, p.CFrame, p.Material == Enum.Material.Neon, p.Transparency)
+                        end
+                    end
+                end
+            end
         end
     end)
 end

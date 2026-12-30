@@ -113,10 +113,10 @@ RunService.Heartbeat:Connect(function()
 		-- Гонка только что кончилась: монеты за места.
 		if state.phase == "idle" and state.round > paid then
 			paid = state.round
-			for _, racer in state.results do
+			for place, racer in state.results do
 				local player = Players:GetPlayerByUserId(racer.id)
 				if player and Rewards.race and racer.coins and racer.coins > 0 then
-					Rewards.race(player, racer.coins)
+					Rewards.race(player, racer.coins, place)
 				end
 			end
 		end

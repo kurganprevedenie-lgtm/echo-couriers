@@ -1,0 +1,72 @@
+"""Стенд: запускает всю игру без Studio. Из папки проекта:
+  python3 tests/stand/run.py drive             бот проезжает все карты и переходит на следующую
+  python3 tests/stand/run.py drive mine aul    только эти карты
+  python3 tests/stand/run.py boss              сразу битва с боссом каждой карты: проиграть, повторить, победить
+  python3 tests/stand/run.py guest             трещина перед боссом и босс-друг на каждой карте
+  python3 tests/stand/run.py weight            сколько у карт деталей и теней
+Нужен luau (или путь к нему в переменной LUAU). Картинку, звук и настоящую скорость стенд не проверяет: Play в Studio всё равно нужен.
+"""
+import os, re, subprocess, sys, tempfile
+from concurrent.futures import ThreadPoolExecutor
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+LUAU = os.environ.get("LUAU", "luau")
+LIMIT = 280  # секунд на карту
+
+def ids():
+    level = open("src/shared/Level.luau", encoding="utf-8").read()
+    return re.findall(r'"(\w+)"', re.search(r"ids = \{([^}]*)\}", level).group(1))
+
+def run(what, name, folder):
+    read = lambda f: open(os.path.join(HERE, f), encoding="utf-8").read()
+    boot = read("boot.luau")
+    cut = boot.index("local pn=mk(")
+    models = subprocess.run([sys.executable, os.path.join(HERE, "models.py"), "."], capture_output=True, text=True, check=True).stdout
+    if what in ("drive", "boss"):
+        models += "\n" + read("bossbot.luau")
+    driver, out = os.path.join(folder, name + "_in.luau"), os.path.join(folder, name + ".luau")
+    ru = 'do local l=R.service("LocalizationService") l.__p.RobloxLocaleId="ru-ru" l.__p.SystemLocaleId="ru-ru" end\n'
+    open(driver, "w", encoding="utf-8").write(ru + boot[:cut] + models + boot[cut:] + "\n" + read(what + ".luau"))
+    subprocess.run([sys.executable, os.path.join(HERE, "build.py"), ".", driver, out], check=True)
+    code = open(out, encoding="utf-8").read()
+    # Меню пропускаем, батареи хватает на всю смену: бот ездит не так ловко, как человек.
+    menu = "wantsRace, level, twist = started.Event:Wait()"
+    assert menu in code, "в UiMenu поменялся выбор карты: поправь tests/stand/run.py"
+    code = code.replace(menu, "wantsRace, level, twist = false, R.pick, nil")
+    code = re.sub(r"^return Level$", "Level.batteryOf=function() return 900 end Level.battery=900 return Level", code, flags=re.M)
+    code = code.replace("Battery = 30,", "Battery = 900,", 1)
+    open(out, "w", encoding="utf-8").write('PICK="%s" ' % name + code)
+    try:
+        r = subprocess.run([LUAU, "-O1", out], capture_output=True, text=True, timeout=LIMIT)
+        return name, r.stdout + r.stderr
+    except subprocess.TimeoutExpired as e:
+        return name, (e.stdout or b"").decode() + "\nне успел за %d секунд" % LIMIT
+
+def main():
+    what = sys.argv[1] if len(sys.argv) > 1 else "drive"
+    assert what in ("drive", "weight", "boss", "guest"), __doc__
+    names, bad = sys.argv[2:] or ids(), 0
+    with tempfile.TemporaryDirectory() as folder, ThreadPoolExecutor(min(5, os.cpu_count() or 2)) as pool:
+        for name, text in pool.map(lambda n: run(what, n, folder), names):
+            broken = re.findall(r"^(?:HANG|BOOT\t\S+\tERR).*", text, re.M)[:3]
+            if what == "weight":
+                line = re.search(r"^WEIGHT.*", text, re.M)
+                ok, note = bool(line) and not broken, line.group(0)[7:] if line else ""
+            elif what == "guest":
+                line = re.search(r"^GUEST DONE.*", text, re.M)
+                ok, note = bool(line) and not broken, line.group(0)[11:] if line else ""
+            elif what == "boss":
+                line = re.search(r"^BOSS DONE.*", text, re.M)
+                ok, note = bool(line) and not broken, line.group(0)[10:] if line else ""
+            else:
+                done, now = re.search(r"^DONE\t(\d+)", text, re.M), re.search(r"^LEVEL NOW\t(\w+)", text, re.M)
+                ok = bool(done and now and now.group(1) != name) and not broken
+                note = "поездок %s, потом %s" % (done.group(1) if done else "?", now.group(1) if now else "ошибка")
+            print(name, "OK" if ok else "ОШИБКА", note, flush=True)
+            if not ok:
+                bad += 1
+                trace = re.search(r"^.*\n?stacktrace:(?:\n.*){0,3}", text, re.M)
+                print("\n".join(broken) or (trace.group(0) if trace else text[-400:]))
+    sys.exit(1 if bad else 0)
+
+main()

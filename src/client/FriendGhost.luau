@@ -11,7 +11,7 @@ local Theme = require(Shared:WaitForChild("Theme"))
 local PetData = require(script.Parent:WaitForChild("PetData"))
 
 local me = Players.LocalPlayer
-local COLOR = Color3.fromRGB(255, 130, 200) -- эхо голубые, своя машина оранжевая, дверь зелёная
+local COLOR = Color3.fromRGB(255, 130, 200) -- своя машина оранжевая, дверь зелёная
 local ALPHA = 0.35
 local NEAR, FAR = 5, 12 -- ближе NEAR к моей машине её не видно совсем, дальше FAR видно хорошо
 

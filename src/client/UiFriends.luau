@@ -86,7 +86,7 @@ function UiFriends.show(gui: Instance, onBack: () -> ())
 		stop()
 		cards:ClearAllChildren()
 		local id = Level.ids[index]
-		local many = #Level.routesOf(id)
+		local many = #Level.peopleOf(id)
 		columns = if wide then (if many > 10 then 6 elseif many > 8 then 5 else 4) else (if many > 8 then 3 else 2)
 		rows = math.ceil(many / columns)
 		width = math.max(columns * 238 + 12, 560)
@@ -121,7 +121,7 @@ function UiFriends.show(gui: Instance, onBack: () -> ())
 			text.Text = if has then words else "Открытка спрятана на карте"
 			paper.Parent = cards
 		end
-		for i, route in Level.routesOf(id) do
+		for i, route in Level.peopleOf(id) do
 			local times = met[route.id]
 			local card = Instance.new("Frame")
 			card.Name = "Friend" .. i

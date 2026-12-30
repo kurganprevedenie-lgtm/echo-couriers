@@ -2,22 +2,15 @@
 local Level = require("../src/shared/Level")
 local Config = require("../src/shared/Config")
 local Stars = require("../src/shared/Stars")
-local EXTRA = { moscow = 40, garden = 36, abyss = 38 } -- тугие карты: заряда больше обычного
 local Rules = require("../src/shared/RaceRules")
 local Parade = require("../src/shared/Parade")
 local PetRules = require("../src/shared/PetRules")
 local Items = require("../src/shared/Items")
 
--- Старые карты прежние.
+-- Размер у первых карт обычный, у новых свой. Поездок везде двенадцать.
 for _, id in Level.ids do
-	local big = ({ iceport = { 268, 40, 8 }, volcano = { 306, 75, 9 }, airport = { 388, 80, 10 }, lunapark = { 408, 70, 12 } } :: any)[id]
-	if big then
-		assert(Level.sizeOf(id) == big[1] and Level.batteryOf(id) == big[2] and #Level.routesOf(id) == big[3])
-		assert(Stars.limit(id) == big[2] + big[3] * Config.CellBonus)
-		continue
-	end
-	assert(Level.sizeOf(id) == 204 and Level.batteryOf(id) == (EXTRA[id] or Config.Battery) and #Level.routesOf(id) == 8, id)
-	assert(Stars.limit(id) == (EXTRA[id] or Config.Battery) + 40, id)
+	assert(Level.sizeOf(id) == (({ iceport = 268, volcano = 306, airport = 388, lunapark = 408 } :: any)[id] or 204), id)
+	assert(#Level.routesOf(id) == 12 and Stars.limit(id) == Level.batteryOf(id) + 12 * Config.CellBonus, id)
 end
 
 local routes = {}
@@ -28,8 +21,8 @@ Level.maps.big = { name = "Большая", badge = "Б", walls = { { x = 0, z =
 table.insert(Level.ids, "big")
 Stars.PAR.big = 110
 Level.select("big")
-assert(Level.size == 404 and Level.battery == 60 and Stars.limit("big") == 120)
-assert(Stars.count("big", 100, 0) == 3 and Stars.count("big", 119, 0) == 2 and Stars.count("big", 121, 0) == 1)
+assert(Level.size == 404 and Level.battery == 60 and Stars.limit("big") == 180)
+assert(Stars.count("big", 100, 0) == 3 and Stars.count("big", 179, 0) == 2 and Stars.count("big", 181, 0) == 1)
 assert(#Items.place(12) > 0, "на большой карте нет предметов")
 assert(PetRules.trickCoins(12, 999) == PetRules.TRICKS_TRIP)
 
@@ -54,5 +47,5 @@ end
 assert(Parade.plan(trips).time < 12)
 
 Level.select("dock")
-assert(Level.size == 204 and Level.battery == Config.Battery, "размер остался от большой карты")
+assert(Level.size == 204 and Level.battery == Level.batteryOf("dock"), "размер остался от большой карты")
 print("OK: большие карты")
