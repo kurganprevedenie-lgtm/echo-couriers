@@ -48,6 +48,10 @@
 
 Персонажи карты `src/shared/Airport.luau`: `pelikan` Пеликан Багаж, `kolibri` Стюардесса Колибри, `strizh` Диспетчер Стриж, `straus` Страус Разбег, `pavlin` Павлин Паспорт, `aist` Капитан Аист, `kivi` Механик Киви, `flamingo` Фламинго Йога, `dodo` Турист Додо, `kondor` Кондор Громила. Их детали лежат в `src/shared/AirportCharacter.luau`.
 
+## Луна-парк на Луне
+
+Персонажи карты `src/shared/Lunapark.luau`: `lunik` Кролик Луник, `popkorn` Дядя Попкорн, `kassir` Кассир Трёхглаз, `vata` Принцесса Вата, `kometych` Дед Комета, `zhongler` Жонглёр Хоп, `silach` Силач Мышонок, `gadalka` Гадалка Звездана, `tuzik` Луноход Тузик, `mim` Мим Тишина, `fotograf` Фотограф Вспых, `direktor` Директор Месяц. Их детали лежат в `src/shared/LunaCharacter.luau`.
+
 ## Езда
 
 У каждого персонажа своя скорость, разгон, поворот и рост: `src/shared/Riders.luau`. Нового персонажа нужно вписать и туда.

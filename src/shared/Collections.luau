@@ -18,6 +18,7 @@ Collections.sets = {
 	{ id = "iceport", badge = "🐧", trail = "c_iceport", name = "Полярный" },
 	{ id = "volcano", badge = "🌋", trail = "c_volcano", name = "Вулканический" },
 	{ id = "airport", badge = "🛫", trail = "c_airport", name = "Крылатый" },
+	{ id = "lunapark", badge = "🎡", trail = "c_lunapark", name = "Праздничный" },
 } :: { Set }
 Collections.MASTER = "👑" -- собраны все карты
 

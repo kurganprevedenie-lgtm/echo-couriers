@@ -190,7 +190,7 @@ function Race.update(dt: number, x: number, z: number, yaw: number, crashes: num
 			rival.z += (rival.tz - rival.z) * k
 			rival.yaw += turn * k
 		end
-		rival.robot.CFrame = CFrame.new(rival.x, 1.5, rival.z) * CFrame.Angles(0, rival.yaw, 0)
+		rival.robot.CFrame = CFrame.new(rival.x, 1.5 + Level.lift(rival.x, rival.z), rival.z) * CFrame.Angles(0, rival.yaw, 0)
 	end
 	UiRace.update({
 		me = me,

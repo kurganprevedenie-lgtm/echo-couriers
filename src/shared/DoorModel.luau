@@ -143,6 +143,20 @@ function DOORS.airport(k)
 	k.tube(0, 2.9, -0.48, 0.14, 0.95, 0.95, rgb(170, 230, 255), turn(0, pi / 2, 0), M.Neon)
 	k.box(0, 1.2, -0.47, 2.6, 0.35, 0.06, white)
 end
+-- Вход в шатёр: полосатая крыша, шторы, лампочки по арке, звезда на двери
+function DOORS.lunapark(k)
+	local red, cream, violet = rgb(240, 92, 110), rgb(255, 246, 232), rgb(120, 88, 200)
+	basic(k, { frame = violet, door = rgb(255, 212, 92), mat = red, inside = rgb(255, 214, 240) })
+	for i = -3, 3 do k.box(i * 0.68, 5.35 - math.abs(i) * 0.24, -0.5, 0.7, 1.3, 1.9, if i % 2 == 0 then red else cream, turn(0.25, 0, 0)) end
+	k.egg(0, 6.3, -0.4, 0.6, 0.6, 0.6, rgb(255, 236, 150), nil, M.Neon)
+	k.both(function(s)
+		k.egg(s * 1.75, 2.8, -0.45, 0.7, 4.2, 0.6, red)
+		k.egg(s * 1.6, 1.5, -0.5, 0.8, 0.3, 0.7, rgb(255, 212, 92))
+		for i = 0, 3 do k.egg(s * 2.1, 1 + i * 1.05, -0.35, 0.34, 0.34, 0.34, if i % 2 == 0 then rgb(255, 236, 150) else rgb(255, 146, 196), nil, M.Neon) end
+	end)
+	k.g("door")
+	for i = 0, 4 do k.egg(math.sin(i * pi * 0.4) * 0.4, 2.7 + math.cos(i * pi * 0.4) * 0.4, -0.48, 0.42, 0.95, 0.1, violet, turn(0, 0, -i * pi * 0.4)) end
+end
 
 local DoorModel = {}
 

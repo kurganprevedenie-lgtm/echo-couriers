@@ -38,6 +38,7 @@ jobs:
           luau tests/iceport.luau
           luau tests/volcano.luau
           luau tests/airport.luau
+          luau tests/lunapark.luau
           luau tests/walls.luau
           luau tests/quests.luau
           luau tests/collections.luau

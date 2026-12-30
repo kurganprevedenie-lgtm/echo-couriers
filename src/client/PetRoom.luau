@@ -23,7 +23,7 @@ PetRoom.COLORS = {
 	common = rgb(150, 205, 235), rare = rgb(80, 150, 255), epic = rgb(190, 100, 255), legendary = rgb(255, 200, 60), shop = rgb(255, 110, 170),
 }
 -- У каждого легендарного свой цвет лучей, молний и комнаты.
-local LEGEND = { zvezdoryk = rgb(150, 110, 255), zharptica = rgb(255, 130, 30), cvetorog = rgb(255, 130, 200), leviafan = rgb(40, 220, 230), tortozavr = rgb(255, 130, 190), grifon = rgb(150, 140, 255), avrora = rgb(90, 240, 200), vulkasha = rgb(255, 110, 50), turbin = rgb(80, 180, 255), gorynych = rgb(255, 70, 40) }
+local LEGEND = { zvezdoryk = rgb(150, 110, 255), zharptica = rgb(255, 130, 30), cvetorog = rgb(255, 130, 200), leviafan = rgb(40, 220, 230), tortozavr = rgb(255, 130, 190), grifon = rgb(150, 140, 255), avrora = rgb(90, 240, 200), vulkasha = rgb(255, 110, 50), turbin = rgb(80, 180, 255), galaktion = rgb(190, 110, 255), gorynych = rgb(255, 70, 40) }
 -- Сколько секунд сундук трясётся перед открытием, и сколько предметов летает вокруг.
 local WAIT = { common = 1.1, rare = 1.7, epic = 2.6, legendary = 5.4, shop = 1.1 }
 local COUNT = { common = 14, rare = 18, epic = 26, legendary = 48, shop = 24 }
@@ -618,6 +618,52 @@ function FINALES.turbin(parent)
 			local a = i * pi / 4
 			local r = 3 + math.clamp(t * 1.2, 0, 1) * 5
 			p.CFrame = BASE * at(math.cos(a) * r, -0.7 + math.sin(t * 1.3 + i) * 0.2, 4.5 + math.sin(a) * r * 0.45)
+		end
+	end
+end
+-- Слон Галактион: за спиной раскрывается полосатый цирк, из-под купола шарят прожекторы, над ареной кружит карусель планет.
+function FINALES.galaktion(parent)
+	local panels, roof, flags, beams, planets, bulbs = {}, {}, {}, {}, {}, {}
+	local red, cream = rgb(232, 72, 100), rgb(255, 244, 224)
+	for i = 1, 13 do panels[i] = part(parent, "box", V(1.85, 8, 0.4), BASE, if i % 2 == 0 then cream else red) end
+	for i = 1, 6 do roof[i] = part(parent, "tube", V(1.05, 1, 1), BASE, if i % 2 == 0 then cream else red) end
+	for i = 1, 2 do flags[i] = part(parent, "box", if i == 1 then V(0.2, 2.6, 0.2) else V(2, 1.1, 0.12), BASE, if i == 1 then WHITE else GOLD) end
+	for i = 1, 2 do beams[i] = part(parent, "box", V(1.1, 15, 0.2), BASE, rgb(255, 240, 180), true, 0.75) end
+	local colors = { rgb(255, 150, 90), rgb(110, 210, 255), rgb(150, 230, 150), rgb(255, 150, 210), rgb(255, 226, 110) }
+	for i, c in colors do planets[i] = { part(parent, "ball", V(1, 1, 1) * (1.1 + i % 3 * 0.25), BASE, c), part(parent, "tube", V(0.1, 2.5, 2.5), BASE, c:Lerp(WHITE, 0.5), false, 0.2) } end
+	for i = 1, 14 do bulbs[i] = part(parent, "ball", V(0.55, 0.55, 0.55), BASE, if i % 2 == 0 then GOLD else rgb(255, 130, 200), true) end
+	return function(t)
+		local open = math.clamp(t * 1.1, 0, 1)
+		open = open * open * (3 - 2 * open)
+		for i, p in panels do -- шатёр раздвигается от середины
+			local a = (i - 7) * 0.2 * open
+			p.CFrame = BASE * at(math.sin(a) * 11, 3 * open - 4 * (1 - open), 1.4 + math.cos(a) * 9) * turn(0, a, 0)
+		end
+		for i, p in roof do
+			local k = math.clamp(t * 1.6 - 0.8 - i * 0.12, 0, 1)
+			local d = (23 - i * 3.6) * k + 0.05
+			p.Size = V(1.05, d, d)
+			p.CFrame = if k > 0 then BASE * at(0, 6.6 + i * 1, 10.6) * UP else BASE * at(0, -80, 0)
+		end
+		local up = t > 1.9
+		flags[1].CFrame = BASE * at(0, if up then 14.4 else -80, 10.6)
+		flags[2].CFrame = BASE * at(1.1, if up then 15.2 else -80, 10.6) * turn(0, math.sin(t * 6) * 0.25, 0)
+		for i, p in beams do
+			local side = i * 2 - 3
+			p.CFrame = if t > 1.4 then BASE * at(side * 7.6, 10, 5.4) * turn(0, 0, side * -0.5 + math.sin(t * 1.5 + i * 2) * 0.3) * at(0, -7.5, 0) else BASE * at(0, -80, 0)
+		end
+		for i, p in planets do
+			local a = t * 1.1 + i * pi * 2 / 5
+			local r = 6.2 * math.clamp(t - 1.2, 0, 1)
+			local spot = if t > 1.2 then BASE * at(math.cos(a) * r, 5.4 + math.sin(a * 2) * 0.7, 3 + math.sin(a) * r * 0.42) else BASE * at(0, -80, 0)
+			p[1].CFrame = spot
+			p[2].CFrame = spot * turn(0.35, 0, 0.3) * UP
+		end
+		for i, p in bulbs do -- лампочки бегут по краю арены
+			local a = pi * (i - 0.5) / 14
+			local on = if (math.floor(t * 8) + i) % 3 == 0 then 1.7 else 1
+			p.Size = V(0.55, 0.55, 0.55) * on
+			p.CFrame = BASE * at(math.cos(a) * 7.4, 0.1, 1 + math.sin(a) * 5.4)
 		end
 	end
 end

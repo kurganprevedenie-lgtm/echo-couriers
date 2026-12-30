@@ -112,5 +112,15 @@ function pattern.squadron(i, n, t)
 	local side = team - 2
 	return sin(a) * 6.6 + side * 0.5 * cos(a), 5 + sin(a * 2) * 2.6 + side * 0.55, 3 + cos(a) * 1.4 + abs(side) * 0.3, min(t * 0.8, 1) * 0.9
 end
+-- Цирк: предметы летают тремя радугами над головой, как мячики жонглёра, соседние навстречу.
+function pattern.circus(i, n, t)
+	local ring = i % 3
+	local p = fract(i * 0.618 + t * 0.32)
+	if ring == 1 then
+		p = 1 - p
+	end
+	local wide = 7.4 - ring * 1.7
+	return cos(p * pi) * wide, 0.8 + sin(p * pi) * (8 - ring * 1.6), 2.6 - ring * 0.5, min(sin(p * pi) * 3, 1) * 0.95
+end
 
 return { enter = enter, act = act, pattern = pattern }

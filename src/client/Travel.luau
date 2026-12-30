@@ -363,6 +363,39 @@ function vehicles.airport(k)
 		leave = function(a) return move(50 * a * a, 20 * a * a, 0) * turn(0, 0, 0.35 * a) end,
 		arrive = function(a) return move(-50 * (1 - a), 18 * (1 - a), 0) * turn(0, 0, -0.25 * (1 - a)) end }
 end
+-- Поезд американских горок: три вагончика, впереди смеётся Луна, за последним хвост из звёзд
+function vehicles.lunapark(k)
+	local red, violet, moon, mint = rgb(240, 92, 110), rgb(120, 88, 200), rgb(255, 238, 180), rgb(110, 224, 196)
+	for i, c in { violet, mint, red } do
+		local x = (i - 2) * 9
+		k.box(move(x, 1.5, 0), V(8.2, 2.4, 6.4), c)
+		k.box(move(x, 2.85, 0), V(8.6, 0.4, 6.8), GOLD)
+		k.box(move(x, 1.5, -3.3), V(6, 0.7, 0.2), WHITE)
+		for j = -1, 1 do k.egg(move(x + j * 2.6, 2.1, -3.5), V(0.7, 0.7, 0.4), LAMP, M.Neon) end
+		for _, s in { -1, 1 } do
+			for _, o in { -2.6, 2.6 } do k.tube(move(x + o, 0.2, s * 2.8) * FACE, 0.6, 1.8, INK) end
+		end
+		if i < 3 then k.box(move(x + 4.5, 1, 0), V(1.2, 0.5, 0.8), INK) end
+	end
+	k.egg(move(15, 3.6, 0), V(6, 6.4, 5.6), moon)
+	for _, s in { -1, 1 } do
+		k.egg(move(15.6 + s * 1.2, 4.6, -2.3), V(1.6, 2.2, 1), WHITE)
+		k.egg(move(15.8 + s * 1.2, 4.5, -2.8), V(0.9, 1.4, 0.6), INK)
+	end
+	k.egg(move(15.8, 2.5, -2.6), V(2.4, 0.7, 0.6), red)
+	k.egg(move(14.6, 7, 0), V(3.4, 1.6, 3.4), red)
+	k.egg(move(14.6, 8, 0), V(1, 1, 1), WHITE)
+	for i = 0, 4 do
+		k.egg(move(-14.6 - i * 1.7, 1.6 + math.sin(i) * 0.8, 0), V(1, 1, 1) * (1.6 - i * 0.22), if i % 2 == 0 then GOLD else rgb(255, 146, 196), M.Neon, function(t) return move(0, math.sin(t * 6 + i) * 0.5, 0) end)
+	end
+	for i = -6, 6 do -- кусок рельсов с огоньками
+		k.box(move(i * 2.6, -0.9, 0), V(0.7, 0.3, 7.4), rgb(170, 160, 210))
+	end
+	for _, s in { -1, 1 } do k.box(move(0, -0.65, s * 2.8), V(34, 0.3, 0.4), WHITE) end
+	return { deck = 3, far = 22, start = "ratchet", ride = "wind",
+		leave = function(a) return move(52 * a * a, 12 * a * a + math.sin(a * 7) * 1.4 * a, 0) * turn(0, 0, math.sin(a * 7 + 1) * 0.2 * a) end,
+		arrive = function(a) return move(-52 * (1 - a), 13 * (1 - a) ^ 2 + math.sin(a * 7) * 1.2 * (1 - a), 0) * turn(0, 0, -0.24 * (1 - a)) end }
+end
 
 -- Дорога: цвет вначале и в конце, что пролетает мимо
 type Fly = { part: BasePart, at: Vector3, speed: number, rise: number }
@@ -377,6 +410,7 @@ local ROADS: { [string]: { any } } = {
 	iceport = { rgb(236, 170, 196), rgb(40, 50, 116), "sea" },
 	volcano = { rgb(255, 160, 110), rgb(36, 26, 66), "lava" },
 	airport = { rgb(140, 206, 250), rgb(255, 190, 150), "clouds" },
+	lunapark = { rgb(98, 62, 160), rgb(26, 30, 72), "stars" },
 }
 local function buildRoad(kind: string, parent: Instance): { Fly }
 	local list: { Fly } = {}
@@ -542,6 +576,19 @@ function sleepers.airport(k) -- голубь на чемодане, под го�
 	k.egg(-1.6, 2.8, -0.2, 1.7, 1.5, 1.5, rgb(104, 160, 150))
 	k.egg(-2.4, 2.55, -0.9, 0.7, 0.36, 0.6, rgb(255, 170, 80))
 	k.both(function(s) k.egg(-1.7 + s * 0.42, 2.95, -0.92, 0.5, 0.12, 0.12, rgb(40, 34, 50)) end)
+end
+function sleepers.lunapark(k) -- лунатик заснул в чашке от карусели
+	local c = rgb(126, 214, 160)
+	k.egg(0, 0.2, 0, 5.4, 0.5, 4.6, WHITE)
+	k.egg(0, 1.2, 0, 3.6, 2.2, 3.2, rgb(255, 146, 196))
+	k.egg(0, 2, 0, 3.7, 0.5, 3.3, WHITE)
+	k.egg(2.1, 1.3, 0, 0.9, 1.3, 0.5, rgb(255, 146, 196))
+	k.egg(-0.2, 2.9, -0.2, 2.4, 1.9, 2, c, turn(0, 0, 0.3))
+	k.both(function(s)
+		k.egg(-0.2 + s * 0.5, 2.95 + s * 0.12, -1.16, 0.56, 0.14, 0.12, rgb(40, 34, 50))
+		k.egg(-0.5 + s * 0.55, 4, 0, 0.14, 0.9, 0.14, c, turn(0, 0, s * -0.4))
+		k.egg(-0.5 + s * 0.75, 4.4, 0, 0.4, 0.4, 0.4, rgb(255, 212, 92), nil, M.Neon)
+	end)
 end
 
 -- Подпись сверху и затемнение на стыках

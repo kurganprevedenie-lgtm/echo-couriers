@@ -11,7 +11,7 @@ local ChestModel = {}
 -- Главный цвет сундука: им светится комната.
 ChestModel.glow = {
 	dock = rgb(90, 220, 255), moscow = rgb(255, 90, 90), garden = rgb(130, 235, 120),
-	abyss = rgb(60, 230, 210), village = rgb(255, 190, 110), kitchen = rgb(255, 160, 200), attic = rgb(170, 150, 255), iceport = rgb(140, 230, 255), volcano = rgb(255, 140, 60), airport = rgb(120, 200, 255), gold = rgb(255, 214, 80),
+	abyss = rgb(60, 230, 210), village = rgb(255, 190, 110), kitchen = rgb(255, 160, 200), attic = rgb(170, 150, 255), iceport = rgb(140, 230, 255), volcano = rgb(255, 140, 60), airport = rgb(120, 200, 255), lunapark = rgb(200, 130, 255), gold = rgb(255, 214, 80),
 }
 
 -- Ящик с крышкой. Передняя стенка смотрит в -Z.
@@ -203,6 +203,23 @@ function builds.airport(k)
 		for i = 0, 2 do k.egg(s * (2.7 + i * 0.35), 1.5 + i * 0.35, 0.2, 0.5, 0.42, 2 - i * 0.4, WHITE, turn(0.3, 0, s * (0.5 + i * 0.2))) end
 		k.egg(s * 1.6, -0.02, -1.2, 0.6, 0.5, 0.6, rgb(60, 66, 90))
 	end)
+end
+-- Сундук фокусника: звёзды, цилиндр на крышке, из него выглядывают кроличьи уши
+function builds.lunapark(k)
+	local violet, star = rgb(104, 74, 190), rgb(255, 236, 150)
+	box(k, { color = violet, trim = GOLD, light = rgb(255, 190, 250) })
+	k.up(0, 3.85, 0, 0.18, 2, rgb(44, 40, 70))
+	k.up(0, 4.5, 0, 1.2, 1.3, rgb(44, 40, 70))
+	k.up(0, 4.15, 0, 0.3, 1.36, rgb(240, 92, 110))
+	k.both(function(s)
+		k.egg(s * 0.28, 5.6, 0, 0.36, 1.3, 0.28, WHITE, turn(0, 0, s * -0.2))
+		k.egg(s * 0.28, 5.6, -0.12, 0.18, 0.95, 0.14, rgb(255, 160, 190), turn(0, 0, s * -0.2))
+	end)
+	k.g("body")
+	for i, p in { { -1, 0.9 }, { 1, 1.3 }, { 0, 0.65 } } do
+		for j = 0, 1 do k.box(p[1], p[2], -1.54, 0.85 - i % 2 * 0.2, 0.2, 0.08, star, turn(0, 0, j * math.pi / 2 + i * 0.3), M.Neon) end
+	end
+	k.both(function(s) k.egg(s * 2.35, 1.2, 0, 0.6, 1.2, 1.2, rgb(240, 92, 110)) k.egg(s * 2.5, 1.2, 0, 0.5, 0.6, 0.6, star) end)
 end
 function builds.gold(k)
 	box(k, { color = GOLD, trim = rgb(214, 130, 40), light = rgb(255, 255, 210), material = M.Metal, trimMaterial = M.Metal })

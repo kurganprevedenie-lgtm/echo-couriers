@@ -21,6 +21,7 @@ local SKY: { [string]: { any } } = {
 	iceport = { 0.13, rgb(215, 190, 235), 0.06 },
 	volcano = { 0.12, rgb(255, 205, 165), 0.08 },
 	airport = { 0.1, rgb(205, 228, 248), 0.05 },
+	lunapark = { 0.11, rgb(170, 150, 225), 0.07 },
 }
 local haze = Instance.new("Atmosphere")
 haze.Name, haze.Density, haze.Haze, haze.Glare = "MapHaze", 0, 0.4, 0

@@ -126,11 +126,17 @@ function Driving.step(body: Body, turn: number, brake: boolean, dt: number, coas
 	if shoved(body, dt) then
 		return false
 	end
-	carried(body, dt)
+	local flying = Level.floating(body.x, body.z)
+	if flying then -- над кратером: ни газ, ни тормоз, ни ленты не действуют
+		turn, brake, coast = math.clamp(turn, -1, 1) * Config.FloatTurn, false, false
+		body.dashRemaining = 0
+	else
+		carried(body, dt)
+	end
 	local ride = body.ride or Riders.get(nil) -- у каждого персонажа своя езда
 	local top = speedLimit(body) * VillageTerrain.speedFactor(Level, body.x, body.z) -- в деревне грязь и ямы
 	-- Гейзер подбросил: дальше машину немного несёт, как после рывка.
-	if not brake and Level.lift(body.x, body.z) > 1 then
+	if not brake and not flying and Level.lift(body.x, body.z) > 1 then
 		body.dashRemaining = math.max(body.dashRemaining or 0, Config.GeyserPush)
 		body.speed = math.max(body.speed, top * Config.DashMultiplier)
 	end
@@ -154,6 +160,10 @@ function Driving.step(body: Body, turn: number, brake: boolean, dt: number, coas
 		else
 			body.speed = math.min(body.speed + Config.Acceleration * ride.start * (body.power or 1) * dt, top)
 		end
+	end
+
+	if flying then
+		body.speed = Config.FloatSpeed -- из кратера всегда вылетаем
 	end
 
 	local way = drift(body, dt)
@@ -218,6 +228,9 @@ end
 -- Удар об эхо. Корпуса считаем повёрнутыми прямоугольниками, то есть такими, какими их видно.
 -- Если они пересеклись, выталкивает робота наружу, меняет скорость и возвращает true.
 function Driving.hitEcho(body: Body, ex: number, ez: number, eyaw: number): boolean
+	if Level.floating(body.x, body.z) or Level.floating(ex, ez) then
+		return false -- над кратером один пролетает над другим
+	end
 	local halfW, halfL = Config.RobotWidth / 2, Config.RobotLength / 2
 	local rx, rz = body.x - ex, body.z - ez
 	local depth, nx, nz = math.huge, 0, 0

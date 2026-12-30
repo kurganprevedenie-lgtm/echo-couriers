@@ -99,8 +99,12 @@ local function makeRobot(look: Look, transparency: number): Part
 	return robot
 end
 
-local function place(robot: Part, x: number, z: number, yaw: number, hop: number?)
-	robot.CFrame = CFrame.new(x, 1.5 + (hop or 0) + Level.lift(x, z), z) * CFrame.Angles(0, yaw, 0)
+local function place(robot: Part, x: number, z: number, yaw: number, hop: number?, ghost: boolean?)
+	local up = Level.lift(x, z)
+	if ghost and Level.floating(x, z) then
+		up *= Config.EchoFloat -- игрок пролетает выше своих эхо
+	end
+	robot.CFrame = CFrame.new(x, 1.5 + (hop or 0) + up, z) * CFrame.Angles(0, yaw, 0)
 end
 
 type Echo = { frames: { Recording.Frame }, robot: Part, joy: ParticleEmitter, smoke: ParticleEmitter, crashedAt: number?, crashes: { number }, hitUntil: number }
@@ -341,11 +345,12 @@ local function moveEcho(echo: Echo): (number, number, number, boolean)
 		yaw += t * Config.CheerSpin
 		place(echo.robot, x, z, yaw, hop(t))
 	else
-		place(echo.robot, x, z, yaw)
+		place(echo.robot, x, z, yaw, nil, true)
 	end
 	return x, z, yaw, parked
 end
 
+local flying = false -- машина над упругим кратером
 local function drive(dt: number)
 	clock += dt
 	Level.tick(clock) -- ледокол и другие движущиеся стены
@@ -399,6 +404,11 @@ local function drive(dt: number)
 		end
 	end
 	local x, z = body.x, body.z
+	local flies = Level.floating(x, z)
+	if flies ~= flying then
+		flying = flies
+		Sounds.hop(flies)
+	end
 	local cell = Level.routes[routeIndex]
 	if not taken[routeIndex] and math.sqrt((cell.cx - x) ^ 2 + (cell.cz - z) ^ 2) < Config.CellRadius then
 		taken[routeIndex] = true

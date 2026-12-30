@@ -8,6 +8,7 @@ local Attic = require("./Attic")
 local Garden = require("./Garden")
 local IcePort = require("./IcePort")
 local Kitchen = require("./Kitchen")
+local Lunapark = require("./Lunapark")
 local Moscow = require("./Moscow")
 local Village = require("./LevelVillage")
 local Volcano = require("./Volcano")
@@ -64,10 +65,12 @@ local maps: { [string]: any } = {
 		moving = Volcano.moving, crossing = Volcano.crossing, lift = Volcano.lift },
 	airport = { name = "Птичий аэропорт", badge = "АЭРОПОРТ", size = Airport.size, battery = Airport.battery, walls = Airport.walls, routes = Airport.routes, firstRider = "tumba",
 		moving = Airport.moving, crossing = Airport.crossing, carry = Airport.carry },
+	lunapark = { name = "Луна-парк на Луне", badge = "ЛУНА-ПАРК", size = Lunapark.size, battery = Lunapark.battery, walls = Lunapark.walls, routes = Lunapark.routes, firstRider = "kondor",
+		terrainAt = Lunapark.terrainAt, moving = Lunapark.moving, crossing = Lunapark.crossing, carry = Lunapark.carry, lift = Lunapark.lift, float = Lunapark.float },
 }
 
 local NONE: { Wall } = {}
-local Level = { moving = NONE, clock = 0, icy = false, id = "dock", badge = maps.dock.badge, ids = { "dock", "moscow", "garden", "abyss", "village", "kitchen", "attic", "iceport", "volcano", "airport" }, size = 204, battery = Config.Battery, walls = walls, routes = routes, curves = {} :: { Curve }, rim = nil :: number?, firstRider = nil :: string? }
+local Level = { moving = NONE, clock = 0, icy = false, id = "dock", badge = maps.dock.badge, ids = { "dock", "moscow", "garden", "abyss", "village", "kitchen", "attic", "iceport", "volcano", "airport", "lunapark" }, size = 204, battery = Config.Battery, walls = walls, routes = routes, curves = {} :: { Curve }, rim = nil :: number?, firstRider = nil :: string? }
 
 -- Все персонажи со всех карт: по этому списку Cutscene проверяет имена моделей.
 Level.couriers = { village_courier = true } :: { [string]: boolean }
@@ -202,6 +205,12 @@ end
 function Level.lift(x: number, z: number): number
 	local lift = maps[Level.id].lift
 	return if lift then lift(x, z, Level.clock) else 0
+end
+
+-- Летит ли машина над упругим кратером. Только в «Луна-парке».
+function Level.floating(x: number, z: number): boolean
+	local float = maps[Level.id].float
+	return float ~= nil and float(x, z)
 end
 
 -- Багажная лента или поворотный круг под машиной: сдвиг по x и z в секунду и поворот. На остальных картах нули.

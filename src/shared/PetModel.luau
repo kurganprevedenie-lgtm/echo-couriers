@@ -1933,6 +1933,195 @@ function builds.turbin(k)
 	return true
 end
 
+-- «Луна-парк на Луне»
+function builds.gelik(k)
+	local c = rgb(255, 104, 128)
+	k.egg(0, 2.1, 0, 2.1, 2.5, 2, c)
+	k.egg(-0.5, 2.8, -0.72, 0.4, 0.6, 0.2, rgb(255, 210, 220), turn(0, 0, -0.4))
+	k.egg(0, 0.82, 0, 0.5, 0.36, 0.5, rgb(226, 74, 102))
+	k.eyes(0.42, 2.25, -0.94, 0.52)
+	k.cheeks(0.68, 1.88, -0.88, rgb(255, 170, 180))
+	k.egg(0, 1.78, -1, 0.3, 0.2, 0.1, INK)
+	k.g("tail")
+	for i = 0, 3 do k.egg(math.sin(i * 1.4) * 0.16, 0.6 - i * 0.17, 0, 0.12, 0.26, 0.12, WHITE) end
+	k.both(function(s)
+		k.g(if s < 0 then "wingL" else "wingR")
+		k.egg(s * 1.15, 1.9, 0, 0.6, 0.3, 0.3, c, turn(0, 0, s * 0.5))
+	end)
+	return true
+end
+function builds.popkorinka(k)
+	local c, butter = rgb(255, 250, 236), rgb(255, 214, 110)
+	k.egg(0, 1.25, 0, 1.8, 1.7, 1.6, c)
+	for i, p in { { -0.75, 1.9, 0.9 }, { 0.75, 1.85, 0.95 }, { 0, 2.3, 1.1 }, { -0.95, 1.05, 0.8 }, { 0.95, 1.05, 0.8 } } do k.egg(p[1], p[2], 0.1, p[3], p[3], p[3], if i % 2 == 0 then butter else c) end
+	k.eyes(0.36, 1.45, -0.76, 0.48)
+	k.cheeks(0.58, 1.12, -0.76)
+	k.egg(0, 1.05, -0.82, 0.26, 0.18, 0.1, INK)
+	k.g("legA")
+	k.both(function(s) k.egg(s * 0.42, 0.2, -0.1, 0.55, 0.4, 0.7, butter) end)
+	k.g("head") -- бумажный колпачок в полоску
+	for i = 0, 2 do k.up(0.1, 2.85 + i * 0.3, 0, 0.32, 0.95 - i * 0.28, if i % 2 == 0 then rgb(236, 84, 100) else WHITE) end
+end
+function builds.kraterok(k)
+	local c, dark = rgb(184, 176, 214), rgb(142, 132, 180)
+	blob(k, { color = c, feet = dark, eye = 0.54 })
+	for _, p in { { -0.72, 1.85, -0.45, 0.5 }, { 0.8, 1.7, -0.3, 0.42 }, { 0.62, 0.7, -0.62, 0.38 }, { -0.8, 0.85, -0.45, 0.34 } } do k.egg(p[1], p[2], p[3], p[4], p[4], 0.4, dark) end
+	k.g("head") -- флажок на макушке
+	k.up(0.2, 2.7, 0, 1.1, 0.1, WHITE)
+	k.box(0.55, 3.05, 0, 0.7, 0.42, 0.08, rgb(255, 146, 196))
+end
+function builds.fyusha(k)
+	local red = rgb(240, 92, 110)
+	k.egg(0, 1.7, 0, 1.6, 2.6, 1.6, WHITE)
+	k.egg(0, 2.75, 0, 1.15, 1, 1.15, red)
+	k.eyes(0.34, 1.95, -0.72, 0.48)
+	k.cheeks(0.52, 1.6, -0.7)
+	k.egg(0, 1.52, -0.8, 0.26, 0.16, 0.1, INK)
+	k.up(0, 1.05, 0, 0.26, 1.5, rgb(96, 150, 240))
+	for i = 0, 2 do local a = i * 2.094 + 0.5 k.egg(math.cos(a) * 0.8, 0.75, math.sin(a) * 0.8, 0.5, 1.1, 0.5, red, turn(0, 0, -math.cos(a) * 0.4)) end
+	k.g("tail")
+	k.egg(0, 0.2, 0, 0.6, 0.9, 0.6, rgb(255, 170, 60), nil, M.Neon)
+	k.egg(0, 0.3, 0, 0.35, 0.6, 0.35, rgb(255, 240, 170), nil, M.Neon)
+	return true
+end
+function builds.lunohodik(k)
+	local c, dark = rgb(236, 238, 248), rgb(92, 100, 146)
+	k.egg(0, 1.3, 0.1, 2, 1.3, 2.3, c)
+	k.box(0, 2, 0.6, 2.3, 0.12, 1.3, rgb(96, 150, 240), turn(0.2, 0, 0))
+	for i = -1, 1 do
+		k.g(if i == 0 then "legB" else "legA")
+		k.both(function(s)
+			k.tube(s * 1.02, 0.45, i * 0.75, 0.36, 0.9, 0.9, dark)
+			k.tube(s * 1.22, 0.45, i * 0.75, 0.06, 0.45, 0.45, rgb(255, 160, 84))
+		end)
+	end
+	k.g("head")
+	k.up(0, 2.1, -0.6, 0.6, 0.22, dark)
+	k.egg(0, 2.65, -0.7, 1.7, 1, 0.9, c)
+	k.eyes(0.4, 2.7, -1.12, 0.52)
+	k.cheeks(0.66, 2.38, -1.06)
+	k.egg(0, 2.34, -1.14, 0.26, 0.14, 0.1, INK)
+	k.both(function(s) k.egg(s * 0.6, 3.25, -0.6, 0.12, 0.6, 0.12, dark, turn(0, 0, s * -0.3)) k.egg(s * 0.7, 3.55, -0.6, 0.26, 0.26, 0.26, rgb(110, 224, 196), nil, M.Neon) end)
+end
+function builds.mesyac(k)
+	local c = rgb(255, 232, 150)
+	for i = -4, 4 do -- серпик
+		local a = i * 0.42
+		local d = 1.35 - math.abs(i) * 0.22
+		k.egg(0.75 - math.cos(a) * 1.25, 1.9 + math.sin(a) * 1.35, 0, d, d, 0.95 - math.abs(i) * 0.1, c)
+	end
+	k.eyes(0.3, 2.1, -0.52, 0.42, "sleepy")
+	k.cheeks(0.5, 1.75, -0.5)
+	k.egg(-0.3, 1.62, -0.55, 0.22, 0.16, 0.1, INK)
+	k.g("head") -- ночной колпак
+	k.egg(0.35, 3.35, 0, 0.9, 0.7, 0.8, rgb(120, 88, 200), turn(0, 0, -0.5))
+	k.egg(1, 3.3, 0, 0.7, 0.4, 0.5, rgb(120, 88, 200), turn(0, 0, -0.9))
+	k.egg(1.3, 2.9, 0, 0.36, 0.36, 0.36, WHITE)
+	k.g("tail") -- звёздочка на ниточке
+	k.box(0.6, 1.75, 0, 0.05, 0.8, 0.05, WHITE)
+	for i = 0, 2 do k.box(0.6, 1.25, 0, 0.55, 0.16, 0.14, rgb(150, 230, 255), turn(0, 0, i * pi / 3), M.Neon) end
+	return true
+end
+function builds.marsik(k)
+	local c = rgb(126, 214, 120)
+	blob(k, { color = c, feet = rgb(96, 180, 96), eyeY = 0.1, eye = 0.46 })
+	k.egg(0, 2, -0.82, 0.52, 0.6, 0.3, WHITE) -- третий глаз
+	k.egg(0, 1.98, -0.94, 0.32, 0.4, 0.16, INK)
+	k.egg(-0.07, 2.1, -1.02, 0.12, 0.12, 0.06, WHITE, nil, M.Neon)
+	k.g("head")
+	for i = -1, 1 do
+		k.egg(i * 0.5, 2.6, 0, 0.12, 0.85, 0.12, c, turn(0, 0, i * -0.35))
+		k.egg(i * 0.66, 3.05, 0, 0.32, 0.32, 0.32, ({ rgb(255, 146, 196), rgb(255, 212, 92), rgb(110, 200, 255) })[i + 2], nil, M.Neon)
+	end
+	k.both(function(s)
+		k.g(if s < 0 then "wingL" else "wingR")
+		k.egg(s * 1.15, 1.1, -0.1, 0.7, 0.3, 0.3, c, turn(0, 0, s * 0.3))
+	end)
+end
+-- Кот Космонавт: рыжий, в скафандре со стеклянным шлемом и ранцем
+function builds.astrokot(k)
+	local fur, suit, blue = rgb(255, 164, 84), rgb(240, 244, 252), rgb(96, 150, 240)
+	quad(k, { color = suit, face = fur, light = rgb(255, 238, 214), ears = "none", tail = "thin", tip = fur, paw = blue, nose = PINK })
+	k.box(0, 1.55, 0.95, 1.2, 1.2, 0.7, blue)
+	k.both(function(s) k.egg(s * 0.35, 0.95, 1.4, 0.36, 0.6, 0.36, rgb(255, 180, 70), nil, M.Neon) end)
+	k.box(0, 1.35, -0.95, 0.6, 0.35, 0.12, rgb(240, 92, 110))
+	k.g("head")
+	k.both(function(s)
+		k.egg(s * 0.52, 2.78, -0.5, 0.48, 0.8, 0.28, fur, turn(0, 0, s * -0.28))
+		k.egg(s * 0.52, 2.74, -0.6, 0.26, 0.5, 0.2, PINK, turn(0, 0, s * -0.28))
+		k.egg(s * 1.08, 2.1, -0.5, 0.3, 0.6, 0.6, blue)
+	end)
+	k.up(0, 1.32, -0.45, 0.24, 1.7, blue)
+	k.egg(0, 2.25, -0.55, 2.5, 2.35, 2.2, rgb(190, 232, 255), nil, M.Glass, 0.75)
+	k.egg(-0.62, 2.85, -1.32, 0.45, 0.6, 0.12, WHITE, turn(0, 0, -0.5), M.Glass, 0.35)
+end
+-- Панда Сатурна: круглая планета-панда, вокруг живота кольцо
+function builds.saturna(k)
+	local dark = rgb(58, 52, 92)
+	k.egg(0, 1.45, 0, 2.2, 2.1, 2, WHITE)
+	for i = 0, 15 do local a = i * pi / 8 k.egg(math.cos(a) * 1.75, 1.25 + math.cos(a) * 0.2, math.sin(a) * 1.6, 0.72, 0.16, 0.6, if i % 2 == 0 then rgb(255, 212, 110) else rgb(255, 150, 190), turn(0, -a, 0)) end
+	k.g("legA")
+	k.both(function(s) k.egg(s * 0.6, 0.3, -0.2, 0.8, 0.6, 0.9, dark) end)
+	k.g("head")
+	k.egg(0, 2.85, -0.2, 2, 1.7, 1.7, WHITE)
+	k.both(function(s)
+		k.egg(s * 0.8, 3.6, -0.1, 0.7, 0.7, 0.4, dark)
+		k.egg(s * 0.44, 2.95, -0.92, 0.7, 0.8, 0.3, dark, turn(0, 0, s * -0.35))
+	end)
+	k.eyes(0.42, 2.98, -1.06, 0.44)
+	k.cheeks(0.7, 2.55, -0.94)
+	k.egg(0, 2.62, -1.08, 0.3, 0.2, 0.16, INK)
+	for i = 0, 1 do k.box(0.65, 3.7, -0.4, 0.5, 0.14, 0.14, rgb(255, 230, 140), turn(0, 0, i * pi / 2 + 0.4), M.Neon) end
+	k.both(function(s)
+		k.g(if s < 0 then "wingL" else "wingR")
+		k.egg(s * 1.05, 1.9, -0.3, 0.6, 1, 0.6, dark, turn(0, 0, s * 0.6))
+	end)
+end
+-- Слон Галактион: ночное небо со звёздами на шкуре, цилиндр, золотая попона, хобот держит планету
+function builds.galaktion(k)
+	local c, deep, gold, star = rgb(92, 84, 190), rgb(66, 56, 150), rgb(255, 206, 84), rgb(255, 240, 170)
+	k.egg(0, 1.85, 0.5, 2.5, 2.2, 2.9, c)
+	for i, z in { -0.35, 1.3 } do
+		k.g(if i == 1 then "legA" else "legB")
+		k.both(function(s)
+			k.up(s * 0.72, 0.6, z, 1.2, 0.85, c)
+			k.up(s * 0.72, 0.14, z, 0.28, 0.95, gold)
+		end)
+	end
+	k.g("body")
+	k.egg(0, 2.5, 0.6, 2.3, 1.2, 1.7, rgb(226, 70, 104)) -- попона
+	k.both(function(s)
+		k.egg(s * 1.02, 1.95, 0.6, 0.7, 1.4, 1.6, rgb(226, 70, 104))
+		for j = -1, 1 do k.egg(s * 1.28, 1.35, 0.6 + j * 0.5, 0.24, 0.3, 0.3, gold) end
+	end)
+	for i, p in { { -0.8, 1.2, -0.65 }, { 0.85, 1.3, -0.6 }, { 0.2, 1, -0.85 }, { -0.6, 1.3, 1.75 }, { 0.6, 1.8, 1.8 } } do k.egg(p[1], p[2], p[3], 0.2, 0.2, 0.2, if i % 2 == 0 then star else WHITE, nil, M.Neon) end
+	k.g("head")
+	k.egg(0, 3, -0.95, 2, 1.9, 1.8, c)
+	k.eyes(0.52, 3.2, -1.72, 0.5)
+	k.cheeks(0.78, 2.8, -1.66)
+	for i, p in { { -0.4, 3.75, -1.45 }, { 0.45, 3.65, -1.55 }, { 0, 3.5, -1.78 } } do k.egg(p[1], p[2], p[3], 0.18, 0.18, 0.14, if i == 3 then star else WHITE, nil, M.Neon) end
+	for i = 0, 6 do -- хобот загибается вверх
+		local a = i * 0.42
+		k.egg(0, 2.65 - math.sin(a) * 0.85, -1.85 - (1 - math.cos(a)) * 0.75, 0.62 - i * 0.04, 0.6 - i * 0.03, 0.62 - i * 0.04, if i % 2 == 0 then c else deep)
+	end
+	k.egg(0, 2.75, -3.35, 0.95, 0.95, 0.95, rgb(255, 170, 90)) -- планета на хоботе
+	k.egg(0, 2.75, -3.35, 1.6, 0.12, 1.3, rgb(255, 232, 160), turn(0.3, 0, 0.3))
+	k.both(function(s) k.egg(s * 0.5, 2.35, -1.75, 0.2, 0.75, 0.2, WHITE, turn(0.6, 0, s * 0.2)) end)
+	k.up(0, 4, -0.85, 0.16, 1.7, INK) -- цилиндр
+	k.up(0, 4.45, -0.85, 0.85, 1.1, INK)
+	k.up(0, 4.2, -0.85, 0.22, 1.16, gold)
+	crown(k, 4.95, -0.85, 0.8)
+	k.both(function(s)
+		k.g(if s < 0 then "wingL" else "wingR") -- уши-крылья
+		k.egg(s * 1.5, 3.05, -0.6, 1.7, 1.9, 0.3, c, turn(0, s * 0.35, s * -0.15))
+		k.egg(s * 1.5, 3, -0.74, 1.15, 1.35, 0.24, rgb(255, 150, 200), turn(0, s * 0.35, s * -0.15))
+		k.egg(s * 1.55, 3.3, -0.9, 0.2, 0.2, 0.14, star, nil, M.Neon)
+	end)
+	k.g("tail")
+	k.egg(0, 1.9, 2.1, 0.2, 0.9, 0.24, c, turn(0.5, 0, 0))
+	for i = 0, 1 do k.box(0, 1.45, 2.4, 0.5, 0.16, 0.16, star, turn(0, 0, i * pi / 2), M.Neon) end
+end
+
 function builds.smetankin(k)
 	quad(k, { color = WHITE, light = rgb(255, 246, 226), ears = "point", tail = "fluffy", tailColor = WHITE, tip = rgb(255, 226, 170), nose = PINK, mood = "sleepy" })
 	k.egg(0, 0.98, -0.95, 0.85, 0.75, 0.75, rgb(190, 110, 70))

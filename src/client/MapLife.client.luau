@@ -1,6 +1,6 @@
 -- Живые мелочи карт: корабли, рыбы, бабочки, куры, снег. Только украшение: не твёрдое, на дорогу не ложится.
 -- Карту собираем один раз при первом заходе. Двигаем только то, что рядом с камерой: телефону легче.
--- Новой карте: своя функция в LIFE. Сами карты делают City, Moscow, Garden, Abyss, Village, Kitchen, Attic, IcePort, Volcano и Airport.
+-- Новой карте: своя функция в LIFE. Сами карты делают City, Moscow, Garden, Abyss, Village, Kitchen, Attic, IcePort, Volcano, Airport и Lunapark.
 local RunService = game:GetService("RunService")
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local Level = require(Shared:WaitForChild("Level"))
@@ -1034,6 +1034,64 @@ function LIFE.airport()
 	end
 	-- Пар над чашкой кафе
 	emitter(V(136, 14, -10), SMOKE, { Rate = 3, Lifetime = NumberRange.new(2, 3), Speed = NumberRange.new(2, 3), Size = NumberSequence.new(1.2, 3.6), Transparency = NumberSequence.new(0.7, 1), Color = ColorSequence.new(rgb(255, 255, 255)) })
+end
+
+function LIFE.lunapark()
+	-- Лунатики с шариками у аттракционов: увидят машину и прыгают.
+	for i = 1, 11 do
+		neighbour(0.9, function(k)
+			local c = ({ rgb(126, 214, 160), rgb(255, 160, 200), rgb(140, 170, 250), rgb(255, 200, 120) })[i % 4 + 1]
+			local ball = ({ rgb(240, 92, 110), rgb(255, 212, 92), rgb(110, 224, 196) })[i % 3 + 1]
+			k.both(function(s) k.egg(s * 0.4, 0.15, -0.1, 0.6, 0.35, 0.8, c) end)
+			k.egg(0, 1.1, 0, 1.6, 1.7, 1.4, c)
+			k.egg(0, 1, -0.3, 1.1, 1.2, 1, rgb(252, 248, 255))
+			k.g("head")
+			k.egg(0, 2.4, 0, 1.9, 1.5, 1.5, c)
+			if i % 2 == 0 then
+				k.egg(0, 2.5, -0.66, 0.8, 0.9, 0.4, rgb(252, 248, 255))
+				k.egg(0, 2.48, -0.84, 0.44, 0.56, 0.2, rgb(40, 36, 60))
+			else
+				k.eyes(0.42, 2.5, -0.64, 0.44)
+			end
+			k.both(function(s)
+				k.egg(s * 0.5, 3.3, 0, 0.12, 0.7, 0.12, c, turn(0, 0, s * -0.35))
+				k.egg(s * 0.62, 3.65, 0, 0.32, 0.32, 0.32, rgb(255, 232, 150), nil, M.Neon)
+				k.g(if s < 0 then "armL" else "armR")
+				k.egg(s * 0.9, 1.4, 0, 0.36, 1, 0.4, c)
+				if s > 0 then
+					k.box(1.1, 3, 0, 0.07, 3.2, 0.07, rgb(252, 248, 255))
+					k.egg(1.1, 5.2, 0, 1.5, 1.8, 1.5, ball)
+				end
+				k.g("head")
+			end)
+		end)
+	end
+	-- Улетевшие шарики медленно поднимаются и снова отпускаются.
+	for i = 1, 9 do
+		local x, z = free(3)
+		local balloon = creature(1.4, {}, function(k)
+			k.egg(0, 0, 0, 1.6, 1.9, 1.6, ({ rgb(240, 92, 110), rgb(255, 212, 92), rgb(96, 150, 240) })[i % 3 + 1])
+			k.box(0, -1.7, 0, 0.06, 1.7, 0.06, rgb(252, 248, 255))
+		end)
+		add(V(x, 0, z), NEAR, function(_, t: number)
+			local p = (t * 0.035 + i * 0.37) % 1
+			PetModel.place(balloon, move(x + math.sin(t * 0.6 + i) * 1.6, 5 + p * 40, z + math.cos(t * 0.5 + i) * 1.2) * turn(0, 0, math.sin(t * 0.9 + i) * 0.12), {})
+		end)
+	end
+	-- Тарелка с гостями облетает парк.
+	local ship = creature(3, {}, function(k)
+		k.egg(0, 0, 0, 4.4, 0.9, 4.4, rgb(200, 206, 232))
+		k.egg(0, 0.45, 0, 2.2, 1.5, 2.2, rgb(170, 230, 255), nil, M.Glass, 0.3)
+		k.egg(0, 0.5, 0, 0.9, 1, 0.9, rgb(126, 214, 120))
+		for j = 0, 7 do k.egg(math.cos(j * pi / 4) * 1.9, -0.1, math.sin(j * pi / 4) * 1.9, 0.4, 0.4, 0.4, if j % 2 == 0 then rgb(255, 212, 92) else rgb(255, 120, 190), nil, M.Neon) end
+	end)
+	add(V(0, 0, 0), nil, function(_, t: number)
+		local a = t * 0.16
+		PetModel.place(ship, move(math.cos(a) * 232, 30 + math.sin(t * 0.7) * 2, math.sin(a) * 232) * turn(0, t * 1.5, 0) * turn(0.08, 0, 0), {})
+	end)
+	for _, at in { V(-44, 13, -32), V(44, 14, -32) } do
+		emitter(at, SPARKLE, { Rate = 4, Lifetime = NumberRange.new(1.2, 2.2), Speed = NumberRange.new(2, 4), Size = NumberSequence.new(0.6, 0), Color = ColorSequence.new(rgb(255, 232, 160), rgb(255, 150, 200)), LightEmission = 0.8, SpreadAngle = Vector2.new(60, 60) })
+	end
 end
 
 local lives: { [string]: Life } = {}

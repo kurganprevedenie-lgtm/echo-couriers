@@ -219,6 +219,24 @@ function rooms.airport(k)
 	k.egg(at(-5.4, 14.8, 28) * turn(0, 0, 0.5), V(1.4, 3.6, 1), red)
 	k.egg(at(6.4, 12.8, 28), V(2.4, 1, 1.4), rgb(255, 154, 72))
 end
+function rooms.lunapark(k)
+	local red, cream, violet, yellow = rgb(240, 92, 110), rgb(255, 246, 232), rgb(120, 88, 200), rgb(255, 212, 92)
+	k.both(function(s)
+		for i = -3, 3 do k.box(at(s * 19 + i * 1.6, FLOOR + 3.6, 19 + math.abs(i) * 0.5), V(1.62, 7.4, 0.5), if i % 2 == 0 then red else cream) end -- шатры
+		for i = 0, 4 do k.up(s * 19, FLOOR + 7.8 + i * 1.1, 21, 1.15, 13 - i * 2.8, if i % 2 == 0 then cream else (if s < 0 then red else violet)) end
+		k.up(s * 13, FLOOR + 0.8, 11.5, 1.6, 3.8, if s < 0 then violet else red) -- тумбы с шариками
+		k.up(s * 13, FLOOR + 1.7, 11.5, 0.3, 4.2, yellow)
+		for i = 0, 2 do
+			k.egg(at(s * (12 + i), FLOOR + 6 + i % 2 * 1.4, 11.5), V(1.7, 2.1, 1.7), ({ yellow, rgb(110, 224, 196), rgb(255, 146, 196) })[i + 1])
+			k.box(at(s * (12 + i), FLOOR + 3.4 + i % 2 * 1.4, 11.5), V(0.08, 3.4, 0.08), cream)
+		end
+	end)
+	for i = 0, 11 do -- колесо обозрения вдали
+		local a = i * pi / 6
+		k.egg(at(math.cos(a) * 6.4, 14 + math.sin(a) * 6.4, 28), V(1.7, 1.7, 1), ({ red, yellow, rgb(110, 224, 196), rgb(96, 150, 240) })[i % 4 + 1], M.Neon)
+	end
+	k.disc(at(0, 14, 28.4), 6, rgb(255, 238, 180), M.Neon)
+end
 function rooms.gold(k)
 	local gold, deep = rgb(255, 205, 80), rgb(224, 150, 50)
 	k.both(function(s)

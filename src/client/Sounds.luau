@@ -48,6 +48,10 @@ function Sounds.bump()
 	SoundFx.bump()
 end
 
+function Sounds.hop(up: boolean)
+	if up then SoundFx.hopUp() else SoundFx.hopDown() end
+end
+
 function Sounds.trick(combo: number)
 	SoundFx.trick(combo)
 end

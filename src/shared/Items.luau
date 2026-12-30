@@ -40,7 +40,7 @@ local function path(ax: number, az: number, bx: number, bz: number): { { number 
 		end
 		local key = i * n + j
 		if blocked[key] == nil then
-			blocked[key] = Level.blocked(i * STEP - half, j * STEP - half, Config.Radius + 0.5)
+			blocked[key] = Level.blocked(i * STEP - half, j * STEP - half, Config.Radius + 0.5) or Level.floating(i * STEP - half, j * STEP - half)
 		end
 		return not blocked[key]
 	end

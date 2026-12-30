@@ -8,6 +8,8 @@ local FACE = turn(0, pi / 2, 0)
 local WHITE, INK, GOLD, STEEL = rgb(250, 248, 242), rgb(44, 40, 58), rgb(250, 200, 90), rgb(190, 200, 216)
 local WOOD, RED, BLUE, GREEN = rgb(176, 122, 78), rgb(228, 80, 76), rgb(96, 160, 230), rgb(100, 180, 96)
 
+local VIOLETS = rgb(134, 98, 214)
+
 local C: { [string]: (any) -> () } = {}
 
 local function jar(k, color, lid)
@@ -137,6 +139,19 @@ function C.kivi(k) k.both(function(s) for i = 0, 2 do k.tube(s * (0.2 + i * 0.16
 function C.flamingo(k) k.tube(0, 0, 0, 2.2, 1.2, 1.2, rgb(150, 130, 226)) k.tube(0, 0, 0, 2.24, 0.7, 0.7, rgb(196, 180, 250)) k.both(function(s) k.tube(s * 0.6, 0, 0, 0.2, 1.28, 1.28, rgb(255, 150, 180)) end) end
 function C.dodo(k) k.box(0, 0, 0, 2.3, 1.2, 0.12, WHITE, turn(0, 0, 0.15)) k.box(0.05, 0.38, -0.02, 2.24, 0.34, 0.14, BLUE, turn(0, 0, 0.15)) k.box(0.6, -0.1, -0.08, 0.08, 0.7, 0.06, STEEL, turn(0, 0, 0.15)) k.egg(-0.4, -0.2, -0.1, 0.8, 0.24, 0.08, RED, turn(0, 0, 0.5)) end
 function C.kondor(k) local b = rgb(214, 160, 104) k.egg(0, -0.4, 0, 1.4, 1.4, 1.2, b) k.egg(0, 0.6, 0, 1.3, 1.2, 1.1, b) k.egg(0, 0.4, -0.5, 0.6, 0.45, 0.4, WHITE) k.eyes(0.26, 0.76, -0.5, 0.26) k.both(function(s) k.egg(s * 0.5, 1.12, 0, 0.45, 0.45, 0.3, b) k.egg(s * 0.75, -0.2, -0.2, 0.45, 0.8, 0.45, b, turn(0, 0, s * 0.5)) k.egg(s * 0.45, -1, -0.3, 0.5, 0.45, 0.7, b) end) k.egg(0, 0.02, -0.52, 0.5, 0.26, 0.2, RED) end
+-- «Луна-парк на Луне»
+function C.lunik(k) k.egg(0, -0.2, 0, 0.9, 2, 0.9, rgb(255, 156, 76)) for i = -1, 1 do k.egg(i * 0.28, 1.05, 0, 0.3, 0.9, 0.3, GREEN, turn(0, 0, i * -0.4)) k.box(i * 0.12, -0.1 + i * 0.35, -0.42, 0.4, 0.06, 0.06, rgb(226, 120, 50)) end end
+function C.popkorn(k) k.up(0, -0.1, 0, 1.5, 1.1, STEEL) k.egg(0, 0.72, 0, 1.14, 0.6, 1.14, BLUE) for i = -1, 1 do k.egg(i * 0.22, 1, 0, 0.12, 0.08, 0.12, INK) end k.box(0, -0.1, -0.55, 0.7, 0.6, 0.06, WHITE) end
+function C.kassir(k) for i = -1, 1 do k.tube(i * 0.8, 0, 0, 0.2, 0.85, 0.85, VIOLETS, FACE) k.tube(i * 0.8, 0, -0.08, 0.2, 0.6, 0.6, rgb(170, 230, 255), FACE) end k.both(function(s) k.box(s * 0.4, 0.05, 0, 0.22, 0.12, 0.14, VIOLETS) k.box(s * 1.2, 0.1, 0.6, 0.12, 0.12, 1.3, VIOLETS) end) end
+function C.vata(k) k.box(0, 0, 0, 0.26, 2.3, 0.26, WOOD, turn(0, 0, 0.35), M.Wood) k.egg(-0.4, 1.05, 0, 0.5, 0.4, 0.5, rgb(255, 176, 214)) for i = 0, 2 do k.box(-0.1 + i * 0.12, 0.2 - i * 0.4, -0.14, 0.32, 0.12, 0.05, rgb(255, 146, 196), turn(0, 0, 0.35)) end end
+function C.kometych(k) k.box(0, 0.5, 0, 2.2, 0.6, 0.3, VIOLETS) for i = -4, 4 do k.box(i * 0.25, -0.25, 0, 0.13, 1.1, 0.22, VIOLETS) end for i = 0, 1 do k.box(0.7, 0.5, -0.18, 0.4, 0.12, 0.05, GOLD, turn(0, 0, i * pi / 2), M.Neon) end end
+function C.zhongler(k) k.egg(0, 0, 0, 1.8, 1.8, 1.8, RED) for i = 0, 2 do k.egg(math.cos(i * 2.09) * 0.5, math.sin(i * 2.09) * 0.5, -0.66, 0.55, 0.55, 0.3, if i == 0 then GOLD elseif i == 1 then WHITE else BLUE) end end
+function C.silach(k) k.tube(0, 0, 0, 1.6, 0.3, 0.3, STEEL) k.both(function(s) k.egg(s * 0.95, 0, 0, 1.15, 1.15, 1.15, INK) k.box(s * 0.95, 0, -0.56, 0.5, 0.26, 0.06, WHITE) end) end
+function C.gadalka(k) k.egg(0, 0.25, 0, 1.7, 1.7, 1.7, rgb(150, 226, 255), nil, M.Neon) k.up(0, -0.75, 0, 0.4, 1.2, GOLD) k.egg(0, 0.3, -0.7, 0.5, 0.5, 0.3, WHITE) for i = 0, 2 do k.egg(math.cos(i * 2.09) * 0.17, 0.3 + math.sin(i * 2.09) * 0.17, -0.83, 0.14, 0.14, 0.08, INK) end end
+function C.tuzik(k) k.tube(0, 0, 0, 1.5, 0.42, 0.42, WHITE, turn(0, 0, 0.3)) k.both(function(s) for _, v in { -0.24, 0.24 } do k.egg(s * 0.8 + v * -0.3, s * 0.24 + v, 0, 0.6, 0.6, 0.55, WHITE) end end) end
+function C.mim(k) k.both(function(x) k.both(function(y) k.both(function(z) k.box(x * 0.8, y * 0.9, z * 0.8, 0.45, 0.07, 0.07, rgb(190, 236, 255), nil, M.Neon) k.box(x * 1, y * 0.7, z * 0.8, 0.07, 0.45, 0.07, rgb(190, 236, 255), nil, M.Neon) end) end) end) k.egg(0, 0, 0, 0.3, 0.3, 0.3, rgb(255, 250, 230), nil, M.Neon) end
+function C.fotograf(k) k.tube(0, 0, 0, 1, 1.5, 1.5, INK, FACE) k.tube(0, 0, -0.1, 1, 0.6, 0.6, rgb(255, 156, 76), FACE) for i = 0, 2 do k.box(1 + i * 0.45, -0.5 - i * 0.08, 0, 0.44, 0.8, 0.08, INK, turn(0, 0, -0.18)) k.box(1 + i * 0.45, -0.5 - i * 0.08, -0.06, 0.28, 0.5, 0.04, ({ RED, GOLD, BLUE })[i + 1], turn(0, 0, -0.18)) end end
+function C.direktor(k) for i = 0, 2 do k.up(0, -0.75 + i * 0.6, 0, 0.6, 2.2 - i * 0.6, if i % 2 == 0 then rgb(255, 170, 200) else WHITE) end for i = 0, 5 do k.egg(math.cos(i * 1.047) * 0.9, -0.42, math.sin(i * 1.047) * 0.9, 0.3, 0.26, 0.3, RED) end for i = -1, 1 do k.box(i * 0.28, 1.05, 0, 0.1, 0.5, 0.1, BLUE) k.egg(i * 0.28, 1.4, 0, 0.16, 0.28, 0.16, rgb(255, 220, 110), nil, M.Neon) end end
 
 local CargoModel = {}
 

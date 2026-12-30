@@ -22,10 +22,11 @@ local DUST = {
 	iceport = { SMOKE, rgb(238, 246, 255), 1.4, 3, 16 }, -- снежная пыль
 	volcano = { SMOKE, rgb(240, 214, 160), 1.5, 2, 14 }, -- песок
 	airport = { SMOKE, rgb(236, 242, 250), 1.2, 2, 12 }, -- лёгкая дымка
+	lunapark = { SMOKE, rgb(222, 214, 246), 1.5, 4, 14 }, -- лунная пыль висит дольше
 }
-local TIRE = { moscow = rgb(120, 145, 185), kitchen = rgb(120, 85, 60), village = rgb(95, 65, 45), attic = rgb(78, 58, 74), iceport = rgb(96, 130, 180), volcano = rgb(150, 112, 78), airport = rgb(96, 106, 130) }
+local TIRE = { moscow = rgb(120, 145, 185), kitchen = rgb(120, 85, 60), village = rgb(95, 65, 45), attic = rgb(78, 58, 74), iceport = rgb(96, 130, 180), volcano = rgb(150, 112, 78), airport = rgb(96, 106, 130), lunapark = rgb(112, 102, 156) }
 
-export type Look = { dust: ParticleEmitter, sparks: ParticleEmitter, skids: { Trail }, dashes: { Trail }, pieces: { Instance }, map: string, run: number, skid: boolean, dash: boolean, hurt: boolean }
+export type Look = { shade: Weld, up: number, dust: ParticleEmitter, sparks: ParticleEmitter, skids: { Trail }, dashes: { Trail }, pieces: { Instance }, map: string, run: number, skid: boolean, dash: boolean, hurt: boolean }
 local motions: { [BasePart]: CarMotion.Motion } = setmetatable({}, { __mode = "k" }) :: any
 
 -- Плоский круг на полу: тень или свечение.
@@ -66,7 +67,8 @@ function CarLook.echo(root: BasePart)
 end
 
 function CarLook.new(root: BasePart): Look
-	local pieces: { Instance } = { under(root, disc(5.8, SHADE, Enum.Material.SmoothPlastic, 0.62)) }
+	local shade = under(root, disc(5.8, SHADE, Enum.Material.SmoothPlastic, 0.62))
+	local pieces: { Instance } = { shade }
 	local function at(x: number, y: number, z: number): Attachment
 		local a = Instance.new("Attachment")
 		a.Position = Vector3.new(x, y, z)
@@ -114,7 +116,7 @@ function CarLook.new(root: BasePart): Look
 	sparks.Speed = NumberRange.new(6, 11)
 	sparks.SpreadAngle = Vector2.new(70, 70)
 	sparks.LightEmission = 0.8
-	return { dust = dust, sparks = sparks, skids = skids, dashes = dashes, pieces = pieces, map = "", run = -1, skid = false, dash = false, hurt = false }
+	return { shade = shade:FindFirstChildWhichIsA("Weld", true) :: Weld, up = 0, dust = dust, sparks = sparks, skids = skids, dashes = dashes, pieces = pieces, map = "", run = -1, skid = false, dash = false, hurt = false }
 end
 
 function CarLook.clear(look: Look)
@@ -136,13 +138,25 @@ function CarLook.update(look: Look, motion: CarMotion.Motion, map: string)
 			mark.Color = ColorSequence.new(TIRE[map] or rgb(24, 26, 38))
 		end
 	end
-	local run = if motion.skid then 2 elseif motion.speed > 12 then 1 else 0
+	-- Подлетела над кратером или гейзером: тень остаётся на полу, пыли и следов в воздухе нет.
+	local root = look.shade.Part0
+	local up = if root then math.max(math.floor((root.Position.Y - 1.6) * 8) / 8, 0) else 0
+	if up ~= look.up then
+		look.up = up
+		look.shade.C0 = CFrame.new(0, GROUND - up, 0) * CFrame.Angles(0, 0, math.pi / 2)
+		if look.shade.Part1 then
+			local size = 5.8 - math.min(up * 0.2, 2.6)
+			look.shade.Part1.Size = Vector3.new(0.04, size, size)
+		end
+	end
+	local skid = motion.skid and up < 0.6
+	local run = if up >= 0.6 then 0 elseif skid then 2 elseif motion.speed > 12 then 1 else 0
 	if run ~= look.run then
 		look.run = run
 		look.dust.Rate = kind[5] * run
 	end
-	if motion.skid ~= look.skid then
-		look.skid = motion.skid
+	if skid ~= look.skid then
+		look.skid = skid
 		for _, mark in look.skids do
 			mark.Enabled = look.skid
 		end

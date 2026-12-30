@@ -153,6 +153,16 @@ function SoundFx.explosion()
 	play(IDS.thud, 0.4, 0.4, 0.7)
 end
 
+-- Машина отскочила от края кратера и полетела: мягкая пружина и долгий тихий свист. Села: лёгкий шлепок.
+function SoundFx.hopUp()
+	play(IDS.spring, 0.09, 0.8 * vary(0.08), 0.6)
+	play(IDS.whoosh, 0.07, 0.7, 1.1)
+end
+
+function SoundFx.hopDown()
+	play(IDS.thud, 0.16, 1.2 * vary(0.1), 0.3)
+end
+
 function SoundFx.pickup()
 	play(IDS.bell, 0.4, 1, 0.5)
 	task.delay(0.08, play, IDS.bell, 0.4, 1.5, 0.7)
@@ -214,7 +224,7 @@ function SoundFx.confetti()
 end
 
 -- Тихий фон места: станция, город, птицы, вода. Нарастает плавно.
-local BACKS = { dock = { "spaceHum", 0.05 }, moscow = { "city", 0.06 }, garden = { "birds", 0.12 }, abyss = { "underwater", 0.16 }, village = { "birds", 0.12 }, iceport = { "wind", 0.05 }, volcano = { "birds", 0.1 }, airport = { "birds", 0.1 } }
+local BACKS = { dock = { "spaceHum", 0.05 }, moscow = { "city", 0.06 }, garden = { "birds", 0.12 }, abyss = { "underwater", 0.16 }, village = { "birds", 0.12 }, iceport = { "wind", 0.05 }, volcano = { "birds", 0.1 }, airport = { "birds", 0.1 }, lunapark = { "spaceHum", 0.04 } }
 function SoundFx.ambience(id: string)
 	tone.HighGain = if id == "abyss" then -9 else 0
 	local back = BACKS[id]

@@ -403,6 +403,61 @@ return function(part, BASE: CFrame): ({ [string]: (Instance) -> (number) -> () }
 			end
 		end
 	end
+	-- Кот Космонавт: за спиной встаёт Луна с кошачьей лапкой, вокруг неё облетают две ракеты.
+	function F.astrokot(parent)
+		local moon = part(parent, "ball", V(9, 9, 9), AWAY, rgb(236, 232, 214))
+		local pads, ships, flames = {}, {}, {}
+		for i = 1, 4 do pads[i] = part(parent, "ball", V(1, 1, 1) * (if i == 1 then 3 else 1.4), AWAY, rgb(190, 182, 206)) end
+		for i = 1, 2 do ships[i] = { part(parent, "box", V(1.9, 0.8, 0.8), AWAY, rgb(250, 250, 255)), part(parent, "box", V(0.7, 0.6, 0.6), AWAY, rgb(240, 92, 110)), part(parent, "box", V(0.6, 1.7, 0.2), AWAY, rgb(96, 150, 240)) } end
+		for i = 1, 10 do flames[i] = part(parent, "ball", V(1, 1, 1) * (0.8 - i % 5 * 0.12), AWAY, if i % 2 == 0 then rgb(255, 214, 100) else rgb(255, 140, 60), true, 0.1) end
+		return function(t)
+			local up = rise(t, 0, 0.9)
+			local center = V(0, -3 + 7.6 * up, 8.6)
+			moon.CFrame = BASE * at(center)
+			for i, p in pads do
+				local x, y = if i == 1 then 0 else (i - 3) * 1.7, if i == 1 then -0.8 else (if i == 3 then 2 else 1.3)
+				p.CFrame = BASE * at(center + V(x, y, -(if i == 1 then 3.3 else 3.7) + math.abs(x) * 0.4))
+			end
+			for i, s in ships do
+				local a = t * 2 + i * pi
+				local spot = if t > 0.7 then BASE * at(center + V(cos(a) * 7, sin(a) * 2.6, sin(a) * 1.5 - 2.6)) * turn(0, 0, math.atan2(cos(a) * 2.6, -sin(a) * 7)) else AWAY
+				s[1].CFrame, s[2].CFrame, s[3].CFrame = spot, spot * at(1.2, 0, 0), spot * at(-0.7, 0, 0)
+				for j = 1, 5 do
+					local b = a - 0.16 - j * 0.09
+					flames[(i - 1) * 5 + j].CFrame = if t > 0.7 then BASE * at(center + V(cos(b) * 7, sin(b) * 2.6, sin(b) * 1.5 - 2.6)) else AWAY
+				end
+			end
+		end
+	end
+	-- Панда Сатурна: вокруг неё раскручивается кольцо из драгоценных льдинок, сверху загорается созвездие-панда.
+	function F.saturna(parent)
+		local ice, stars, lines = {}, {}, {}
+		for i = 1, 30 do ice[i] = part(parent, "box", V(1, 0.4, 0.7) * (0.7 + i % 3 * 0.25), AWAY, ({ rgb(255, 212, 110), rgb(255, 150, 190), rgb(190, 170, 255) })[i % 3 + 1], i % 5 == 0) end
+		local face = { { -3, 8.4 }, { -1.9, 10.2 }, { -0.8, 9.2 }, { 0.8, 9.2 }, { 1.9, 10.2 }, { 3, 8.4 }, { 2.2, 6.2 }, { 0, 5.4 }, { -2.2, 6.2 } }
+		for i = 1, 9 do stars[i] = part(parent, "ball", V(0.6, 0.6, 0.6), AWAY, rgb(255, 244, 190), true) end
+		for i = 1, 9 do lines[i] = part(parent, "box", V(0.1, 0.1, 1), AWAY, rgb(170, 200, 255), true, 0.3) end
+		return function(t)
+			local wide = 7.6 * rise(t, 0, 1)
+			for i, p in ice do
+				local a = i / 30 * 2 * pi + t * 0.9
+				local r = wide + i % 3 * 0.7
+				p.CFrame = BASE * at(cos(a) * r, 2.4 + cos(a) * 1.7, sin(a) * r * 0.55 + 3) * turn(0, -a, 0.2)
+			end
+			for i, p in stars do
+				local on = t > 0.6 + i * 0.12
+				p.Size = V(0.6, 0.6, 0.6) * (1 + sin(t * 6 + i) * 0.25)
+				p.CFrame = if on then BASE * at(face[i][1] * 1.3, face[i][2], 8) else AWAY
+				local n = face[i % 9 + 1]
+				if t > 0.72 + i * 0.12 then
+					local a, b = (BASE * at(face[i][1] * 1.3, face[i][2], 8)).Position, (BASE * at(n[1] * 1.3, n[2], 8)).Position
+					lines[i].Size = V(0.1, 0.1, (b - a).Magnitude)
+					lines[i].CFrame = CFrame.lookAt((a + b) / 2, b)
+				else
+					lines[i].CFrame = AWAY
+				end
+			end
+		end
+	end
 
 	-- Добавки к концовкам легендарных
 	local L = {}
@@ -613,6 +668,25 @@ return function(part, BASE: CFrame): ({ [string]: (Instance) -> (number) -> () }
 				local side = if i % 2 == 0 then 1 else -1
 				local spot = BASE * at(side * (6 + i % 4) + sin(t * 1.4 + i) * 0.4, k * 15 - 1, 3 + i % 3)
 				b[1].CFrame, b[2].CFrame = spot, spot * at(0, -1.2, 0)
+			end
+		end
+	end
+	-- Слон Галактион: по бокам бьют фонтаны попкорна, над ареной качаются гирлянды флажков.
+	function L.galaktion(parent)
+		local corn, flags = {}, {}
+		for i = 1, 20 do corn[i] = part(parent, "ball", V(0.62, 0.55, 0.62), AWAY, if i % 3 == 0 then rgb(255, 222, 130) else rgb(255, 250, 240)) end
+		for i = 1, 15 do flags[i] = part(parent, "box", V(0.8, 1, 0.1), AWAY, ({ rgb(255, 212, 92), rgb(110, 224, 196), rgb(255, 146, 196), rgb(96, 170, 255) })[i % 4 + 1]) end
+		return function(t)
+			for i, p in corn do
+				local side = if i % 2 == 0 then 1 else -1
+				local k = (t * 0.7 + i * 0.618) % 1
+				local a = i * 2.4
+				p.CFrame = if t > 0.4 then BASE * at(side * 8 + cos(a) * k * 2, 12 * k * (1 - k) * 1.6 - 0.4, 4 + sin(a) * k * 1.6) * turn(k * 6, a, 0) else AWAY
+			end
+			for i, p in flags do
+				local x = (i - 8) * 1.25
+				local grow = rise(t, 1.6 + i * 0.05, 0.4)
+				p.CFrame = if grow > 0.05 then BASE * at(x, 9.8 + (x / 9) ^ 2 * 2 + sin(t * 2 + i * 0.5) * 0.2, 4.4) * turn(sin(t * 3 + i) * 0.3, 0, 0) else AWAY
 			end
 		end
 	end

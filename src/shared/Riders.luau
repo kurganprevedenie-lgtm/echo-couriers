@@ -110,6 +110,19 @@ local rides: { [string]: Ride } = {
 	flamingo = usual,
 	dodo = slow,
 	kondor = heavy,
+	-- «Луна-парк на Луне»
+	lunik = quick,
+	popkorn = usual,
+	kassir = usual,
+	vata = quick,
+	kometych = slow,
+	zhongler = quick,
+	silach = bolt,
+	gadalka = usual,
+	tuzik = quick,
+	mim = usual,
+	fotograf = usual,
+	direktor = heavy,
 }
 
 function Riders.get(id: string?): Ride
