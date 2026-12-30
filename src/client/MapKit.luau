@@ -4,7 +4,6 @@ local RunService = game:GetService("RunService")
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local Level = require(Shared:WaitForChild("Level")) :: any
 local MapEase = require(Shared:WaitForChild("MapEase"))
-local world = workspace:WaitForChild("EchoCouriersWorld", math.huge)
 
 local MapKit = {}
 local BATCH = 600 -- столько деталей за кадр, чтобы игра не замирала
@@ -44,6 +43,9 @@ end
 
 -- id: карта в Level.luau, name: имя папки. build собирает карту один раз, при первом заходе.
 function MapKit.map(id: string, name: string, build: (Kit) -> ())
+	-- Мир ждём только здесь, а не при подключении файла. Main берёт MapKit через сцены раньше, чем создаёт мир,
+	-- и ожидание наверху файла повесило бы всю игру на старте.
+	local world = workspace:WaitForChild("EchoCouriersWorld", math.huge)
 	local folder = Instance.new("Folder")
 	folder.Name = name
 	local moves: { { move: Move, every: number, dt: number } } = {}
