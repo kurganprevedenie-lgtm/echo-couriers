@@ -26,7 +26,7 @@ local DUST = {
 }
 local TIRE = { moscow = rgb(120, 145, 185), kitchen = rgb(120, 85, 60), village = rgb(95, 65, 45), attic = rgb(78, 58, 74), iceport = rgb(96, 130, 180), volcano = rgb(150, 112, 78), airport = rgb(96, 106, 130), lunapark = rgb(112, 102, 156) }
 
-export type Look = { shade: Weld, up: number, dust: ParticleEmitter, sparks: ParticleEmitter, skids: { Trail }, dashes: { Trail }, pieces: { Instance }, map: string, run: number, skid: boolean, dash: boolean, hurt: boolean }
+export type Look = { shade: Weld, up: number, tilted: boolean, dust: ParticleEmitter, sparks: ParticleEmitter, skids: { Trail }, dashes: { Trail }, pieces: { Instance }, map: string, run: number, skid: boolean, dash: boolean, hurt: boolean }
 local motions: { [BasePart]: CarMotion.Motion } = setmetatable({}, { __mode = "k" }) :: any
 
 -- Плоский круг на полу: тень или свечение.
@@ -116,7 +116,7 @@ function CarLook.new(root: BasePart): Look
 	sparks.Speed = NumberRange.new(6, 11)
 	sparks.SpreadAngle = Vector2.new(70, 70)
 	sparks.LightEmission = 0.8
-	return { shade = shade:FindFirstChildWhichIsA("Weld", true) :: Weld, up = 0, dust = dust, sparks = sparks, skids = skids, dashes = dashes, pieces = pieces, map = "", run = -1, skid = false, dash = false, hurt = false }
+	return { shade = shade:FindFirstChildWhichIsA("Weld", true) :: Weld, up = 0, tilted = false, dust = dust, sparks = sparks, skids = skids, dashes = dashes, pieces = pieces, map = "", run = -1, skid = false, dash = false, hurt = false }
 end
 
 function CarLook.clear(look: Look)
@@ -141,9 +141,10 @@ function CarLook.update(look: Look, motion: CarMotion.Motion, map: string)
 	-- Подлетела над кратером или гейзером: тень остаётся на полу, пыли и следов в воздухе нет.
 	local root = look.shade.Part0
 	local up = if root then math.max(math.floor((root.Position.Y - 1.6) * 8) / 8, 0) else 0
-	if up ~= look.up then
-		look.up = up
-		look.shade.C0 = CFrame.new(0, GROUND - up, 0) * CFrame.Angles(0, 0, math.pi / 2)
+	local tilted = root ~= nil and root.CFrame.UpVector.Y < 0.995 -- танцует: тень всё равно лежит ровно
+	if up ~= look.up or tilted or look.tilted then
+		look.up, look.tilted = up, tilted
+		look.shade.C0 = (if root then root.CFrame:ToObjectSpace(CFrame.new(root.Position) * CFrame.Angles(0, motion.yaw, 0)) else CFrame.identity) * CFrame.new(0, GROUND - up, 0) * CFrame.Angles(0, 0, math.pi / 2)
 		if look.shade.Part1 then
 			local size = 5.8 - math.min(up * 0.2, 2.6)
 			look.shade.Part1.Size = Vector3.new(0.04, size, size)

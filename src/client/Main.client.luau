@@ -40,6 +40,7 @@ local UiHint = require(script.Parent:WaitForChild("UiHint"))
 local Silly = require(script.Parent:WaitForChild("Silly"))
 local Remarks = require(Shared:WaitForChild("Remarks"))
 local Friends = require(Shared:WaitForChild("Friends"))
+local Cheers = require(Shared:WaitForChild("Cheers"))
 local Tricks = require(Shared:WaitForChild("Tricks"))
 local Twist = require(Shared:WaitForChild("Twist"))
 local UiTricks = require(script.Parent:WaitForChild("UiTricks"))
@@ -107,15 +108,15 @@ local function makeRobot(look: Look, transparency: number): Part
 	return robot
 end
 
-local function place(robot: Part, x: number, z: number, yaw: number, hop: number?, ghost: boolean?)
+local function place(robot: Part, x: number, z: number, yaw: number, hop: number?, ghost: boolean?, pitch: number?, roll: number?)
 	local up = Level.lift(x, z) + Twist.height(Level.twist, Level.clock, ghost == true)
 	if ghost and Level.floating(x, z) then
 		up *= Config.EchoFloat -- игрок пролетает выше своих эхо
 	end
-	robot.CFrame = CFrame.new(x, 1.5 + (hop or 0) + up, z) * CFrame.Angles(0, yaw, 0)
+	robot.CFrame = CFrame.new(x, 1.5 + (hop or 0) + up, z) * CFrame.Angles(0, yaw, 0) * CFrame.Angles(pitch or 0, 0, roll or 0)
 end
 
-type Echo = { frames: { Recording.Frame }, robot: Part, joy: ParticleEmitter, smoke: ParticleEmitter, crashedAt: number?, crashes: { number }, hitUntil: number }
+type Echo = { frames: { Recording.Frame }, robot: Part, joy: ParticleEmitter, smoke: ParticleEmitter, cheer: number, crashedAt: number?, crashes: { number }, hitUntil: number }
 local echoes: { Echo } = {}
 local player = makeRobot(Theme.Robot, 0)
 local smoke, joy = Effects.smoke(player), Effects.joy(player)
@@ -340,10 +341,6 @@ local function crash()
 	end
 end
 
-local function hop(t: number): number
-	return math.abs(math.sin(t * 6)) * 1.5
-end
-
 -- Эхо едет по записи, а доехав, крутится на месте и радуется.
 local function moveEcho(echo: Echo): (number, number, number, boolean)
 	local x, z, yaw = Twist.sample(Level.twist, echo.frames, clock)
@@ -353,7 +350,8 @@ local function moveEcho(echo: Echo): (number, number, number, boolean)
 	if parked then
 		local t = clock - echo.frames[#echo.frames].t
 		yaw += t * Config.CheerSpin
-		place(echo.robot, x, z, yaw, hop(t))
+		local up, pitch, roll = Cheers.pose(echo.cheer, t)
+		place(echo.robot, x, z, yaw, up, true, pitch, roll)
 	else
 		place(echo.robot, x, z, yaw, nil, true)
 	end
@@ -523,7 +521,7 @@ local function nextTrip()
 		return
 	end
 	local robot = makeRobot(Theme.Echo, Theme.EchoTransparency)
-	table.insert(echoes, { frames = frames, robot = robot, joy = Effects.joy(robot), smoke = Effects.smoke(robot), crashedAt = crashedAt, crashes = crashTimes, hitUntil = 0 })
+	table.insert(echoes, { frames = frames, robot = robot, joy = Effects.joy(robot), smoke = Effects.smoke(robot), cheer = Cheers.of(Level.rider(routeIndex)), crashedAt = crashedAt, crashes = crashTimes, hitUntil = 0 })
 	routeIndex += 1
 	startRoute()
 end
@@ -533,7 +531,10 @@ local function cheer(dt: number)
 	clock += dt
 	Level.tick(clock) -- поезд, лава и прыжки не замирают
 	cheerTime += dt
-	place(player, body.x, body.z, body.yaw + cheerTime * Config.CheerSpin, hop(cheerTime))
+	-- У купленной машины свой танец, без неё танцует персонаж.
+	local skin = Players.LocalPlayer:GetAttribute("TrySkin") or Players.LocalPlayer:GetAttribute("Skin") or ""
+	local up, pitch, roll = Cheers.pose(Cheers.of(if skin ~= "" then skin else Level.rider(routeIndex)), cheerTime)
+	place(player, body.x, body.z, body.yaw + cheerTime * Config.CheerSpin, up, false, pitch, roll)
 	for _, echo in echoes do
 		moveEcho(echo)
 	end
