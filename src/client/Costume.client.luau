@@ -10,6 +10,7 @@ local Characters = Shared:WaitForChild("Characters")
 local Level = require(Shared:WaitForChild("Level")) :: any
 local Riders = require(Shared:WaitForChild("Riders"))
 local Theme = require(Shared:WaitForChild("Theme"))
+local CarPaint = require(Shared:WaitForChild("CarPaint"))
 local SkinModel = require(Shared:WaitForChild("SkinModel"))
 local CarLook = require(script.Parent:WaitForChild("CarLook"))
 -- Мир появляется только после меню, ждать можно сколько угодно.
@@ -195,7 +196,7 @@ local function added(child: Instance)
 		local id = Level.rider(#echoes)
 		CarLook.echo(child)
 		if id then -- эхо персонажа тоже на тележке
-			rider.seat = SkinModel.ghost(child, Theme.Echo.Color, Theme.EchoTransparency)
+			rider.seat = SkinModel.ghost(child, CarPaint.echo(game:GetService("Players").LocalPlayer:GetAttribute("Paint") :: any), Theme.EchoTransparency)
 			child:SetAttribute("Seat", rider.seat)
 		end
 		wear(rider, id, true)

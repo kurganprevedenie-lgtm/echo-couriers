@@ -4,7 +4,7 @@ local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local Pace = require(Shared:WaitForChild("Pace"))
 
 local MapTrim = {}
-local MAPS = { Abyss = true, Garden = true, Kitchen = true, Attic = true, IcePort = true, Volcano = true, Airport = true, Lunapark = true, Moscow = true, City = true }
+local MAPS = { Abyss = true, Garden = true, Kitchen = true, Attic = true, Mine = true, Aul = true, IcePort = true, Volcano = true, Airport = true, Lunapark = true, Moscow = true, City = true }
 local BATCH = 600 -- столько деталей за кадр, чтобы игра не дёргалась
 
 type Gone = { part: BasePart, parent: Instance }

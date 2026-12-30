@@ -61,6 +61,19 @@ jobs:
           luau tests/remarks.luau
           luau tests/face.luau
           luau tests/pace.luau
+          luau tests/aul.luau
+          luau tests/cast.luau
+          luau tests/chase.luau
+          luau tests/chase_round.luau
+          luau tests/chasecrew.luau
+          luau tests/chaselayout.luau
+          luau tests/chasesky.luau
+          luau tests/chasesoak.luau
+          luau tests/chasestage.luau
+          luau tests/mapease.luau
+          luau tests/mine.luau
+          luau tests/paints.luau
+          luau tests/shiftclock.luau
           python3 tests/lang.py
           python3 tests/cargo.py
       - name: Build

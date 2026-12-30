@@ -17,6 +17,8 @@ local MoscowStage = require(script.Parent:WaitForChild("MoscowStage"))
 local AbyssStage = require(script.Parent:WaitForChild("AbyssStage"))
 local VillageStage = require(script.Parent:WaitForChild("VillageStage"))
 local AtticStage = require(script.Parent:WaitForChild("AtticStage"))
+local MineStage = require(script.Parent:WaitForChild("MineStage"))
+local AulStage = require(script.Parent:WaitForChild("AulStage"))
 local KitchenStage = require(script.Parent:WaitForChild("KitchenStage"))
 local PortStage = require(script.Parent:WaitForChild("PortStage"))
 local VolcanoStage = require(script.Parent:WaitForChild("VolcanoStage"))
@@ -31,7 +33,7 @@ local CargoModel = require(Shared:WaitForChild("CargoModel"))
 
 local Cutscene = {}
 
-local PLACES = { garden = GardenStage, moscow = MoscowStage, abyss = AbyssStage, village = VillageStage, attic = AtticStage, kitchen = KitchenStage, iceport = PortStage, volcano = VolcanoStage, airport = AirportStage, lunapark = LunaStage } -- остальные карты: сцена «Дока 7» и салют
+local PLACES = { garden = GardenStage, moscow = MoscowStage, abyss = AbyssStage, village = VillageStage, attic = AtticStage, mine = MineStage, aul = AulStage, kitchen = KitchenStage, iceport = PortStage, volcano = VolcanoStage, airport = AirportStage, lunapark = LunaStage } -- остальные карты: сцена «Дока 7» и салют
 
 local STAGE = Vector3.new(0, 0, 600) -- далеко от карты
 local HEIGHT, WIDTH = 6, 7 -- под этот размер подгоняем любую модель

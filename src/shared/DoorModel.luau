@@ -144,6 +144,27 @@ function DOORS.airport(k)
 	k.box(0, 1.2, -0.47, 2.6, 0.35, 0.06, white)
 end
 -- Вход в шатёр: полосатая крыша, шторы, лампочки по арке, звезда на двери
+function DOORS.mine(k)
+	local wood, dark = rgb(150, 100, 70), rgb(84, 62, 74)
+	basic(k, { frame = wood, door = rgb(120, 92, 170), mat = rgb(90, 86, 112), inside = rgb(214, 180, 255) })
+	k.box(0, 5.35, -0.15, 5.4, 0.8, 1.3, dark) -- балка крепи
+	k.both(function(s)
+		k.box(s * 2.3, 2.6, -0.15, 0.7, 5.2, 1.1, wood)
+		k.box(s * 1.85, 4.7, -0.3, 0.4, 1.7, 0.4, dark, turn(0, 0, s * 0.75))
+		for i = 0, 2 do k.box(s * (2.7 + i * 0.3), 0.7 - i * 0.1, -0.3 + i * 0.3, 0.5, 1.7 - i * 0.4, 0.5, ({ rgb(180, 120, 245), rgb(90, 225, 165), rgb(255, 110, 130) })[i + 1], turn(0, 0.6, s * -0.35)) end
+	end)
+	k.egg(0, 5.3, -0.95, 0.7, 0.8, 0.5, rgb(255, 220, 130), nil, M.Neon) -- лампа
+end
+function DOORS.aul(k)
+	local stone, light = rgb(196, 172, 138), rgb(224, 204, 170)
+	basic(k, { frame = stone, door = rgb(52, 124, 132), mat = rgb(176, 48, 56), inside = rgb(255, 214, 150) })
+	for i = 0, 6 do -- каменная арка
+		local a = i * pi / 6
+		k.box(math.cos(a) * 2.2, 4.5 + math.sin(a) * 1.5, -0.1, 0.95, 0.85, 1.2, if i % 2 == 0 then stone else light, turn(0, 0, a + pi / 2))
+	end
+	k.both(function(s) for i = 0, 3 do k.box(s * 2.35, 0.55 + i * 1.08, -0.1, 1, 1, 1.2, if i % 2 == 0 then light else stone) end end)
+	k.tube(0, 5.1, -0.4, 0.16, 1, 1, rgb(236, 176, 84), turn(0, pi / 2, 0)) -- медный щит
+end
 function DOORS.lunapark(k)
 	local red, cream, violet = rgb(240, 92, 110), rgb(255, 246, 232), rgb(120, 88, 200)
 	basic(k, { frame = violet, door = rgb(255, 212, 92), mat = red, inside = rgb(255, 214, 240) })

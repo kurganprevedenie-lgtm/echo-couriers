@@ -8,6 +8,8 @@ local Attic = require("./Attic")
 local Garden = require("./Garden")
 local IcePort = require("./IcePort")
 local Kitchen = require("./Kitchen")
+local Mine = require("./Mine")
+local Aul = require("./Aul")
 local Lunapark = require("./Lunapark")
 local Moscow = require("./Moscow")
 local Village = require("./LevelVillage")
@@ -60,7 +62,9 @@ local maps: { [string]: any } = {
 	village = { name = "Деревня", badge = "ДЕРЕВНЯ", walls = Village.walls, routes = Village.routes, firstRider = "village_courier" },
 	kitchen = { name = "Ночная кухня", badge = "КУХНЯ", walls = Kitchen.walls, routes = Kitchen.routes, firstRider = "village_rooster" },
 	attic = { name = "Чердак после полуночи", badge = "ЧЕРДАК", walls = Attic.walls, routes = Attic.routes, curves = Attic.curves, firstRider = "kit_mayak" },
-	iceport = { name = "Ледяной порт", badge = "ПОРТ", size = IcePort.size, battery = IcePort.battery, walls = IcePort.walls, routes = IcePort.routes, firstRider = "attic_uh",
+	mine = { name = "Шахта самоцветов", badge = "ШАХТА", walls = Mine.walls, routes = Mine.routes, curves = Mine.curves, firstRider = "attic_uh" },
+	aul = { name = "Аул над облаками", badge = "АУЛ", walls = Aul.walls, routes = Aul.routes, curves = Aul.curves, firstRider = "mine_malahit" },
+	iceport = { name = "Ледяной порт", badge = "ПОРТ", size = IcePort.size, battery = IcePort.battery, walls = IcePort.walls, routes = IcePort.routes, firstRider = "aul_madina",
 		terrainAt = IcePort.terrainAt, moving = IcePort.moving, crossing = IcePort.crossing },
 	volcano = { name = "Остров Вулкан", badge = "ВУЛКАН", size = Volcano.size, battery = Volcano.battery, walls = Volcano.walls, routes = Volcano.routes, firstRider = "aisberg",
 		moving = Volcano.moving, crossing = Volcano.crossing, lift = Volcano.lift },
@@ -71,7 +75,7 @@ local maps: { [string]: any } = {
 }
 
 local NONE: { Wall } = {}
-local Level = { twist = nil :: string?, moving = NONE, clock = 0, icy = false, id = "dock", badge = maps.dock.badge, ids = { "dock", "moscow", "garden", "abyss", "village", "kitchen", "attic", "iceport", "volcano", "airport", "lunapark" }, size = 204, battery = Config.Battery, walls = walls, routes = routes, curves = {} :: { Curve }, rim = nil :: number?, firstRider = nil :: string? }
+local Level = { twist = nil :: string?, moving = NONE, clock = 0, icy = false, id = "dock", badge = maps.dock.badge, ids = { "dock", "moscow", "garden", "abyss", "village", "kitchen", "attic", "mine", "aul", "iceport", "volcano", "airport", "lunapark" }, size = 204, battery = Config.Battery, walls = walls, routes = routes, curves = {} :: { Curve }, rim = nil :: number?, firstRider = nil :: string? }
 
 -- Все персонажи со всех карт: по этому списку Cutscene проверяет имена моделей.
 Level.couriers = { village_courier = true } :: { [string]: boolean }

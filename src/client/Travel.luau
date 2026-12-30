@@ -412,6 +412,10 @@ local ROADS: { [string]: { any } } = {
 	airport = { rgb(140, 206, 250), rgb(255, 190, 150), "clouds" },
 	lunapark = { rgb(98, 62, 160), rgb(26, 30, 72), "stars" },
 }
+local MineTravel = require(script.Parent:WaitForChild("MineTravel"))
+vehicles.mine, ROADS.mine = MineTravel.vehicle, MineTravel.road
+local AulTravel = require(script.Parent:WaitForChild("AulTravel"))
+vehicles.aul, ROADS.aul = AulTravel.vehicle, AulTravel.road
 local function buildRoad(kind: string, parent: Instance): { Fly }
 	local list: { Fly } = {}
 	local random = Random.new()

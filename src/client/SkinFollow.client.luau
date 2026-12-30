@@ -6,6 +6,7 @@ local RunService = game:GetService("RunService")
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local SkinModel = require(Shared:WaitForChild("SkinModel"))
 local CarMotion = require(Shared:WaitForChild("CarMotion"))
+local CarPaint = require(Shared:WaitForChild("CarPaint"))
 local CarLook = require(script.Parent:WaitForChild("CarLook"))
 
 local world = workspace:WaitForChild("EchoCouriersWorld", math.huge)
@@ -69,6 +70,7 @@ local function dress(crew: Crew)
 		SkinModel.damage(car, crew.motion.crashes)
 		if id == "cart" then
 			SkinModel.paint(car, crew.root.Color)
+			CarPaint.dress(car, crew.owner:GetAttribute("Paint") :: any, crew.owner:GetAttribute("Sticker") :: any)
 		end
 		seat = car.seat
 		-- Робот-курьер тоже встаёт на машину.
@@ -136,6 +138,8 @@ local function add(root: Instance)
 	end
 	on(owner:GetAttributeChangedSignal("Skin"), redress)
 	on(owner:GetAttributeChangedSignal("TrySkin"), redress)
+	on(owner:GetAttributeChangedSignal("Paint"), redress)
+	on(owner:GetAttributeChangedSignal("Sticker"), redress)
 	on(root:GetAttributeChangedSignal("Rider"), redress)
 	on(root:GetAttributeChangedSignal("Crashes"), function()
 		CarMotion.hits(crew.motion, root:GetAttribute("Crashes") or 0, os.clock())
@@ -150,7 +154,7 @@ local function add(root: Instance)
 		crew.motion.thrillUntil = if (root:GetAttribute("Tricks") or 0) > 0 then os.clock() + 1.2 else 0
 	end)
 	on(root:GetPropertyChangedSignal("Color"), function()
-		if crew.car then
+		if crew.car and (owner:GetAttribute("Paint") or "") == "" then
 			SkinModel.paint(crew.car, root.Color)
 		end
 	end)

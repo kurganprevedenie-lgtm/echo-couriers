@@ -8,7 +8,7 @@ local function trips(map)
 	local list = {}
 	for i, r in Level.routesOf(map) do
 		local way = math.sqrt((r.gx - r.sx) ^ 2 + (r.gz - r.sz) ^ 2)
-		local seconds, frames = way / 30, {}
+		local seconds, frames = math.max(way / 30, 2), {} -- в ауле первая поездка короткая
 		for k = 0, math.floor(seconds * 20) do
 			local p = k / 20 / seconds
 			Recording.add(frames, k / 20, r.sx + (r.gx - r.sx) * p, r.sz + (r.gz - r.sz) * p, r.yaw + math.sin(p * 9) * 4)

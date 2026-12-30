@@ -22,6 +22,8 @@ local TRACKS: { [string]: { Track } } = {
 	volcano = { { id = 9039994116, gain = 1.71 }, { id = 9042294499, gain = 0.75 } }, -- Good Times Ahead, Round About Now: временно те же, что у Сада и «Дока 7»
 	airport = { { id = 89526375621825, gain = 0.96 }, { id = 9042294499, gain = 0.75 } }, -- Lazy Swing, Round About Now: временно те же, что у Москвы и «Дока 7»
 	lunapark = { { id = 9043067611, gain = 1.19 }, { id = 9042295159, gain = 0.7 } }, -- Jester Day, Spirit Warmth: временно те же, что у «Облавы» и меню
+	mine = { { id = 1836098384, gain = 0.61 }, { id = 9042294264, gain = 0.8 } }, -- Dreamy Chillstep, Cool Touch: временно те же, что у Abyss 8 и «Дока 7»
+	aul = { { id = 9043323476, gain = 2.31 }, { id = 1848345369, gain = 2.5 } }, -- Woodland Walks, Country Guitars: временно те же, что у Сада и Деревни
 	chase = { { id = 9039416842, gain = 2.05 }, { id = 9043067611, gain = 1.19 } }, -- Sneaky Sneaky, Jester Day
 }
 

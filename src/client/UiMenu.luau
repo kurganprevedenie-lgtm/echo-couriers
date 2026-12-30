@@ -30,6 +30,8 @@ local LEVELS = {
 	{ id = "village", name = "Деревня", ready = true, pet = "gorynych", ground = Color3.fromRGB(165, 185, 90), sky = { sky2(255, 190, 110, 255, 235, 180) } },
 	{ id = "kitchen", name = "Ночная кухня", ready = true, pet = "tortozavr", ground = Color3.fromRGB(205, 150, 105), sky = { sky2(45, 35, 85, 215, 125, 95) } },
 	{ id = "attic", name = "Чердак после полуночи", ready = true, pet = "grifon", ground = Color3.fromRGB(142, 101, 92), sky = { sky2(30, 32, 84, 150, 105, 160) } },
+	{ id = "mine", name = "Шахта самоцветов", ready = true, pet = "zvezdoryk", ground = Color3.fromRGB(96, 92, 128), sky = { sky2(36, 28, 74, 130, 90, 200) } }, -- питомец пока с «Дока 7»: у шахты своих нет
+	{ id = "aul", name = "Аул над облаками", ready = true, pet = "gorynych", ground = Color3.fromRGB(126, 168, 92), sky = { sky2(112, 158, 220, 255, 206, 160) } }, -- питомец пока из «Деревни»: у аула своих нет
 	{ id = "iceport", name = "Ледяной порт", ready = true, pet = "avrora", ground = Color3.fromRGB(205, 224, 244), sky = { sky2(46, 60, 128, 235, 165, 195) } },
 	{ id = "volcano", name = "Остров Вулкан", ready = true, pet = "vulkasha", ground = Color3.fromRGB(226, 192, 132), sky = { sky2(150, 80, 140, 255, 170, 100) } },
 	{ id = "airport", name = "Птичий аэропорт", ready = true, pet = "turbin", ground = Color3.fromRGB(166, 178, 196), sky = { sky2(84, 152, 226, 196, 232, 252) } },

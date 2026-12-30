@@ -19,12 +19,14 @@ local DUST = {
 	village = { SMOKE, rgb(205, 165, 115), 1.7, 2, 16 }, -- пыль дороги
 	kitchen = { SMOKE, rgb(255, 246, 225), 1.2, 2, 12 }, -- мука
 	attic = { SMOKE, rgb(222, 208, 228), 1.4, 2, 12 }, -- пушистая чердачная пыль
+	mine = { SPARKLE, rgb(200, 160, 255), 0.6, 3, 9 }, -- блёстки кристаллов
+	aul = { SMOKE, rgb(226, 208, 176), 1.5, 2, 13 }, -- пыль горной дороги
 	iceport = { SMOKE, rgb(238, 246, 255), 1.4, 3, 16 }, -- снежная пыль
 	volcano = { SMOKE, rgb(240, 214, 160), 1.5, 2, 14 }, -- песок
 	airport = { SMOKE, rgb(236, 242, 250), 1.2, 2, 12 }, -- лёгкая дымка
 	lunapark = { SMOKE, rgb(222, 214, 246), 1.5, 4, 14 }, -- лунная пыль висит дольше
 }
-local TIRE = { moscow = rgb(120, 145, 185), kitchen = rgb(120, 85, 60), village = rgb(95, 65, 45), attic = rgb(78, 58, 74), iceport = rgb(96, 130, 180), volcano = rgb(150, 112, 78), airport = rgb(96, 106, 130), lunapark = rgb(112, 102, 156) }
+local TIRE = { moscow = rgb(120, 145, 185), kitchen = rgb(120, 85, 60), village = rgb(95, 65, 45), attic = rgb(78, 58, 74), mine = rgb(70, 68, 96), aul = rgb(150, 128, 98), iceport = rgb(96, 130, 180), volcano = rgb(150, 112, 78), airport = rgb(96, 106, 130), lunapark = rgb(112, 102, 156) }
 
 export type Look = { shade: Weld, up: number, tilted: boolean, dust: ParticleEmitter, sparks: ParticleEmitter, skids: { Trail }, dashes: { Trail }, pieces: { Instance }, map: string, run: number, skid: boolean, dash: boolean, hurt: boolean }
 local motions: { [BasePart]: CarMotion.Motion } = setmetatable({}, { __mode = "k" }) :: any
