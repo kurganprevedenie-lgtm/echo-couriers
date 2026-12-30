@@ -324,6 +324,7 @@ local function shiftOk()
 		end
 		print(string.format("  %d. %s: %.1f с, ударов об эхо: %d, о стены: %d, кружок: %s, заряд %.0f", index, r.name, clock, hits, crashes, if cellTaken then "да" else "нет", battery))
 	end
+	assert(Level.twist or battery >= 8, `слишком трудно: в конце смены у водителя осталось {battery // 1} с`)
 end
 
 -- Круглые стены: робот не проезжает насквозь и не прилипает, под каким бы углом ни ударился.
