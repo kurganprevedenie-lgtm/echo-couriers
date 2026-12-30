@@ -21,6 +21,7 @@ local RobotModel = require(Shared:WaitForChild("RobotModel"))
 local Theme = require(Shared:WaitForChild("Theme"))
 local ChaseCity = require(script.Parent:WaitForChild("ChaseCity"))
 local ChaseDroneView = require(script.Parent:WaitForChild("ChaseDroneView"))
+local ChaseFx = require(script.Parent:WaitForChild("ChaseFx"))
 local ChaseGadgets = require(script.Parent:WaitForChild("ChaseGadgets"))
 local ChaseHud = require(script.Parent:WaitForChild("ChaseHud"))
 local ChasePad = require(script.Parent:WaitForChild("ChasePad"))
@@ -126,6 +127,7 @@ function ChaseMode.run()
 	local robot = RobotModel.new(Theme.Robot, Theme.Eye, 0)
 	robot.Parent = world
 	local smoke = Effects.smoke(robot)
+	local fx = ChaseFx.new(world)
 	local showBars = ChaseHud.bars(robot)
 	local gadgets = ChaseGadgets.new(world, function(kind)
 		return ChaseParcels.model(kind, 0.6)
@@ -238,11 +240,12 @@ function ChaseMode.run()
 		end
 	end
 	local myDot = dot(8, Theme.Robot.Color, 5)
+	local path = ChaseFx.path(dot, onMap)
 	local parcelDots, droneDots, itemDots = {}, {}, {}
 
 	-- Состояние игры.
-	local state = "ready" -- ready | count | drive | pause | over
-	local countdown = 0
+	local state = "ready" -- ready | count | drive | pause | caught | over
+	local countdown = 0 -- до старта, а после поимки до возвращения на склад
 	local body: Driving.Body = { x = 0, z = 0, yaw = 0, speed = 0 }
 	local effects: { [string]: number } = {}
 	local chosen = 2 -- сложность: номер в Rules.LEVELS
@@ -339,6 +342,8 @@ function ChaseMode.run()
 		bossOut = false
 		pocket, errand, jump = nil, nil, nil
 		score = Rules.new()
+		fx.clear()
+		path.clear()
 		showDelivered(0)
 		for _ = 1, dronesNow() do
 			Drones.add(pack)
@@ -360,6 +365,9 @@ function ChaseMode.run()
 	-- Конец раунда: карточка с итогом. Рекорд живёт, пока игрок на сервере.
 	local function finish(won: boolean)
 		state = "over"
+		if won then
+			fx.win()
+		end
 		local key = "ChaseBest_" .. level.id
 		local best = Players.LocalPlayer:GetAttribute(key) or 0
 		local record = won and score.points > best
@@ -431,13 +439,20 @@ function ChaseMode.run()
 
 	local function deliver()
 		local before = Chase.alert(delivered)
+		local kinds = {}
+		for n, parcel in carried do
+			kinds[n] = parcel.kind
+		end
+		fx.sell(kinds, robot.Position, delivered, function(left)
+			showDelivered(delivered - left)
+		end)
 		delivered += #carried
 		local earned = Rules.sell(score, carried :: any, clock, rate())
 		ChaseScreen.fly(world, Vector3.new(body.x, 5, body.z), "+" .. Rules.write(earned), rgb(255, 206, 78))
 		say(if score.streak > 1 then `+{Rules.write(earned)}! Серия {score.streak}` else `+{Rules.write(earned)}!`)
 		table.clear(carried)
-		showDelivered(delivered)
 		Sounds.pickup()
+		fx.sold(score.streak)
 		Effects.burst(world, Vector3.new(body.x, 4, body.z), { Color = rgb(255, 206, 78), Material = Enum.Material.Neon }, 10)
 		if delivered >= PARCELS then
 			finish(true)
@@ -650,12 +665,9 @@ function ChaseMode.run()
 		lives -= 1
 		shake = if Players.LocalPlayer:GetAttribute("Calm") then 0 else 0.6
 		spill(CARRY)
-		if lives <= 0 then
-			finish(false)
-		else
-			respawn()
-			say("Поймали! Осталось жизней: " .. lives)
-		end
+		-- Секунду всё стоит, камера у робота. Потом склад или итог.
+		state, countdown = "caught", 0.9
+		say(if lives > 0 then "Поймали! Осталось жизней: " .. lives else "Поймали!")
 	end
 
 	local touches: { [InputObject]: number } = {}
@@ -915,6 +927,7 @@ function ChaseMode.run()
 		end
 
 		Recording.add(trail, clock, body.x, body.z, body.yaw)
+		path.add(clock, body.x, body.z)
 		local hunted = state == "drive" and clock >= safe and not has("phantom")
 		if clock - trail[1].t > ECHO_DELAY then
 			local x, z, yaw = Recording.sample(trail, clock - ECHO_DELAY)
@@ -939,6 +952,7 @@ function ChaseMode.run()
 				if hunted and not has("freeze") then
 					local earned = Rules.near(score, rate())
 					ChaseScreen.fly(world, Vector3.new(body.x, 5, body.z), `На волоске +{earned}`, rgb(150, 230, 255))
+					fx.near()
 				end
 			elseif gap > 0 and gap < Rules.NEAR_GAP and hunted and d.wait <= 0 and d.stun <= 0 and not has("freeze") and not has("jammer") then
 				d.close = true
@@ -991,7 +1005,9 @@ function ChaseMode.run()
 			end
 		end
 		local air = if jump then math.sin(math.min((clock - jump.from) / 0.7, 1) * math.pi) * 13 else 0
-		robot.CFrame = CFrame.new(body.x, 1.5 + air, body.z) * CFrame.Angles(0, body.yaw, 0)
+		-- Пойманный робот крутится на месте и замирает.
+		local spin = if state == "caught" then (0.9 - countdown) * 9 * (0.4 + countdown) else 0
+		robot.CFrame = CFrame.new(body.x, 1.5 + air, body.z) * CFrame.Angles(0, body.yaw + spin, 0)
 		table.clear(load)
 		for n, parcel in carried do
 			load[n] = if parcel.broken then "broken" else parcel.kind
@@ -1023,6 +1039,18 @@ function ChaseMode.run()
 				tip("drive")
 			end
 		end
+		if state == "caught" then
+			countdown -= dt
+			if countdown <= 0 then
+				if lives <= 0 then
+					finish(false)
+				else
+					state = "drive"
+					respawn()
+				end
+			end
+		end
+		path.show(state == "over", dt)
 		showCount(if state == "count" then math.max(countdown / 0.7, 0.01) else nil)
 		showPause(state == "pause", state == "drive")
 		showLoad(carried :: any, clock)
@@ -1045,6 +1073,11 @@ function ChaseMode.run()
 			end
 		end
 		showDanger(danger, dt)
+		local look: ChaseFx.Look = {
+			place = robot.CFrame, speed = if state == "drive" then math.abs(body.speed) else 0, dash = state == "drive" and (body.dashRemaining or 0) > 0,
+			air = jump ~= nil, depot = Chase.depot(Chase.cell(body.x, body.z)), caught = state == "caught", danger = math.clamp(danger, 0, 1), dt = dt,
+		}
+		fx.update(look)
 		local target, targetFar = nil :: Thing?, math.huge
 		if #carried < CARRY then
 			for _, parcel in parcels do
@@ -1064,7 +1097,7 @@ function ChaseMode.run()
 		smoke.Enabled = has("slime")
 
 		local wantedFocus = Vector3.new(body.x, 0, body.z)
-		local wantedEye = wantedFocus + CAMERA_OFFSET
+		local wantedEye = wantedFocus + fx.camera(CAMERA_OFFSET, look)
 		local k = 1 - math.exp(-Config.CameraSpeed * dt)
 		-- После туннеля и портала камера прыгает сразу, а не летит через всю карту.
 		if (wantedFocus - focus).Magnitude > 120 and state == "drive" then
