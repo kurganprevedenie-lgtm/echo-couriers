@@ -39,6 +39,7 @@ local UiHint = require(script.Parent:WaitForChild("UiHint"))
 local Silly = require(script.Parent:WaitForChild("Silly"))
 local Remarks = require(Shared:WaitForChild("Remarks"))
 local Tricks = require(Shared:WaitForChild("Tricks"))
+local Twist = require(Shared:WaitForChild("Twist"))
 local UiTricks = require(script.Parent:WaitForChild("UiTricks"))
 local UiReceipt = require(script.Parent:WaitForChild("UiReceipt"))
 local UiStars = require(script.Parent:WaitForChild("UiStars"))
@@ -90,6 +91,11 @@ local function buildLevel(id: string)
 	Ui.setLevel(Level.badge)
 end
 buildLevel(Ui.level)
+local twist = if Ui.twist then select(2, Twist.pick(Ui.twist, Level.ids)) else nil -- «Смена дня»: правило действует, пока не сменили карту
+if twist then
+	Level.twist = twist.id
+	Ui.setLevel("СМЕНА ДНЯ")
+end
 world.Parent = workspace
 local goal = part("Goal", Vector3.new(8, 0.4, 8), Vector3.zero, Theme.Goal)
 
@@ -100,7 +106,7 @@ local function makeRobot(look: Look, transparency: number): Part
 end
 
 local function place(robot: Part, x: number, z: number, yaw: number, hop: number?, ghost: boolean?)
-	local up = Level.lift(x, z)
+	local up = Level.lift(x, z) + Twist.height(Level.twist, Level.clock, ghost == true)
 	if ghost and Level.floating(x, z) then
 		up *= Config.EchoFloat -- игрок пролетает выше своих эхо
 	end
@@ -171,7 +177,8 @@ local function startRoute()
 		echo.robot.Parent = world
 		echo.joy.Enabled = false
 		echo.smoke.Enabled = false
-		place(echo.robot, Recording.sample(echo.frames, 0))
+		local x, z, yaw = Twist.sample(Level.twist, echo.frames, 0)
+		place(echo.robot, x, z, yaw, nil, true)
 	end
 	state = "ready"
 end
@@ -336,7 +343,7 @@ end
 
 -- Эхо едет по записи, а доехав, крутится на месте и радуется.
 local function moveEcho(echo: Echo): (number, number, number, boolean)
-	local x, z, yaw = Recording.sample(echo.frames, clock)
+	local x, z, yaw = Twist.sample(Level.twist, echo.frames, clock)
 	local parked = not Recording.active(echo.frames, clock)
 	echo.joy.Enabled = parked
 	echo.smoke.Enabled = echo.crashedAt ~= nil and clock >= echo.crashedAt
@@ -446,7 +453,7 @@ local function drive(dt: number)
 		Race.delivered(routeIndex)
 		Lesson.delivered(lesson)
 		shiftTricks += tricks.count
-		PetData.trip(Level.id, routeIndex, { tricks = tricks.points, count = tricks.count, time = if Race.active then nil else legTime, crashes = legCrashes }) -- монеты и звёзды считает сервер
+		PetData.trip(Level.id, routeIndex, { tricks = tricks.points, count = tricks.count, time = if Race.active then nil else legTime, crashes = legCrashes, twist = Level.twist ~= nil }) -- монеты и звёзды считает сервер
 		tripCrashes = legCrashes
 		legTime, legCrashes = 0, 0
 	end
@@ -645,6 +652,8 @@ Race.onStart = function()
 	if Level.id ~= Race.map then
 		buildLevel(Race.map) -- гонка у всех на одной карте
 	end
+	Level.twist = nil -- в гонке правило дня не действует
+	Ui.setLevel(Level.badge)
 	restartShift()
 	raced = true
 	state = "grid"
@@ -749,7 +758,7 @@ RunService.RenderStepped:Connect(function(dt)
 		routeIndex = routeIndex,
 		routeCount = #Level.routes,
 		name = route.name,
-		line = route.line,
+		line = if twist and Level.twist and routeIndex == 1 and state == "ready" then twist.hint else route.line,
 		crashes = crashes,
 		size = if body.ride then body.ride.size else 1,
 		race = Race.active,

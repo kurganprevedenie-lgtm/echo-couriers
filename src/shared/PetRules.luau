@@ -7,6 +7,7 @@ local Quests = require("./Quests")
 local Season = require("./Season")
 local Skins = require("./Skins")
 local Stars = require("./Stars")
+local Twist = require("./Twist")
 
 export type Profile = {
 	version: number, coins: number, free: number, keys: number,
@@ -24,6 +25,7 @@ export type Profile = {
 	friends: { [string]: number }, -- кому сколько посылок привёз
 	funnel: number, -- до какой ступени статистики дошёл
 	calm: boolean, -- без тряски камеры и вспышек
+	twist: Twist.Progress, -- «Смена дня»
 }
 
 local PetRules = {
@@ -41,7 +43,7 @@ local PetRules = {
 
 function PetRules.new(): Profile
 	return { version = 1, coins = 200, free = 0, keys = 0, pets = {}, worn = {}, trails = {}, trail = "", pity = {}, opened = 0,
-		day = 0, streak = 0, today = 0, codes = {}, bought = {}, receipts = {}, trips = 0, maps = {}, quests = Quests.new(), skins = {}, skin = "", signs = {}, season = Season.new(), friends = {}, funnel = 0, calm = false }
+		day = 0, streak = 0, today = 0, codes = {}, bought = {}, receipts = {}, trips = 0, maps = {}, quests = Quests.new(), skins = {}, skin = "", signs = {}, season = Season.new(), friends = {}, funnel = 0, calm = false, twist = Twist.new() }
 end
 
 -- Старое сохранение без новых полей не ломается.
@@ -68,6 +70,7 @@ function PetRules.repair(saved: any): Profile
 	fresh.worn = worn
 	fresh.maps = Stars.repair(fresh.maps)
 	fresh.quests = Quests.repair(fresh.quests)
+	fresh.twist = Twist.repair(fresh.twist)
 	fresh.season = Season.repair(fresh.season)
 	fresh.friends = Friends.repair(fresh.friends, fresh.maps)
 	return fresh
@@ -130,6 +133,15 @@ function PetRules.quest(p: Profile, list: { any }): any
 	p.coins += coins -- сверх дневного предела: заданий всего три
 	PetRules.addFree(p, spins)
 	return { texts = texts, coins = coins, spins = spins }
+end
+
+-- «Смена дня» пройдена: награда за первый раз сверх дневного предела. Возвращает итог для экрана.
+function PetRules.twist(p: Profile, day: number, time: number, limit: number): any
+	local result = Twist.finish(p.twist, day, time, limit)
+	p.coins += result.coins
+	p.keys += result.keys
+	PetRules.addFree(p, result.spins)
+	return result
 end
 
 -- Какой питомец выпал. random: число от 0 до 1. sure: легендарный гарантирован.

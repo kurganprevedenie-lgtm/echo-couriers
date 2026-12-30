@@ -170,11 +170,11 @@ end
 
 -- Пока меню открыто, Main ждёт загрузки Ui и ещё не принимает команды езды.
 gui.Enabled = false
-local wantsRace, level = require(script.Parent:WaitForChild("UiMenu")).show(bag, panel)
+local wantsRace, level, twist = require(script.Parent:WaitForChild("UiMenu")).show(bag, panel)
 gui.Enabled = true
 lastUpdate = os.clock()
 
-local Ui = { wantsRace = wantsRace, level = level }
+local Ui = { wantsRace = wantsRace, level = level, twist = twist :: number? } -- twist: день, если выбрали «Смену дня»
 local VillageTerrainWidget = require(script.Parent:WaitForChild("UiVillageTerrain"))
 local terrainLabel = VillageTerrainWidget.new(gui)
 

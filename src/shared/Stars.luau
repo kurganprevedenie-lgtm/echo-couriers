@@ -27,8 +27,8 @@ function Stars.fastest(map: string, route: number): number
 	return math.max(way, 0) / (Config.Speed * Stars.FASTEST)
 end
 
--- Похож ли отчёт на правду. wall: сколько секунд прошло на сервере с прошлой доставки, nil для первой.
-function Stars.honest(map: string, route: number, report: any, wall: number?): boolean
+-- Похож ли отчёт на правду. wall: сколько секунд прошло на сервере с прошлой доставки, nil для первой. faster: во сколько раз быстрее ездят в «Смене дня».
+function Stars.honest(map: string, route: number, report: any, wall: number?, faster: number?): boolean
 	if type(report) ~= "table" then
 		return false
 	end
@@ -37,7 +37,7 @@ function Stars.honest(map: string, route: number, report: any, wall: number?): b
 		return false
 	end
 	return crashes >= 0 and crashes % 1 == 0 and crashes < 1000
-		and time >= Stars.fastest(map, route) and time < 1000
+		and time >= Stars.fastest(map, route) / (faster or 1) and time < 1000
 		and (wall == nil or time <= wall + 2) -- ехал дольше, чем прошло на самом деле, не бывает
 end
 

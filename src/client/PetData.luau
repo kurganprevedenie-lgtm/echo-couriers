@@ -46,7 +46,7 @@ task.spawn(function()
 end)
 
 -- Доставка: сервер сам решает, сколько монет дать.
-function PetData.trip(map: string, route: number, report: { tricks: number, time: number?, crashes: number? })
+function PetData.trip(map: string, route: number, report: { tricks: number, time: number?, crashes: number?, twist: boolean? })
 	task.spawn(PetData.ask, "trip", map, route, report)
 end
 

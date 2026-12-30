@@ -1,11 +1,13 @@
 -- Запуск из папки проекта: luau tests/logic.luau
 -- Только одна карта: luau tests/logic.luau -a moscow. Так карты можно проверять одновременно.
-local only = ...
+-- С правилом «Смены дня»: luau tests/logic.luau -a moscow ice
+local only, twist = ...
 local Recording = require("../src/shared/Recording")
 local Level = require("../src/shared/Level")
 local Config = require("../src/shared/Config")
 local Driving = require("../src/shared/Driving")
 local Riders = require("../src/shared/Riders")
+local Twist = require("../src/shared/Twist")
 
 local function near(a, b)
 	assert(math.abs(a - b) < 1e-6, `{a} ~= {b}`)
@@ -298,7 +300,7 @@ local function shiftOk()
 			clock += dt
 			Recording.add(rec, clock, car.x, car.z, car.yaw)
 			for _, echo in echoes do
-				local ex, ez, eyaw = Recording.sample(echo.rec, clock)
+				local ex, ez, eyaw = Twist.sample(Level.twist, echo.rec, clock)
 				local parked = not Recording.active(echo.rec, clock)
 				if parked then
 					eyaw += (clock - echo.rec[#echo.rec].t) * Config.CheerSpin
@@ -347,6 +349,11 @@ for _, id in Level.ids do
 	end
 	Level.select(id)
 	print(id .. ":")
+	if twist then
+		Level.twist = twist
+		shiftOk()
+		continue
+	end
 	routesOk()
 	cellsOk()
 	randomDriveOk()

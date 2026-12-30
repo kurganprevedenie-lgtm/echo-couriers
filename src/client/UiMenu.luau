@@ -11,6 +11,8 @@ local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local DoorModel = require(Shared:WaitForChild("DoorModel"))
 local Lesson = require(Shared:WaitForChild("Lesson"))
 local PetModel = require(Shared:WaitForChild("PetModel"))
+local Level = require(Shared:WaitForChild("Level"))
+local Twist = require(Shared:WaitForChild("Twist"))
 
 local Menu = {}
 
@@ -68,8 +70,8 @@ local function sky(gui, panel)
 	rim.Parent = planet
 end
 
--- Возвращает, выбрал ли игрок гонку, и id карты.
-function Menu.show(bag: Frame, panel): (boolean, string)
+-- Возвращает, выбрал ли игрок гонку, id карты и день, если выбрана «Смена дня».
+function Menu.show(bag: Frame, panel): (boolean, string, number?)
 	local gui = Instance.new("ScreenGui")
 	gui.Name = "CourierMenu"
 	gui.DisplayOrder = 100
@@ -206,6 +208,19 @@ function Menu.show(bag: Frame, panel): (boolean, string)
 		Sounds.menu(true)
 	end)
 
+	-- «Смена дня» первой карточкой: сегодняшняя карта с забавным правилом, золотая рамка.
+	local day = math.floor(workspace:GetServerTimeNow() / 86400)
+	local mapToday, rule = Twist.pick(day, Level.ids)
+	local list: { any } = {}
+	for _, level in LEVELS do
+		if level.id == mapToday then
+			local daily = table.clone(level) :: any
+			daily.twist = day
+			table.insert(list, 1, daily)
+		end
+		table.insert(list, level)
+	end
+
 	local cards = {}
 	local pictures = false
 	local function drawPictures() -- модели строим, только когда игрок открыл уровни
@@ -213,7 +228,7 @@ function Menu.show(bag: Frame, panel): (boolean, string)
 			return
 		end
 		pictures = true
-		for i, level in LEVELS do
+		for i, level in list do
 			local view = Instance.new("ViewportFrame")
 			view.BackgroundTransparency = 1
 			view.Size = UDim2.new(1, 0, 1, -52)
@@ -237,7 +252,7 @@ function Menu.show(bag: Frame, panel): (boolean, string)
 			view.Parent = cards[i].button
 		end
 	end
-	for i, level in LEVELS do
+	for i, level in list do
 		local card = Instance.new("TextButton")
 		card.Name = "Level" .. i
 		card.Text = ""
@@ -249,19 +264,19 @@ function Menu.show(bag: Frame, panel): (boolean, string)
 		corner.Parent = card
 		local rim = Instance.new("UIStroke")
 		rim.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
-		rim.Color, rim.Thickness = cream, 4
+		rim.Color, rim.Thickness = if level.twist then Color3.fromRGB(255, 206, 78) else cream, if level.twist then 8 else 4
 		rim.Parent = card
 		local bar = panel(card, "Bar", 0, 0, 0, 0, ink, 0)
 		bar.Position, bar.Size, bar.ZIndex = UDim2.new(0, 0, 1, -58), UDim2.new(1, 0, 0, 58), 2
 		local name = label(bar, 3, 30, 22, cream)
-		name.Text, name.ZIndex = level.name, 3
+		name.Text, name.ZIndex = if level.twist then `Смена дня: {rule.name}` else level.name, 3
 		local stars = label(bar, 31, 24, 20, Color3.fromRGB(255, 206, 78))
-		stars.Text, stars.ZIndex = "☆☆☆", 3
+		stars.Text, stars.ZIndex = if level.twist then level.name else "☆☆☆", 3
 		card.Parent = page
 		card.Active = level.ready
 		card.Activated:Connect(function()
 			if level.ready then
-				started:Fire(false, level.id)
+				started:Fire(false, level.id, level.twist)
 			end
 		end)
 		cards[i] = { button = card, stars = stars }
@@ -271,12 +286,12 @@ function Menu.show(bag: Frame, panel): (boolean, string)
 		local size = gui.AbsoluteSize
 		local columns, best = 2, 0
 		for n = 2, 4 do
-			local fits = math.min(size.X / (n * 312 + 36), size.Y / (98 + math.ceil(#LEVELS / n) * 232), 1.6)
+			local fits = math.min(size.X / (n * 312 + 36), size.Y / (98 + math.ceil(#list / n) * 232), 1.6)
 			if fits > best then
 				columns, best = n, fits
 			end
 		end
-		local rows = math.ceil(#LEVELS / columns)
+		local rows = math.ceil(#list / columns)
 		local width, height = columns * 312 + 12, 74 + rows * 232
 		page.Size = UDim2.fromOffset(width, height)
 		friends.Position = UDim2.fromOffset(width - 162, 0)
@@ -291,9 +306,14 @@ function Menu.show(bag: Frame, panel): (boolean, string)
 	-- Звёзды за карту прямо на её кнопке.
 	local function drawStars()
 		local maps = PetData.view and PetData.view.maps
-		for i, level in LEVELS do
+		for i, level in list do
 			local best = maps and maps[level.id]
-			if best then
+			if level.twist then
+				local mine = PetData.view and PetData.view.twist
+				if mine and mine.day == day and mine.time > 0 then
+					cards[i].stars.Text = `Рекорд дня: {string.format("%.1f", mine.time)} с`
+				end
+			elseif best then
 				cards[i].stars.Text = string.rep("★", best.stars) .. string.rep("☆", 3 - best.stars)
 			end
 		end
@@ -374,9 +394,9 @@ function Menu.show(bag: Frame, panel): (boolean, string)
 	TweenService:Create(menu, TweenInfo.new(0.35, Enum.EasingStyle.Back), {
 		Position = UDim2.fromScale(0.5, 0.5),
 	}):Play()
-	local wantsRace, level = nil, nil
+	local wantsRace, level, twist = nil, nil, nil
 	if not newcomer then
-		wantsRace, level = started.Event:Wait()
+		wantsRace, level, twist = started.Event:Wait()
 	end
 	if stopScene then
 		stopScene()
@@ -387,7 +407,7 @@ function Menu.show(bag: Frame, panel): (boolean, string)
 	started:Destroy()
 	gui:Destroy()
 	StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.PlayerList, showPlayers)
-	return wantsRace == true, level or "dock"
+	return wantsRace == true, level or "dock", twist
 end
 
 return Menu

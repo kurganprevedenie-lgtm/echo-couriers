@@ -70,7 +70,7 @@ local maps: { [string]: any } = {
 }
 
 local NONE: { Wall } = {}
-local Level = { moving = NONE, clock = 0, icy = false, id = "dock", badge = maps.dock.badge, ids = { "dock", "moscow", "garden", "abyss", "village", "kitchen", "attic", "iceport", "volcano", "airport", "lunapark" }, size = 204, battery = Config.Battery, walls = walls, routes = routes, curves = {} :: { Curve }, rim = nil :: number?, firstRider = nil :: string? }
+local Level = { twist = nil :: string?, moving = NONE, clock = 0, icy = false, id = "dock", badge = maps.dock.badge, ids = { "dock", "moscow", "garden", "abyss", "village", "kitchen", "attic", "iceport", "volcano", "airport", "lunapark" }, size = 204, battery = Config.Battery, walls = walls, routes = routes, curves = {} :: { Curve }, rim = nil :: number?, firstRider = nil :: string? }
 
 -- Все персонажи со всех карт: по этому списку Cutscene проверяет имена моделей.
 Level.couriers = { village_courier = true } :: { [string]: boolean }
@@ -89,6 +89,7 @@ function Level.select(id: string)
 	Level.firstRider = map.firstRider
 	Level.size, Level.battery = Level.sizeOf(id), Level.batteryOf(id)
 	Level.icy = map.terrainAt ~= nil
+	Level.twist = nil -- правило «Смены дня» (Twist.luau) ставит Main после выбора карты
 	Level.tick(0)
 end
 

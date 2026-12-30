@@ -3,6 +3,7 @@ local Players = game:GetService("Players")
 local TweenService = game:GetService("TweenService")
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local Stars = require(Shared:WaitForChild("Stars"))
+local Twist = require(Shared:WaitForChild("Twist"))
 local PetData = require(script.Parent:WaitForChild("PetData"))
 local Sounds = require(script.Parent:WaitForChild("Sounds"))
 
@@ -53,6 +54,7 @@ end
 local timeLabel = label(200, 142, 380, 32, 25, CREAM)
 local bonus = label(200, 172, 380, 26, 18, GOLD)
 
+local friend = label(200, 200, 380, 24, 15, CREAM) -- лучшее время «Смены дня» у игроков на сервере
 local function seconds(value: number): string
 	return string.format("%.1f с", value)
 end
@@ -114,6 +116,22 @@ local function draw(s: Stars.Shift)
 	timeLabel.Text = if s.record then `Рекорд! {seconds(s.time)}` elseif s.before > 0 then `{seconds(s.time)} · рекорд {seconds(s.before)}` else seconds(s.time)
 	timeLabel.TextColor3 = if s.record then MINT else CREAM
 	bonus.Text = if s.coins > 0 then `Новые звёзды: +{s.coins} монет` else ""
+	friend.Text = ""
+	card.Size = UDim2.fromOffset(400, 196)
+	local twist = (s :: any).twist
+	if twist then
+		bonus.Text = if twist.keys > 0 then `Смена дня: +{twist.coins} монет, спин и ключ!` elseif twist.first then `Смена дня: +{twist.coins} монет и спин` else "Смена дня пройдена, завтра новая"
+		local name, best = nil, math.huge
+		for _, player in Players:GetPlayers() do
+			local time = player:GetAttribute("TwistTime")
+			if player ~= Players.LocalPlayer and type(time) == "number" and time > 0 and time < best then
+				name, best = player.DisplayName, time
+			end
+		end
+		local left = Twist.KEY_EVERY - twist.days % Twist.KEY_EVERY
+		friend.Text = if name then `{name}: {seconds(best)}` elseif twist.keys > 0 then "" else `До ключа смен дня: {left}`
+		card.Size = UDim2.fromOffset(400, 220)
+	end
 end
 
 -- Каждый кадр: можно ли показать итог.

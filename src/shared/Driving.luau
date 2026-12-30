@@ -2,6 +2,7 @@
 local Config = require("./Config")
 local Level = require("./Level")
 local Riders = require("./Riders")
+local Twist = require("./Twist")
 local VillageTerrain = require("./VillageTerrain")
 
 export type Body = { x: number, z: number, yaw: number, speed: number, crashes: number?, ride: Riders.Ride?, power: number?, dashTap: number?, dashReadyAt: number?, dashRemaining: number?, way: number? } -- way: куда машину несёт на льду
@@ -53,7 +54,7 @@ end
 -- Наибольшая скорость: персонаж, удары, турбо и слизь (Items.luau).
 local function speedLimit(body: Body): number
 	local ride = body.ride or Riders.get(nil)
-	return Config.Speed * ride.speed * (Config.CrashSpeed[math.min(body.crashes or 0, #Config.CrashSpeed)] or 1) * (body.power or 1)
+	return Config.Speed * Twist.speed(Level.twist) * ride.speed * (Config.CrashSpeed[math.min(body.crashes or 0, #Config.CrashSpeed)] or 1) * (body.power or 1)
 end
 
 function Driving.pressDash(body: Body, now: number): boolean
@@ -76,12 +77,13 @@ end
 
 -- На льду машина поворачивает нос сразу, а едет ещё немного по-старому. На дороге колёса быстро цепляются.
 local function drift(body: Body, dt: number): number
-	if not Level.icy then
+	local rink = Level.twist == "ice" -- «Смена дня»: скользко везде
+	if not Level.icy and not rink then
 		body.way = nil
 		return body.yaw
 	end
 	local way = body.way or body.yaw
-	local grip = if Level.terrainAt(body.x, body.z) == "ice" then Config.IceGrip else Config.RoadGrip
+	local grip = if Level.icy and Level.terrainAt(body.x, body.z) == "ice" then Config.IceGrip elseif rink then Config.RinkGrip else Config.RoadGrip
 	local diff = (body.yaw - way + math.pi) % (2 * math.pi) - math.pi
 	way += diff * (1 - math.exp(-grip * dt))
 	body.way = way
@@ -230,6 +232,9 @@ end
 function Driving.hitEcho(body: Body, ex: number, ez: number, eyaw: number): boolean
 	if Level.floating(body.x, body.z) or Level.floating(ex, ez) then
 		return false -- над кратером один пролетает над другим
+	end
+	if Twist.apart(Level.twist, Level.clock) then
+		return false -- один прыгнул, другой внизу
 	end
 	local halfW, halfL = Config.RobotWidth / 2, Config.RobotLength / 2
 	local rx, rz = body.x - ex, body.z - ez

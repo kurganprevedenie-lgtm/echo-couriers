@@ -17,6 +17,7 @@ local Season = require(Shared:WaitForChild("Season"))
 local Shop = require(Shared:WaitForChild("Shop"))
 local Stars = require(Shared:WaitForChild("Stars"))
 local Quests = require(Shared:WaitForChild("Quests"))
+local Twist = require(Shared:WaitForChild("Twist"))
 local Purchases = require(script.Parent:WaitForChild("Purchases"))
 local Rewards = require(script.Parent:WaitForChild("Rewards"))
 local Stats = require(script.Parent:WaitForChild("Stats"))
@@ -30,7 +31,7 @@ local SAVE_EVERY = 60
 
 type Session = {
 	profile: PetRules.Profile, saves: boolean, paid: boolean, passes: { [string]: boolean },
-	freeAt: number, tripAt: number, routes: { [number]: boolean }, map: string, time: number, crashes: number, honest: boolean, calls: number, callsAt: number, busy: boolean, closed: boolean, since: number, trips: number,
+	freeAt: number, tripAt: number, routes: { [number]: boolean }, map: string, time: number, crashes: number, honest: boolean, twist: number?, calls: number, callsAt: number, busy: boolean, closed: boolean, since: number, trips: number,
 }
 local sessions: { [Player]: Session } = {}
 
@@ -112,8 +113,12 @@ local function view(session: Session)
 	return {
 		coins = p.coins, free = p.free, keys = p.keys, pets = p.pets, worn = p.worn, trails = p.trails, trail = p.trail,
 		pity = p.pity, bought = p.bought, streak = p.streak, today = p.today, paid = session.paid, passes = session.passes,
-		trips = p.trips, maps = p.maps, friends = p.friends, calm = p.calm, quests = p.quests, skins = p.skins, skin = p.skin, season = p.season, signs = p.signs, opened = p.opened, slots = slots(session), saves = session.saves or STUDIO, stored = session.saves, nextFree = math.max(session.freeAt - os.clock(), 0),
+		trips = p.trips, maps = p.maps, friends = p.friends, calm = p.calm, quests = p.quests, twist = p.twist, skins = p.skins, skin = p.skin, season = p.season, signs = p.signs, opened = p.opened, slots = slots(session), saves = session.saves or STUDIO, stored = session.saves, nextFree = math.max(session.freeAt - os.clock(), 0),
 	}
+end
+
+local function today(): number
+	return os.time() // 86400
 end
 
 local function announce(player: Player, session: Session, extra: any?)
@@ -132,15 +137,12 @@ local function announce(player: Player, session: Session, extra: any?)
 	player:SetAttribute("Trail", session.profile.trail)
 	player:SetAttribute("Skin", session.profile.skin)
 	player:SetAttribute("Calm", session.profile.calm)
+	player:SetAttribute("TwistTime", if session.profile.twist.day == today() then session.profile.twist.time else 0) -- рекорд «Смены дня» видят друзья
 	player:SetAttribute("Sign", Collections.badges(session.profile.trails, session.profile.signs))
 	if session.saves then
 		Stats.progress(player, session.profile)
 	end
 	push:FireClient(player, view(session), extra)
-end
-
-local function today(): number
-	return os.time() // 86400
 end
 
 local function ownsPass(player: Player, item: Shop.Item): boolean
@@ -219,6 +221,7 @@ local function join(player: Player)
 	}
 	sessions[player] = session
 	Quests.roll(session.profile.quests, today())
+	Twist.roll(session.profile.twist, today())
 	local gift = PetRules.daily(session.profile, today(), vip(session))
 	announce(player, session, { gift = gift, streak = session.profile.streak, sets = Collections.collect(session.profile.pets, session.profile.trails) })
 end
@@ -326,7 +329,22 @@ function actions.trip(player, session, map, route, report)
 	if route == 1 or map ~= session.map then
 		session.routes, session.map = {}, map
 		session.time, session.crashes, session.honest = 0, 0, route == 1
+		-- «Смена дня»: номер дня, если карта правда сегодняшняя. Минута после полуночи: ещё вчерашняя.
+		session.twist = nil
+		if type(report) == "table" and report.twist == true then
+			for _, day in { today(), (os.time() - 60) // 86400 } do
+				if Twist.pick(day, Level.ids) == map then
+					session.twist = day
+					break
+				end
+			end
+		end
 	end
+	-- Обычную смену и «Смену дня» не смешиваем.
+	if (type(report) == "table" and report.twist == true) ~= (session.twist ~= nil) then
+		session.honest = false
+	end
+	local faster = if session.twist then Twist.speed(select(2, Twist.pick(session.twist, Level.ids)).id) else nil
 	if session.routes[route] then
 		return nil
 	end
@@ -335,7 +353,7 @@ function actions.trip(player, session, map, route, report)
 	session.trips += 1
 	Friends.meet(session.profile.friends, map, route)
 	local happened: { any } = { { "trip", 1, map } }
-	if Stars.honest(map, route, report, wall) then
+	if Stars.honest(map, route, report, wall, faster) then
 		if report.crashes == 0 then
 			table.insert(happened, { "clean", 1 })
 		end
@@ -362,7 +380,14 @@ function actions.trip(player, session, map, route, report)
 			xp += Season.XP.shift
 		end
 		if all and session.honest then
-			shift = Stars.finish(session.profile.maps, map, session.time, session.crashes)
+			if session.twist then
+				-- Правило меняет езду, поэтому звёзды и рекорд карты не трогаем: у смены дня свои.
+				local result = PetRules.twist(session.profile, session.twist, session.time, Stars.limit(map))
+				shift = { map = map, stars = Stars.count(map, session.time, session.crashes), time = math.floor(session.time * 10 + 0.5) / 10, crashes = session.crashes,
+					record = result.record, before = result.before, fresh = 0, coins = 0, twist = result }
+			else
+				shift = Stars.finish(session.profile.maps, map, session.time, session.crashes)
+			end
 			table.insert(happened, { "stars", shift.stars })
 			session.profile.coins += shift.coins -- за новую звезду, один раз и сверх дневного предела
 		end
@@ -370,7 +395,7 @@ function actions.trip(player, session, map, route, report)
 	local got = PetRules.earn(session.profile, base, vip(session))
 	Stats.coins(player, got, session.profile.coins, "trip")
 	if shift then
-		Stats.event(player, "ShiftStars", `{map} {shift.stars}`, shift.time)
+		Stats.event(player, if session.twist then "TwistStars" else "ShiftStars", `{map} {shift.stars}`, shift.time)
 	end
 	local quest = PetRules.quest(session.profile, happened)
 	xp += if quest then #quest.texts * Season.XP.quest else 0
