@@ -2,7 +2,9 @@
 -- Двигаем детали по именам из Characters/README.md: Head, Arm_L, Arm_R и груз в руках.
 -- Персонажа с другими именами деталей танцует целиком, поэтому новая модель не сломается.
 -- У персонажей остальных карт: GardenDances.luau, MoscowDances.luau, AbyssDances.luau.
-local Level = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("Level"))
+local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
+local Level = require(Shared:WaitForChild("Level"))
+local Gait = require(Shared:WaitForChild("Gait"))
 
 local Dances = {}
 
@@ -20,6 +22,8 @@ export type Pose = {
 	cable: CFrame?,
 	wingL: CFrame?,
 	wingR: CFrame?,
+	legL: CFrame?, -- ноги. Не заданы: шагают сами, когда персонаж идёт
+	legR: CFrame?,
 	extra: CFrame?, -- голубь, руль, спутник: крутится вокруг своей середины
 	shake: number?, -- насколько трясётся камера
 }
@@ -318,6 +322,25 @@ function Dances.rig(model: Model, show: Show, stage: CFrame): (t: number) -> Pos
 		end
 	end
 
+	-- Ноги отдельно не названы: узнаём их по месту. Нужны обе, иначе это не ноги.
+	local tall = 0
+	for _, p in parts do
+		tall = math.max(tall, p.rest.Y + p.part.Size.Y / 2)
+	end
+	local legs: { [string]: { any } } = { legL = {}, legR = {} }
+	for _, p in parts do
+		if not p.group and p.part.Transparency < 1 then
+			local r, u, l, s = p.rest.RightVector, p.rest.UpVector, p.rest.LookVector, p.part.Size
+			local half = (math.abs(r.X) * s.X + math.abs(u.X) * s.Y + math.abs(l.X) * s.Z) / 2
+			local top = p.rest.Y + (math.abs(r.Y) * s.X + math.abs(u.Y) * s.Y + math.abs(l.Y) * s.Z) / 2
+			local side = Gait.side(p.rest.X, half, top, tall)
+			if side then
+				table.insert(legs[side], { p = p, top = top })
+			end
+		end
+	end
+	local walks = #legs.legL > 0 and #legs.legR > 0
+
 	-- Вокруг каких точек крутятся части: шея, плечи, петля крышки.
 	local joint: { [string]: Vector3 } = {}
 	if extraAt then
@@ -350,6 +373,17 @@ function Dances.rig(model: Model, show: Show, stage: CFrame): (t: number) -> Pos
 		joint.lid = lid.at + Vector3.new(0, -lid.size.Y * 0.4, lid.size.Z * 0.45)
 	end
 
+	if walks then
+		for side, list in legs do
+			local x, z, hip = 0, 0, 0
+			for _, leg in list do
+				leg.p.group = side
+				x, z, hip = x + leg.p.rest.X / #list, z + leg.p.rest.Z / #list, math.max(hip, leg.top)
+			end
+			joint[side] = Vector3.new(x, hip, z)
+		end
+	end
+
 	local function around(name: string, pose: CFrame?): CFrame
 		local at = joint[name]
 		if not pose then
@@ -358,10 +392,41 @@ function Dances.rig(model: Model, show: Show, stage: CFrame): (t: number) -> Pos
 		return if at then CFrame.new(at) * pose * CFrame.new(-at) else pose
 	end
 
+	-- Шаг считаем по тому, сколько персонаж прошёл с прошлого кадра. В прыжке и стоя ноги спокойны.
+	local before: { t: number, at: Vector3 }? = nil
+	local phase, power = 0, 0
+	local function step(t: number, root: CFrame): (CFrame?, CFrame?)
+		if not walks then
+			return nil, nil
+		end
+		local at = root.Position
+		if before and t > before.t then
+			local dt = t - before.t
+			local way = ((at - before.at) * Vector3.new(1, 0, 1)).Magnitude
+			if way < 4 then
+				phase += way * 6.4 / math.max(tall, 1)
+				local want = if at.Y - stage.Y > tall * 0.3 then 0 else math.clamp(way / dt / tall, 0, 1)
+				power += (want - power) * (1 - math.exp(-10 * dt))
+			end
+		else
+			power = 0
+		end
+		before = { t = t, at = at }
+		if power < 0.02 then
+			return nil, nil
+		end
+		local g = Gait.pose(phase, power, true)
+		return CFrame.new(0, g.liftL * tall, 0) * CFrame.Angles(g.legL, 0, 0), CFrame.new(0, g.liftR * tall, 0) * CFrame.Angles(g.legR, 0, 0)
+	end
+
 	return function(t: number): Pose
 		local pose = show.dance(t, math.max(t - START, 0) / show.beat)
 		local root = stage * pose.root
 		local prop = around("prop", pose.prop)
+		local legL, legR = pose.legL, pose.legR
+		if not legL then
+			legL, legR = step(t, root)
+		end
 		local groups = {
 			head = around("head", pose.head),
 			armL = around("armL", pose.armL),
@@ -370,6 +435,8 @@ function Dances.rig(model: Model, show: Show, stage: CFrame): (t: number) -> Pos
 			lid = prop * around("lid", pose.lid),
 			peek = prop * around("peek", pose.peek),
 			cable = around("cable", pose.cable),
+			legL = around("legL", legL),
+			legR = around("legR", legR),
 			wingL = around("wingL", pose.wingL),
 			wingR = around("wingR", pose.wingR),
 			extra = prop * around("extra", pose.extra),

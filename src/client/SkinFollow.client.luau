@@ -7,7 +7,9 @@ local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local SkinModel = require(Shared:WaitForChild("SkinModel"))
 local CarMotion = require(Shared:WaitForChild("CarMotion"))
 local CarPaint = require(Shared:WaitForChild("CarPaint"))
+local Pace = require(Shared:WaitForChild("Pace"))
 local CarLook = require(script.Parent:WaitForChild("CarLook"))
+local MapLight = require(script.Parent:WaitForChild("MapLight"))
 
 local world = workspace:WaitForChild("EchoCouriersWorld", math.huge)
 local FLOOR = CFrame.new(0, -1.5, 0) -- пол на 1.5 studs ниже центра робота
@@ -195,7 +197,10 @@ local function roll(crew: Crew)
 	end
 end
 
+local pace = Pace.new()
 RunService.RenderStepped:Connect(function(dt)
+	local weak = Pace.feed(pace, dt)
+	local dark = MapLight.dark()
 	local now = os.clock()
 	local map = world:GetAttribute("Level") or "dock"
 	for _, crew in crews do
@@ -207,6 +212,7 @@ RunService.RenderStepped:Connect(function(dt)
 			roll(crew)
 		end
 		CarLook.update(crew.look, m, map)
+		CarLook.lights(crew.look, m, dark, weak)
 	end
 	-- Эхо только кренится, поэтому считаем его прямо здесь.
 	for child in echoes do
