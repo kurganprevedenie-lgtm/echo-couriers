@@ -137,11 +137,39 @@ function Level.nearCurve(x: number, z: number): (number, number, number)
 	return best, nx, nz
 end
 
+-- Стены по клеткам: в Москве их больше шестисот, а рядом с машиной всего несколько.
+local CELL, REACH = 16, 4 -- размер клетки и до какого расстояния от точки клетки достаточно
+local WIDE = 4096 -- строка клеток в одном числе
+local cells: { [{ Wall }]: { [number]: { Wall } } } = {}
+local NONE: { Wall } = {}
+
+local function wallsNear(x: number, z: number, radius: number): { Wall }
+	local all = Level.walls
+	if radius > REACH then
+		return all
+	end
+	local grid = cells[all]
+	if not grid then
+		grid = {}
+		for _, wall in all do
+			for i = (wall.x - wall.w / 2 - REACH) // CELL, (wall.x + wall.w / 2 + REACH) // CELL do
+				for j = (wall.z - wall.d / 2 - REACH) // CELL, (wall.z + wall.d / 2 + REACH) // CELL do
+					local key = i * WIDE + j
+					grid[key] = grid[key] or {}
+					table.insert(grid[key], wall)
+				end
+			end
+		end
+		cells[all] = grid
+	end
+	return grid[(x // CELL) * WIDE + z // CELL] or NONE
+end
+
 function Level.blocked(x: number, z: number, radius: number): boolean
 	if (Level.rim or Level.curves[1]) and (Level.nearCurve(x, z)) < radius then
 		return true
 	end
-	for _, wall in Level.walls do
+	for _, wall in wallsNear(x, z, radius) do
 		local dx = math.max(math.abs(x - wall.x) - wall.w / 2, 0)
 		local dz = math.max(math.abs(z - wall.z) - wall.d / 2, 0)
 		if dx * dx + dz * dz < radius * radius then
