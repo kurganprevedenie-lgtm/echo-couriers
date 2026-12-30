@@ -309,7 +309,6 @@ local function shiftOk()
 				if Driving.hitEcho(car, ex, ez, eyaw) and not parked and clock >= echo.hitUntil then
 					hits += 1
 					car.crashes = hits + crashes
-					battery -= Config.HitCost
 					echo.hitUntil = clock + Config.HitCooldown
 				end
 			end

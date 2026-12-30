@@ -443,15 +443,14 @@ local function drive(dt: number)
 	end
 
 	for _, echo in echoes do
-		-- Эхо всегда твёрдое. Доехавшее тоже, но заряд не отнимает.
+		-- Эхо всегда твёрдое. Доехавшее тоже, но удар об него не считается.
 		local ex, ez, eyaw, parked = moveEcho(echo)
 		local hitEcho = not Items.active(effects, "phantom", clock) and Driving.hitEcho(body, ex, ez, eyaw)
 		if hitEcho then
 			body.dashRemaining = 0
 		end
 		if hitEcho and not parked and not Items.active(effects, "shield", clock) and clock >= echo.hitUntil then
-			battery -= Config.HitCost
-			Ui.addSeconds(-Config.HitCost)
+			Sounds.hit() -- секунд удар не стоит: машина мнётся, а после пятого взрывается
 			echo.hitUntil = clock + Config.HitCooldown
 			hitUntil = echo.hitUntil
 			Silly.grumble(echo.robot)

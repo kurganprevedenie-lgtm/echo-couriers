@@ -2,7 +2,7 @@
 return {
 	-- Меню и поездка
 	["ЭХО-КУРЬЕРЫ"] = "ECHO COURIERS",
-	["Вези посылку по зелёной стрелке.\nТвои прошлые поездки едут рядом и мешают.\nКружок на полу даёт секунды, удар об эхо отнимает.\nПять ударов, и машина взорвётся.\nПроехал впритирку к эху и не задел: монеты.\nW: газ, W × 2: рывок, S: тормоз, A/D: поворот, R: на старт\nТелефон: зажми край экрана"] = "Follow the green arrow with your parcel.\nYour past trips drive along and get in the way.\nFloor circles add seconds, hitting an echo takes them.\nFive hits and the car blows up.\nPass close to an echo without touching it: coins.\nW: gas, W × 2: dash, S: brake, A/D: turn, R: restart trip\nPhone: hold a side of the screen",
+	["Вези посылку по зелёной стрелке.\nТвои прошлые поездки едут рядом и мешают.\nКружок на полу даёт секунды.\nПять ударов, и машина взорвётся.\nПроехал впритирку к эху и не задел: монеты.\nW: газ, W × 2: рывок, S: тормоз, A/D: поворот, R: на старт\nТелефон: зажми край экрана"] = "Follow the green arrow with your parcel.\nYour past trips drive along and get in the way.\nFloor circles add seconds.\nFive hits and the car blows up.\nPass close to an echo without touching it: coins.\nW: gas, W × 2: dash, S: brake, A/D: turn, R: restart trip\nPhone: hold a side of the screen",
 	["Начать смену"] = "Start shift", ["Уровни"] = "Levels", ["УРОВНИ"] = "LEVELS", ["Гонка"] = "Race", ["Облава"] = "Chase",
 	["Тряска и вспышки: есть"] = "Shake and flashes: on", ["Тряска и вспышки: нет"] = "Shake and flashes: off",
 	["Как играть"] = "How to play", ["скоро"] = "soon", ["Назад"] = "Back", ["Питомцы"] = "Pets",
@@ -13,7 +13,7 @@ return {
 	["Коснись: поехали"] = "Tap to go", ["W: газ · A/D: поворот · S: тормоз"] = "W: gas · A/D: turn · S: brake",
 	["Держи газ!"] = "Hold the gas!", ["Поворот"] = "Turn", ["Это эхо. Так ехал ты! Не врежься"] = "It's your echo. Don't crash into it!",
 	["Вези к зелёной стрелке"] = "Follow the green arrow", ["Кружок на полу: +{} секунд"] = "Floor circle: +{} seconds",
-	["Дважды: рывок!"] = "Twice: dash!", ["Ой! Удар об эхо: −{} с"] = "Ouch! Echo hit: −{} s", ["Коснись экрана: поехали!"] = "Tap the screen to go!",
+	["Дважды: рывок!"] = "Twice: dash!", ["Ой! {} ударов, и взрыв"] = "Ouch! {} hits and boom", ["Коснись экрана: поехали!"] = "Tap the screen to go!",
 	["Держи палец слева или справа"] = "Hold left or right side", ["Два пальца сразу: тормоз"] = "Two fingers: brake",
 	["Подарок курьеру!"] = "A gift for you!", ["Открыть"] = "Open", ["Потом"] = "Later",
 	["Следующий уровень\n{}"] = "Next level\n{}", ["Едем: {}"] = "Next stop: {}", ["{}!"] = "{}!", ["✅ {}"] = "✅ {}", ["Дальше: любая кнопка"] = "Press any key",

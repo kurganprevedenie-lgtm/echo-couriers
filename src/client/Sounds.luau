@@ -2,7 +2,6 @@ local SoundService = game:GetService("SoundService")
 local TweenService = game:GetService("TweenService")
 local Debris = game:GetService("Debris")
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
-local Config = require(Shared:WaitForChild("Config"))
 local Level = require(Shared:WaitForChild("Level"))
 local SoundFx = require(script.Parent:WaitForChild("SoundFx"))
 
@@ -74,6 +73,12 @@ end
 
 local previous = nil
 
+-- Удар об эхо.
+function Sounds.hit()
+	SoundFx.crash()
+	pulse(signal, 0.57, 0.28, 0.14)
+end
+
 function Sounds.update(view)
 	local last = previous
 	previous = view
@@ -94,11 +99,7 @@ function Sounds.update(view)
 	elseif last.state == "over" and view.state == "ready" then
 		Sounds.start()
 	elseif view.state == "drive" then
-		-- Обычный расход за кадр ограничен 0,1 с. Удар сразу снимает HitCost.
-		if last.battery - view.battery >= Config.HitCost then
-			SoundFx.crash()
-			pulse(signal, 0.57, 0.28, 0.14)
-		elseif last.state == "ready" then
+		if last.state == "ready" then
 			SoundFx.tripStart(view.size or 1)
 		end
 		-- Последние пять секунд тикают.

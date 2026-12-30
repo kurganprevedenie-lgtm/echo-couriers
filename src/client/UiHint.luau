@@ -15,7 +15,7 @@ local HINTS: { [string]: Hint } = {
 	cell = { text = "" }, -- секунды у каждой карты свои, текст ниже
 	dash = { keys = { "W", "W" }, text = "Дважды: рывок!" },
 	trick = { text = "Проедь впритирку к эху: монеты!" },
-	hit = { text = `Ой! Удар об эхо: −{Config.HitCost} с`, color = RED },
+	hit = { text = `Ой! {Config.MaxCrashes} ударов, и взрыв`, color = RED },
 }
 local TOUCH: { [string]: Hint } = {
 	go = { text = "Коснись экрана: поехали!" },
