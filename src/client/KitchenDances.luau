@@ -122,8 +122,8 @@ return function(kit)
 			local dry = bump(t, 2.6, 3.7)
 			local party = ramp(t, 3.8, 4)
 			return {
-				root = move(14 * (1 - e), 0.8 * swim + math.sin(t * 5) * 0.15 * swim + bump(t, 1.4, 1.8) * 1.6 - dive * 3 + bump(t, 2.3, 2.8) * 1.4 + party * hop(b) * 0.9, 0)
-					* turn(-swim * 0.9, (1 - ramp(t, 1.2, 1.6)) * PI / 2 + dry * math.sin(t * 34) * 0.2, 0),
+				root = move(14 * (1 - e), 0.8 * swim + math.sin(t * 5) * 0.15 * swim + bump(t, 1.2, 1.9) * 1.8 + dive * 1.6 + bump(t, 2.3, 2.8) * 1.4 + party * hop(b) * 0.9, 0)
+					* turn(-swim * 0.9 - dive * 0.9, (1 - ramp(t, 1.2, 1.6)) * PI / 2 + dry * math.sin(t * 34) * 0.2, 0),
 				head = turn(swim * 0.7, dry * math.sin(t * 34 + 1) * 0.3, party * math.sin(b * PI) * 0.12),
 				armL = turn(swim * math.sin(t * 8) * 1.2, 0, 0),
 				armR = turn(-swim * math.sin(t * 8) * 1.2 + party * hop(b) * 0.4, 0, 0),
@@ -164,7 +164,7 @@ return function(kit)
 			local blast = bump(t, 3.5, 4.5)
 			local party = ramp(t, 4.5, 4.7)
 			return {
-				root = move(-16 * (1 - e), solo * hop(b) * 0.4 + party * hop(b) * 0.9 + blast * 0.8, blast * 2) * turn(slide * 0.5 + blast * 0.5, -(1 - ramp(t, 0.6, 1.1)) * PI / 2 + solo * math.sin(b * PI / 4) * 0.5, solo * math.sin(b * PI) * 0.06),
+				root = move(-16 * (1 - e), solo * hop(b) * 0.4 + party * hop(b) * 0.9 + blast * 0.8 + slide * 0.7, blast * 2) * turn(slide * 0.5 + blast * 0.5, -(1 - ramp(t, 0.6, 1.1)) * PI / 2 + solo * math.sin(b * PI / 4) * 0.5, solo * math.sin(b * PI) * 0.06),
 				head = turn(-solo * hop(b) * 0.55 + blast * 0.3, 0, solo * math.sin(b * PI) * 0.12),
 				armL = turn(0, 0, solo * math.sin(t * 10) * 0.12),
 				armR = turn(solo * math.sin(t * 24) * 0.16, 0, 0),

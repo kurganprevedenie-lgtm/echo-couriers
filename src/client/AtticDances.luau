@@ -39,7 +39,7 @@ return function(kit)
 			local bow = bump(t, 4.6, 5.8)
 			local sway = math.sin(b * PI) * ramp(t, 1.2, 1.5)
 			return {
-				root = move(14 * (1 - e) + math.sin(spin * PI * 2) * 1.4, 0.12 + bump(t, 1.4, 4.3) * 0.35, (math.cos(spin * PI * 2) - 1) * 0.6)
+				root = move(14 * (1 - e) + math.sin(spin * PI * 2) * 1.4, 0.12 + bump(t, 1.4, 4.3) * 0.35 + bow * 0.25, (math.cos(spin * PI * 2) - 1) * 0.6)
 					* turn(-bow * 0.4, (1 - e) * PI * 2 + spin * PI * 10, sway * 0.05),
 				head = turn(-bow * 0.3, 0, sway * 0.12),
 				armL = turn(0, 0, bow * 0.5 - bump(t, 1.4, 4.3) * 0.35),
@@ -150,9 +150,10 @@ return function(kit)
 			local bob = math.exp(-since * 2.4) * math.sin(since * 16) * live
 			local juggle = live * (1 - ramp(t, 3.3, 3.6))
 			local flip = ramp(t, 3.6, 4.5)
+			local edge = math.abs(math.sin((1 - e) * PI * 4)) -- на ребре кубик выше, иначе угол уходит в пол
 			return {
-				root = move(14 * (1 - e) + math.sin(b * PI / 2) * 0.9 * juggle, hop(b) * 0.45 * live + bump(t, 3.6, 4.5) * 2.6, 0)
-					* move(0, 2.4, 0) * turn(0, 0, (1 - e) * -PI * 2 + flip * PI * 2) * move(0, -2.4, 0),
+				root = move(14 * (1 - e) + math.sin(b * PI / 2) * 0.9 * juggle, edge * 0.9 + hop(b) * 0.45 * live + bump(t, 3.6, 4.5) * 2.6, 0)
+					* move(0, 3, 0) * turn(0, 0, (1 - e) * -PI * 2 + flip * PI * 2) * move(0, -3, 0),
 				head = move(0, math.max(bob, 0) * 0.5, 0) * turn(bob * 0.2, 0, bob * 0.35),
 				armL = turn(juggle * (0.7 + 0.6 * math.sin(t * 11)) + ramp(t, 4.5, 4.7) * 1.6, 0, 0),
 				armR = turn(juggle * (0.7 - 0.6 * math.sin(t * 11)) + ramp(t, 4.5, 4.7) * 1.6, 0, 0),
