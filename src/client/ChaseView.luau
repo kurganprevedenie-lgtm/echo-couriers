@@ -19,7 +19,9 @@ local function new(parent: Instance, shape: Enum.PartType, size: Vector3, at: CF
 	p.Color = color
 	p.Material = material or M.SmoothPlastic
 	p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch = true, false, false, false
-	p.CastShadow = p.Material ~= M.Neon and math.max(size.X, size.Y, size.Z) > 5
+	-- Мелочь, свет и плоские детали тени не дают: телефону легче, а разницы не видно.
+	local flat = math.min(size.X, size.Y, size.Z) <= 1 -- разметка, полоски и доски на крышах
+	p.CastShadow = p.Material ~= M.Neon and math.max(size.X, size.Y, size.Z) > 5 and not flat
 	p.Parent = parent
 	return p
 end

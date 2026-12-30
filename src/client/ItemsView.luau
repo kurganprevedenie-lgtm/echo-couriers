@@ -22,7 +22,7 @@ local function part(model: Model, shape: string, size: Vector3, at: CFrame, colo
 	p.Material = if glow then Enum.Material.Neon else Enum.Material.SmoothPlastic
 	p.Transparency = alpha or 0
 	p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch = true, false, false, false
-	p.CastShadow = not glow
+	p.CastShadow = false -- предмет крутится, тень пришлось бы считать каждый кадр. Место на земле показывает кольцо
 	p.Parent = model
 end
 
