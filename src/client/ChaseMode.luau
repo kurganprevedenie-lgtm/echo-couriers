@@ -11,6 +11,7 @@ local SoundService = game:GetService("SoundService")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Chase = require(Shared:WaitForChild("Chase"))
 local Drones = require(Shared:WaitForChild("ChaseDrones"))
+local Sky = require(Shared:WaitForChild("ChaseSky"))
 local Places = require(Shared:WaitForChild("ChasePlaces"))
 local Rules = require(Shared:WaitForChild("ChaseRules"))
 local Config = require(Shared:WaitForChild("Config"))
@@ -22,6 +23,7 @@ local Theme = require(Shared:WaitForChild("Theme"))
 local ChaseCity = require(script.Parent:WaitForChild("ChaseCity"))
 local ChaseDroneView = require(script.Parent:WaitForChild("ChaseDroneView"))
 local calm = require(script.Parent:WaitForChild("ChaseCalm"))
+local ChaseWeather = require(script.Parent:WaitForChild("ChaseWeather"))
 local ChaseFx = require(script.Parent:WaitForChild("ChaseFx"))
 local ChaseGadgets = require(script.Parent:WaitForChild("ChaseGadgets"))
 local ChaseHud = require(script.Parent:WaitForChild("ChaseHud"))
@@ -129,6 +131,7 @@ function ChaseMode.run()
 	robot.Parent = world
 	local smoke = Effects.smoke(robot)
 	local fx = ChaseFx.new(world)
+	local weather, sky = ChaseWeather.new(world), nil :: Sky.Sky?
 	local showBars = ChaseHud.bars(robot)
 	local gadgets = ChaseGadgets.new(world, function(kind)
 		return ChaseParcels.model(kind, 0.6)
@@ -344,6 +347,12 @@ function ChaseMode.run()
 		pocket, errand, jump = nil, nil, nil
 		score = Rules.new()
 		fx.clear()
+		-- Погода каждый раунд новая. Только вид: езда та же.
+		local today = Sky.pick(sky and sky.id, rng:NextNumber())
+		sky = today
+		weather.set(today)
+		city.light(today.light)
+		fx.lamps(today.lamps)
 		path.clear()
 		showDelivered(0)
 		for _ = 1, dronesNow() do
@@ -736,6 +745,9 @@ function ChaseMode.run()
 	local LEVEL_KEYS = { [Enum.KeyCode.One] = 1, [Enum.KeyCode.Two] = 2, [Enum.KeyCode.Three] = 3 }
 	local function begin()
 		state, countdown = "count", 2.1
+		if sky then
+			say(`В городе {sky.name}`, 2)
+		end
 		note = ""
 	end
 	pad = ChasePad.new(connections, {
@@ -1016,6 +1028,7 @@ function ChaseMode.run()
 		showStack(load, robot.CFrame, lean)
 		showDrones(pack, state == "drive")
 		showPlaces(spots, focus)
+		weather.update(focus, dt)
 		city.update(focus, if has("hush") then 1 else Chase.alert(delivered), dt)
 		showEvent(spots.event, clock)
 		local bars: { ChaseHud.Bar } = {}

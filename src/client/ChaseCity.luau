@@ -19,6 +19,7 @@ local ChaseCity = {}
 export type City = {
 	at: (number, number) -> Folder, -- квартал, где стоит точка
 	decorate: () -> (),
+	light: ({ number }) -> (), -- общий свет раунда, его ставит погода
 	update: (Vector3, number, number) -> (), -- куда смотрит камера, тревога, секунды кадра
 }
 
@@ -209,7 +210,7 @@ function ChaseCity.new(world: Instance): City
 	end
 
 	local calm, angry = rgb(205, 206, 226), rgb(236, 176, 176)
-	local tint = 0
+	local tint, fresh = 0, true
 	local shift = 0
 
 	return {
@@ -271,6 +272,9 @@ function ChaseCity.new(world: Instance): City
 				wake(q)
 			end
 		end,
+		light = function(c)
+			calm, fresh = rgb(c[1], c[2], c[3]), true
+		end,
 		update = function(focus, alert, dt)
 			local t = os.clock()
 			for _, q in quarters do
@@ -290,7 +294,8 @@ function ChaseCity.new(world: Instance): City
 			end
 			-- Свет теплеет и краснеет с тревогой. Плавно и слабо: дорогу должно быть видно всегда.
 			local want = (alert - 1) / 4
-			if math.abs(want - tint) > 0.002 then
+			if fresh or math.abs(want - tint) > 0.002 then
+				fresh = false
 				tint += (want - tint) * math.min(dt * 1.5, 1)
 				local color = calm:Lerp(angry, tint)
 				Lighting.Ambient, Lighting.OutdoorAmbient = color, color

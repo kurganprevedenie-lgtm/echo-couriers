@@ -105,7 +105,7 @@ function ChaseFx.new(world: Instance)
 	type Flight = { model: Model, from: Vector3, to: Vector3, age: number }
 	local flights: { Flight } = {}
 	local landed: ((number) -> ())? = nil
-	local zoom = 1
+	local zoom, glow = 1, 1
 	local party: ((number) -> ())? = nil
 	local partyAge = 0
 	local beepAt = 0
@@ -125,6 +125,10 @@ function ChaseFx.new(world: Instance)
 
 	return {
 		clear = clear,
+		-- Фары ярче в дождь и туман: 1 обычные, 1.6 самые яркие.
+		lamps = function(k: number)
+			glow = k
+		end,
 
 		-- Проданный груз летит на поддоны по одной коробке. land(n): сколько коробок ещё в воздухе.
 		sell = function(kinds: { string }, from: Vector3, first: number, land: (number) -> ())
@@ -166,7 +170,7 @@ function ChaseFx.new(world: Instance)
 				local s = if n == 1 then -1 else 1
 				for k, p in beam do
 					p.CFrame = flat * CFrame.new(s * 0.9, 0.36 + 0.03 * k, if k == 1 then -7.4 else -5) * CFrame.Angles(0, -s * 0.08, 0)
-					p.Transparency = if look.air then 1 elseif k == 1 then 0.82 else 0.72
+					p.Transparency = if look.air then 1 elseif k == 1 then 1 - 0.18 * glow else 1 - 0.28 * glow
 				end
 			end
 
