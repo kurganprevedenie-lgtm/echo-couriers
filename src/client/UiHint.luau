@@ -13,6 +13,7 @@ local HINTS: { [string]: Hint } = {
 	goal = { text = "Вези к зелёной стрелке" },
 	cell = { text = `Кружок на полу: +{Config.CellBonus} секунд` },
 	dash = { keys = { "W", "W" }, text = "Дважды: рывок!" },
+	trick = { text = "Проедь впритирку к эху: монеты!" },
 	hit = { text = `Ой! Удар об эхо: −{Config.HitCost} с`, color = RED },
 }
 local TOUCH: { [string]: Hint } = {

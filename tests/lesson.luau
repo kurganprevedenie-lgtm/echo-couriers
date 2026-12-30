@@ -54,10 +54,15 @@ assert(Lesson.update(l, moment("drive", 3, { touch = true }), 0.1) == "brake")
 assert(Lesson.update(l, moment("drive", 3), 0.1) == "dash")
 Lesson.update(l, moment("drive", 3, { dashing = true }), 0.1)
 assert(Lesson.update(l, moment("drive", 3), 0.1) == nil)
-assert(Lesson.update(l, moment("ready", 4), 0.1) == nil and Lesson.update(l, moment("drive", 4), 0.1) == nil)
+assert(Lesson.update(l, moment("ready", 4), 0.1) == "trick" and Lesson.update(l, moment("drive", 4), 0.1) == nil)
+assert(Lesson.update(l, moment("ready", 5), 0.1) == nil, "про трюк говорим один раз")
 
--- Опытный игрок и гонка: ничего.
+-- Опытному игроку один раз про трюк, во второй поездке. Уже сделал трюк или гонка: ничего.
 l = Lesson.new(false)
+assert(Lesson.update(l, moment("ready", 1), 0.1) == nil and Lesson.update(l, moment("ready", 2, { race = true }), 0.1) == nil)
+assert(Lesson.update(l, moment("ready", 2), 0.1) == "trick" and Lesson.update(l, moment("drive", 2), 0.1) == nil and Lesson.update(l, moment("ready", 3), 0.1) == nil)
+l = Lesson.new(false)
+l.done.trick = true
 for route = 1, 8 do for _, state in { "ready", "drive" } do assert(Lesson.update(l, moment(state, route, { hit = true }), 0.1) == nil) end end
 assert(not Lesson.freeTime(l, 1, false) and not Lesson.invites(l, view(), 3, "ready", false))
 assert(Lesson.update(Lesson.new(true), moment("drive", 1, { race = true }), 0.1) == nil)

@@ -2,6 +2,8 @@
 local Stars = require("../src/shared/Stars")
 local Level = require("../src/shared/Level")
 local Rules = require("../src/shared/PetRules")
+local Riders = require("../src/shared/Riders")
+local Config = require("../src/shared/Config")
 
 for _, id in Level.ids do
 	local par = Stars.PAR[id]
@@ -12,6 +14,11 @@ for _, id in Level.ids do
 		local fast = Stars.fastest(id, route)
 		assert(fast > 0.3 and fast < 10, id .. route)
 		assert(Stars.honest(id, route, { time = fast + 1, crashes = 0 }, fast + 3))
+		-- Доставка с турбо, рывками и пропущенной сценой обязана засчитаться: раньше она пропадала вместе со звёздами.
+		local ride = Riders.get(Level.routesOf(id)[route].id)
+		local best = fast * Stars.FASTEST / (ride.speed * 1.4 * 1.2)
+		assert(Stars.honest(id, route, { time = best, crashes = 0 }, best + Config.CheerTime + 0.5), id .. route .. ": честная быстрая езда не засчитана")
+		assert(best + Config.CheerTime + 0.5 - 1 > Stars.gap(id, route) and best + Config.CheerTime + 0.5 > Rules.TRIP_TIME, id .. route .. ": быстрая доставка выброшена")
 		assert(not Stars.honest(id, route, { time = fast * 0.9, crashes = 0 }, 100), "телепорт прошёл проверку")
 	end
 end

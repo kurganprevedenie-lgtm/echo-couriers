@@ -35,7 +35,7 @@ local SAVE_EVERY = 60
 
 type Session = {
 	profile: PetRules.Profile, saves: boolean, paid: boolean, passes: { [string]: boolean },
-	freeAt: number, tripAt: number, routes: { [number]: boolean }, map: string, time: number, crashes: number, honest: boolean, twist: number?, calls: number, callsAt: number, busy: boolean, closed: boolean, since: number, trips: number,
+	freeAt: number, tripAt: number, routes: { [number]: boolean }, map: string, time: number, crashes: number, honest: boolean, earned: number, race: boolean, twist: number?, calls: number, callsAt: number, busy: boolean, closed: boolean, since: number, trips: number,
 	liked: { [number]: boolean }, -- кому уже поставил сердечко
 	fresh: { map: string, time: number }?, tapes: { [string]: buffer }, -- только что засчитанная смена и записи лучших смен для друзей
 }
@@ -235,7 +235,7 @@ local function join(player: Player)
 	end
 	local session: Session = {
 		profile = profile or PetRules.new(), saves = profile ~= nil, paid = paid, passes = passes,
-		freeAt = os.clock() + PetRules.FREE_TIME, tripAt = 0, routes = {}, map = "", time = 0, crashes = 0, honest = false, calls = 0, callsAt = 0, busy = false, closed = false, since = os.clock(), trips = 0,
+		freeAt = os.clock() + PetRules.FREE_TIME, tripAt = 0, routes = {}, map = "", time = 0, crashes = 0, honest = false, earned = 0, race = false, calls = 0, callsAt = 0, busy = false, closed = false, since = os.clock(), trips = 0,
 		fresh = nil, tapes = {}, liked = {},
 	}
 	sessions[player] = session
@@ -414,14 +414,14 @@ function actions.trip(player, session, map, route, report, at)
 	local now = at or os.clock()
 	if type(map) ~= "string" or type(route) ~= "number" or not table.find(Level.ids, map) or route % 1 ~= 0 or route < 1 or route > #Level.routesOf(map) then
 		return nil
-	elseif now - session.tripAt < PetRules.TRIP_TIME then
-		return nil
+	elseif now - session.tripAt < math.max(PetRules.TRIP_TIME, Stars.gap(map, route, 2)) then
+		return nil -- так быстро не ездит никто, даже в «Смене дня»
 	end
 	local wall = if route > 1 then now - session.tripAt else nil
 	session.tripAt = now
 	if route == 1 or map ~= session.map then
 		session.routes, session.map = {}, map
-		session.time, session.crashes, session.honest = 0, 0, route == 1
+		session.time, session.crashes, session.honest, session.earned, session.race = 0, 0, route == 1, 0, false
 		-- «Смена дня»: номер дня, если карта правда сегодняшняя. Минута после полуночи: ещё вчерашняя.
 		session.twist = nil
 		if type(report) == "table" and report.twist == true then
@@ -463,6 +463,8 @@ function actions.trip(player, session, map, route, report, at)
 	else
 		session.honest = false -- смена без звёзд, монеты за доставку остаются
 	end
+	-- В гонке времени в отчёте нет: там звёзд не бывает.
+	session.race = session.race or type(report) ~= "table" or report.time == nil
 	local base = PetRules.COINS_TRIP + PetRules.trickCoins(route, if type(report) == "table" then report.tricks else nil)
 	local shift, xp = nil, Season.XP.trip
 	local last = #Level.routesOf(map) -- у больших карт поездок больше восьми
@@ -487,10 +489,21 @@ function actions.trip(player, session, map, route, report, at)
 				session.fresh = { map = map, time = shift.time }
 			end
 			table.insert(happened, { "stars", shift.stars })
+		elseif all and not session.race and not session.twist then
+			-- Всё довёз, но время не сошлось (связь пропадала): звезда за посылки, без рекорда. Пустого экрана быть не должно.
+			shift = Stars.finish(session.profile.maps, map, Stars.limit(map) + 1, session.crashes) :: any
+			shift.unsure = true
+			table.insert(happened, { "stars", shift.stars })
+		end
+		if shift then
 			session.profile.coins += shift.coins -- за новую звезду, один раз и сверх дневного предела
 		end
 	end
 	local got = PetRules.earn(session.profile, base, vip(session))
+	session.earned += got
+	if shift then
+		shift.earned = session.earned -- монеты за всю смену: их видно под звёздами
+	end
 	Stats.coins(player, got, session.profile.coins, "trip")
 	if shift then
 		Stats.event(player, if session.twist then "TwistStars" else "ShiftStars", `{map} {shift.stars}`, shift.time)

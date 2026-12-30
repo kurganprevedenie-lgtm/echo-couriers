@@ -2,7 +2,7 @@
 return {
 	-- Меню и поездка
 	["ЭХО-КУРЬЕРЫ"] = "ECHO COURIERS",
-	["Вези посылку по зелёной стрелке.\nТвои прошлые поездки едут рядом и мешают.\nКружок на полу даёт секунды, удар об эхо отнимает.\nПять ударов, и машина взорвётся.\nW: газ, W × 2: рывок, S: тормоз, A/D: поворот, R: на старт\nТелефон: зажми край экрана"] = "Follow the green arrow with your parcel.\nYour past trips drive along and get in the way.\nFloor circles add seconds, hitting an echo takes them.\nFive hits and the car blows up.\nW: gas, W × 2: dash, S: brake, A/D: turn, R: restart trip\nPhone: hold a side of the screen",
+	["Вези посылку по зелёной стрелке.\nТвои прошлые поездки едут рядом и мешают.\nКружок на полу даёт секунды, удар об эхо отнимает.\nПять ударов, и машина взорвётся.\nПроехал впритирку к эху и не задел: монеты.\nW: газ, W × 2: рывок, S: тормоз, A/D: поворот, R: на старт\nТелефон: зажми край экрана"] = "Follow the green arrow with your parcel.\nYour past trips drive along and get in the way.\nFloor circles add seconds, hitting an echo takes them.\nFive hits and the car blows up.\nPass close to an echo without touching it: coins.\nW: gas, W × 2: dash, S: brake, A/D: turn, R: restart trip\nPhone: hold a side of the screen",
 	["Начать смену"] = "Start shift", ["Уровни"] = "Levels", ["УРОВНИ"] = "LEVELS", ["Гонка"] = "Race", ["Облава"] = "Chase",
 	["Тряска и вспышки: есть"] = "Shake and flashes: on", ["Тряска и вспышки: нет"] = "Shake and flashes: off",
 	["Как играть"] = "How to play", ["скоро"] = "soon", ["Назад"] = "Back", ["Питомцы"] = "Pets",
@@ -31,7 +31,8 @@ return {
 	["Бампер почти целый!"] = "Bumper's almost fine!", ["Зато весело!"] = "Fun ride, though!", ["Машина тоже хочет отдохнуть"] = "Your car needs a nap too", ["Эхо передаёт привет!"] = "Your echo says hi!",
 	["Какой у тебя питомец!"] = "What a cute pet!", ["Можно его погладить?"] = "Can I pet it?", ["Он мне подмигнул!"] = "It winked at me!",
 	["ДОСТАВЛЕНО"] = "DELIVERED", ["Трюки: {}"] = "Tricks: {}", ["Аварии: {}"] = "Crashes: {}", ["Без аварий!"] = "No crashes!",
-	["Новые звёзды: +{} монет"] = "New stars: +{} coins",
+	["Новые звёзды: +{} монет"] = "New stars: +{} coins", ["За смену: +{} монет"] = "This shift: +{} coins", ["Монеты на сегодня все"] = "No more coins today",
+	["Проедь впритирку к эху: монеты!"] = "Pass close to an echo: coins!", ["{}/{} с"] = "{}/{} s", ["{}/{} с · аварии {}/{}"] = "{}/{} s · crashes {}/{}",
 	["Эй!"] = "Hey!", ["Это же я!"] = "That's me!", ["Ой-ой!"] = "Uh-oh!", ["Моя шапка!"] = "My hat!", ["Аккуратнее!"] = "Careful!", ["Бип!"] = "Beep!", ["Сам такой!"] = "Watch it!",
 	-- Гонка
 	["Ты"] = "You", ["выбыл"] = "out", ["{}. {}"] = "{}. {}", ["Старт через {}\nОтмена"] = "Starts in {}\nCancel", ["Ждём конца гонки\nОтмена"] = "Race in progress\nCancel",

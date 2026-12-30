@@ -101,7 +101,8 @@ end)
 
 local world = workspace:WaitForChild("EchoCouriersWorld", math.huge)
 local function follow()
-	switch(world:GetAttribute("Level") or place)
+	switch(if world:GetAttribute("Menu") then "menu" else world:GetAttribute("Level") or place)
 end
+world:GetAttributeChangedSignal("Menu"):Connect(follow)
 world:GetAttributeChangedSignal("Level"):Connect(follow)
 follow()
