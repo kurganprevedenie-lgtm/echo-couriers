@@ -69,7 +69,7 @@ function CarLook.echo(root: BasePart)
 	under(root, disc(6, Theme.Echo.Color, Enum.Material.Neon, 0.84))
 end
 
--- Мягкая полоса света на полу. Лежит плоско: ось X крепления смотрит вперёд, ось Y вверх.
+-- Мягкая полоса света на полу. Ось X крепления смотрит вперёд, ось Y вбок: по ней идёт ширина полосы.
 local function glow(a: Attachment, b: Attachment, wide0: number, wide1: number, color: Color3): Beam
 	local beam = Instance.new("Beam")
 	beam.Attachment0, beam.Attachment1 = a, b
@@ -132,14 +132,14 @@ function CarLook.new(root: BasePart): Look
 	sparks.SpreadAngle = Vector2.new(70, 70)
 	sparks.LightEmission = 0.8
 	-- Фары: настоящий свет вперёд и видимый конус на дороге. Сзади красные огни, при торможении ярче.
-	local flat = CFrame.Angles(0, math.pi / 2, 0) -- ось X вперёд
+	local flat = CFrame.Angles(0, math.pi / 2, 0) * CFrame.Angles(math.pi / 2, 0, 0) -- ось X вперёд, ширина полосы вдоль пола
 	local function lamp(z: number, y: number): Attachment
 		local a = at(0, y, z)
 		a.CFrame = CFrame.new(0, y, z) * flat
 		return a
 	end
 	local head = Instance.new("SpotLight")
-	head.Face, head.Angle, head.Range, head.Brightness, head.Shadows = Enum.NormalId.Front, 70, 34, 0, false
+	head.Face, head.Angle, head.Range, head.Brightness, head.Shadows = Enum.NormalId.Front, 75, 40, 0, false
 	head.Color = rgb(255, 238, 200)
 	local nose = at(0, 1.6, -1.6)
 	nose.CFrame = CFrame.new(0, 1.6, -1.6) * CFrame.Angles(-0.16, 0, 0) -- чуть вниз, на дорогу
@@ -147,7 +147,7 @@ function CarLook.new(root: BasePart): Look
 	local cone = glow(lamp(-1.8, GROUND + 0.06), lamp(-17, GROUND + 0.06), 2.6, 11, head.Color)
 	cone.Parent = root
 	local tail = Instance.new("PointLight")
-	tail.Color, tail.Range, tail.Brightness, tail.Shadows = rgb(255, 60, 50), 9, 0, false
+	tail.Color, tail.Range, tail.Brightness, tail.Shadows = rgb(255, 60, 50), 8, 0, false
 	tail.Parent = at(0, 0.2, 3)
 	local trace = glow(lamp(2.2, GROUND + 0.05), lamp(6, GROUND + 0.05), 3.4, 4.6, tail.Color)
 	trace.Parent = root
@@ -173,12 +173,12 @@ function CarLook.lights(look: Look, motion: CarMotion.Motion, dark: number, weak
 	look.lit, look.stop = key, stop
 	local l = look.lamps
 	l.head.Enabled = lit > 0 and not weak
-	l.head.Brightness = lit * 2.4
+	l.head.Brightness = lit * 3.4
 	l.cone.Enabled = lit > 0
 	l.cone.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1 - 0.42 * lit), NumberSequenceKeypoint.new(0.35, 1 - 0.2 * lit), NumberSequenceKeypoint.new(1, 1) })
 	local red = if stop then 1 else lit * 0.35
-	l.tail.Enabled = red > 0 and not weak
-	l.tail.Brightness = red * 3
+	l.tail.Enabled = lit > 0 and not weak -- днём хватает рисунка на дороге
+	l.tail.Brightness = red * 1.3
 	l.trace.Enabled = red > 0
 	l.trace.Transparency = NumberSequence.new(1 - 0.5 * red, 1)
 end

@@ -4,6 +4,7 @@
 local Level = require("./Level")
 local Quiet = require("./QuietPlace")
 local BossPlace = require("./BossPlace")
+local BossRules = require("./BossRules")
 
 local Strolls = { COUNT = 4, SPEED = 5.2, SCARE = 8 } -- сколько гуляющих, как быстро идут, с какого расстояния отпрыгивают от машины
 
@@ -26,10 +27,10 @@ function Strolls.homes(count: number): { Home }
 	local function key(x: number, z: number): number
 		return math.floor(x / Quiet.CELL + 0.5) * 1000 + math.floor(z / Quiet.CELL + 0.5)
 	end
-	local friend = BossPlace.friend()
+	local friend, sign = BossPlace.friend(), BossPlace.sign(BossRules.arena()) -- босс-друг и трещина в полу
 	local free = {}
 	for _, c in cells do
-		if c.point >= 8 and (not friend or far(c, friend) >= 9) then
+		if c.point >= 8 and (not friend or far(c, friend) >= 9) and (not sign or far(c, sign) >= 8) then
 			open[key(c.x, c.z)] = true
 			table.insert(free, c)
 		end
