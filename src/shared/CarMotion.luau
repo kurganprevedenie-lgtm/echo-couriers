@@ -56,6 +56,11 @@ function CarMotion.dashing(m: Motion): boolean
 	return m.speed > FAST
 end
 
+-- Тормозит, стоит или сдаёт назад: горят красные огни.
+function CarMotion.stopping(m: Motion): boolean
+	return m.pitch < -0.03 or m.speed < 0.5
+end
+
 -- Ударов стало больше: испугалась. Меньше: новая поездка, машина снова целая.
 function CarMotion.hits(m: Motion, crashes: number, now: number)
 	if crashes > m.crashes then

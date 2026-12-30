@@ -1,4 +1,4 @@
--- Всё, что видно вокруг машины: тень, пыль, следы шин, полосы рывка, искры, свечение под эхом.
+-- Всё, что видно вокруг машины: тень, пыль, следы шин, полосы рывка, искры, свечение под эхом, фары и стоп-сигналы.
 -- Только картинка. Как машина наклоняется, считает CarMotion.luau, двигает детали SkinFollow.client.luau.
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local CarMotion = require(Shared:WaitForChild("CarMotion"))
@@ -27,7 +27,8 @@ local DUST = {
 }
 local TIRE = { moscow = rgb(120, 145, 185), kitchen = rgb(120, 85, 60), village = rgb(95, 65, 45), attic = rgb(78, 58, 74), mine = rgb(70, 68, 96), aul = rgb(150, 128, 98), iceport = rgb(96, 130, 180), volcano = rgb(150, 112, 78), airport = rgb(96, 106, 130), lunapark = rgb(112, 102, 156) }
 
-export type Look = { shade: Weld, up: number, tilted: boolean, dust: ParticleEmitter, sparks: ParticleEmitter, skids: { Trail }, dashes: { Trail }, pieces: { Instance }, map: string, run: number, skid: boolean, dash: boolean, hurt: boolean }
+type Lamps = { head: SpotLight, cone: Beam, tail: PointLight, trace: Beam }
+export type Look = { shade: Weld, up: number, tilted: boolean, dust: ParticleEmitter, sparks: ParticleEmitter, skids: { Trail }, dashes: { Trail }, pieces: { Instance }, map: string, run: number, skid: boolean, dash: boolean, hurt: boolean, lamps: Lamps, lit: number, stop: boolean }
 local motions: { [BasePart]: CarMotion.Motion } = setmetatable({}, { __mode = "k" }) :: any
 
 -- Плоский круг на полу: тень или свечение.
@@ -65,6 +66,18 @@ end
 -- Под эхом такая же тень, как под своей машиной.
 function CarLook.echo(root: BasePart)
 	under(root, disc(5.8, SHADE, Enum.Material.SmoothPlastic, 0.62))
+end
+
+-- Мягкая полоса света на полу. Ось X крепления смотрит вперёд, ось Y вбок: по ней идёт ширина полосы.
+local function glow(a: Attachment, b: Attachment, wide0: number, wide1: number, color: Color3): Beam
+	local beam = Instance.new("Beam")
+	beam.Attachment0, beam.Attachment1 = a, b
+	beam.Width0, beam.Width1, beam.Segments = wide0, wide1, 1
+	beam.FaceCamera, beam.LightEmission, beam.LightInfluence = false, 1, 0
+	beam.Color = ColorSequence.new(color)
+	beam.Transparency = NumberSequence.new(1)
+	beam.Enabled = false
+	return beam
 end
 
 function CarLook.new(root: BasePart): Look
@@ -117,13 +130,56 @@ function CarLook.new(root: BasePart): Look
 	sparks.Speed = NumberRange.new(6, 11)
 	sparks.SpreadAngle = Vector2.new(70, 70)
 	sparks.LightEmission = 0.8
-	return { shade = shade:FindFirstChildWhichIsA("Weld", true) :: Weld, up = 0, tilted = false, dust = dust, sparks = sparks, skids = skids, dashes = dashes, pieces = pieces, map = "", run = -1, skid = false, dash = false, hurt = false }
+	-- Фары: настоящий свет вперёд и видимый конус на дороге. Сзади красные огни, при торможении ярче.
+	local flat = CFrame.Angles(0, math.pi / 2, 0) * CFrame.Angles(math.pi / 2, 0, 0) -- ось X вперёд, ширина полосы вдоль пола
+	local function lamp(z: number, y: number): Attachment
+		local a = at(0, y, z)
+		a.CFrame = CFrame.new(0, y, z) * flat
+		return a
+	end
+	local head = Instance.new("SpotLight")
+	head.Face, head.Angle, head.Range, head.Brightness, head.Shadows = Enum.NormalId.Front, 75, 40, 0, false
+	head.Color = rgb(255, 238, 200)
+	local nose = at(0, 1.6, -1.6)
+	nose.CFrame = CFrame.new(0, 1.6, -1.6) * CFrame.Angles(-0.16, 0, 0) -- чуть вниз, на дорогу
+	head.Parent = nose
+	local cone = glow(lamp(-1.8, GROUND + 0.06), lamp(-17, GROUND + 0.06), 2.6, 11, head.Color)
+	cone.Parent = root
+	local tail = Instance.new("PointLight")
+	tail.Color, tail.Range, tail.Brightness, tail.Shadows = rgb(255, 60, 50), 8, 0, false
+	tail.Parent = at(0, 0.2, 3)
+	local trace = glow(lamp(2.2, GROUND + 0.05), lamp(6, GROUND + 0.05), 3.4, 4.6, tail.Color)
+	trace.Parent = root
+	table.insert(pieces, cone)
+	table.insert(pieces, trace)
+	return { lamps = { head = head, cone = cone, tail = tail, trace = trace }, lit = -1, stop = false, shade = shade:FindFirstChildWhichIsA("Weld", true) :: Weld, up = 0, tilted = false, dust = dust, sparks = sparks, skids = skids, dashes = dashes, pieces = pieces, map = "", run = -1, skid = false, dash = false, hurt = false }
 end
 
 function CarLook.clear(look: Look)
 	for _, piece in look.pieces do
 		piece:Destroy()
 	end
+end
+
+-- dark: насколько темно, 0..1. weak: слабый телефон, настоящий свет не включаем, остаётся рисунок на дороге.
+function CarLook.lights(look: Look, motion: CarMotion.Motion, dark: number, weak: boolean)
+	local lit = if dark < 0.3 then 0 else math.floor(dark * 20 + 0.5) / 20
+	local stop = CarMotion.stopping(motion)
+	local key = lit + (if weak then 10 else 0)
+	if key == look.lit and stop == look.stop then
+		return
+	end
+	look.lit, look.stop = key, stop
+	local l = look.lamps
+	l.head.Enabled = lit > 0 and not weak
+	l.head.Brightness = lit * 3.4
+	l.cone.Enabled = lit > 0
+	l.cone.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1 - 0.42 * lit), NumberSequenceKeypoint.new(0.35, 1 - 0.2 * lit), NumberSequenceKeypoint.new(1, 1) })
+	local red = if stop then 1 else lit * 0.35
+	l.tail.Enabled = lit > 0 and not weak -- днём хватает рисунка на дороге
+	l.tail.Brightness = red * 1.3
+	l.trace.Enabled = red > 0
+	l.trace.Transparency = NumberSequence.new(1 - 0.5 * red, 1)
 end
 
 -- Свойства меняем только когда правда изменились: телефону легче.

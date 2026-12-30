@@ -21,7 +21,10 @@ local FEET = CFrame.new(0, -1.5, 0) -- пол на 1.5 studs ниже центр
 local ON_CAR = 0.72 -- на машине-скине персонаж меньше, чтобы её было видно
 local STEP, SWAY, BOB = 0.45, 0.12, 0.35 -- частота шага, наклон в стороны, подскок
 
-type Costume = { model: Model, walk: Weld, glow: Highlight? }
+-- Живые части водителя: голова смотрит в поворот, руки рулят. joint: вокруг чего крутится, нет сустава: стоит как в модели.
+type Limb = { weld: Weld, rest: CFrame, group: string }
+type Costume = { model: Model, walk: Weld, glow: Highlight?, limbs: { Limb }, joint: { [string]: Vector3 }, steer: number, lean: number }
+local LIMBS = { Head = "head", Eye_Neon = "head", Arm_L = "armL", Arm_R = "armR" }
 type Rider = { root: BasePart, seat: number, id: string?, costume: Costume?, hidden: { [BasePart]: number }, last: Vector3, phase: number }
 
 local player: Rider? = nil
@@ -77,6 +80,8 @@ local function makeCostume(id: string, root: BasePart, isEcho: boolean): Costume
 	walk.C0 = FEET
 	walk.Parent = hub
 
+	local limbs: { Limb } = {}
+	local low: { [string]: Vector3 }, high: { [string]: Vector3 } = {}, {}
 	for _, d in model:GetDescendants() do
 		if d:IsA("LuaSourceContainer") or d:IsA("JointInstance") or d:IsA("WeldConstraint") then
 			d:Destroy()
@@ -89,6 +94,23 @@ local function makeCostume(id: string, root: BasePart, isEcho: boolean): Costume
 			weld.Part1 = d
 			weld.C0 = ground:ToObjectSpace(d.CFrame)
 			weld.Parent = d
+			local group = LIMBS[d.Name]
+			if group and not isEcho then
+				table.insert(limbs, { weld = weld, rest = weld.C0, group = group })
+				local p, half = weld.C0.Position, d.Size / 2
+				low[group] = (low[group] or p - half):Min(p - half)
+				high[group] = (high[group] or p + half):Max(p + half)
+			end
+		end
+	end
+	local joint: { [string]: Vector3 } = {}
+	if high.head then
+		joint.head = Vector3.new((low.head.X + high.head.X) / 2, low.head.Y, (low.head.Z + high.head.Z) / 2)
+	end
+	for _, group in { "armL", "armR" } do
+		if high[group] then
+			local a, b = low[group], high[group]
+			joint[group] = Vector3.new((a.X + b.X) * 0.35, b.Y - (b.Y - a.Y) * 0.1, (a.Z + b.Z) / 2)
 		end
 	end
 	hub.Parent = model
@@ -107,7 +129,7 @@ local function makeCostume(id: string, root: BasePart, isEcho: boolean): Costume
 		glow = h
 	end
 	model.Parent = root
-	return { model = model, walk = walk, glow = glow }
+	return { model = model, walk = walk, glow = glow, limbs = limbs, joint = joint, steer = 0, lean = 0 }
 end
 
 -- id = nil возвращает обычного курьера.
@@ -198,6 +220,35 @@ for _, child in world:GetChildren() do
 end
 goal:GetPropertyChangedSignal("Position"):Connect(dressPlayer)
 
+-- Водитель смотрит туда, куда поворачивает, крутит руками руль и клюёт носом при торможении.
+local function drive(rider: Rider, costume: Costume, dt: number)
+	if #costume.limbs == 0 then
+		return
+	end
+	local m = CarLook.motion(rider.root, 0)
+	local k = 1 - math.exp(-9 * dt)
+	local steer = costume.steer + (m.steer - costume.steer) * k
+	local lean = costume.lean + (m.pitch - costume.lean) * k
+	if math.abs(steer - costume.steer) + math.abs(lean - costume.lean) < 0.0005 then
+		return -- ничего не изменилось: телефону легче
+	end
+	costume.steer, costume.lean = steer, lean
+	local pose = {
+		head = CFrame.Angles(math.clamp(lean * 1.6, -0.25, 0.25), steer * 1.1, steer * 0.25),
+		armL = CFrame.Angles(-steer * 0.7, 0, 0),
+		armR = CFrame.Angles(steer * 0.7, 0, 0),
+	}
+	for group, turn in pose do
+		local at = costume.joint[group]
+		if at then
+			pose[group] = CFrame.new(at) * turn * CFrame.new(-at)
+		end
+	end
+	for _, limb in costume.limbs do
+		limb.weld.C0 = pose[limb.group] * limb.rest
+	end
+end
+
 -- Персонаж переваливается с ноги на ногу, пока едет.
 local function animate(rider: Rider, dt: number)
 	local now = rider.root.Position
@@ -223,6 +274,9 @@ end
 RunService.RenderStepped:Connect(function(dt)
 	if player then
 		animate(player, dt)
+		if player.costume then
+			drive(player, player.costume, dt)
+		end
 	end
 	for _, rider in echoes do
 		animate(rider, dt)

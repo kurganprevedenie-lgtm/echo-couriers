@@ -1,7 +1,11 @@
 -- Свет карт: у карты может быть своё время суток, на остальных обычная ночь из Atmosphere.client.luau.
+-- К концу смены на улице вечереет (src/shared/Daylight.luau): чем больше сделано поездок, тем ниже солнце.
 -- Всё в одном месте, чтобы при переходе с карты на карту свет одной не достался другой. Меняется плавно.
 local Lighting = game:GetService("Lighting") :: any
 local TweenService = game:GetService("TweenService")
+local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
+local Level = require(Shared:WaitForChild("Level")) :: any
+local Daylight = require(Shared:WaitForChild("Daylight"))
 
 local rgb = Color3.fromRGB
 local MapLight = {}
@@ -25,6 +29,22 @@ local SKY: { [string]: { any } } = {
 	airport = { 0.1, rgb(205, 228, 248), 0.05 },
 	lunapark = { 0.11, rgb(170, 150, 225), 0.07 },
 }
+-- Настроение карты: контраст и лёгкий оттенок всей картинки. Слабые, чтобы цвета дорог и эхо не менялись.
+local MOOD: { [string]: { any } } = {
+	dock = { 0.1, rgb(240, 244, 255) },
+	moscow = { 0.08, rgb(255, 247, 240) },
+	garden = { 0.06, rgb(255, 252, 242) },
+	abyss = { 0.06, rgb(238, 252, 255) },
+	village = { 0.08, rgb(255, 249, 236) },
+	kitchen = { 0.08, rgb(255, 248, 238) },
+	attic = { 0.1, rgb(250, 244, 255) },
+	mine = { 0.12, rgb(246, 243, 255) },
+	aul = { 0.07, rgb(255, 248, 240) },
+	iceport = { 0.06, rgb(244, 248, 255) },
+	volcano = { 0.09, rgb(255, 246, 236) },
+	airport = { 0.05, rgb(252, 252, 255) },
+	lunapark = { 0.1, rgb(250, 243, 255) },
+}
 local haze = Instance.new("Atmosphere")
 haze.Name, haze.Density, haze.Haze, haze.Glare = "MapHaze", 0, 0.4, 0
 local bloom = Instance.new("BloomEffect")
@@ -37,14 +57,39 @@ Lighting.ShadowSoftness = 0.5 -- мягкие края теней
 local world = workspace:WaitForChild("EchoCouriersWorld", math.huge)
 local moving: Tween? = nil
 local first = true
-local function apply()
+local EVENING = TweenInfo.new(5, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut) -- солнце сдвигается не рывком
+local gloom = 0 -- тучи: 0 ясно, 1 пасмурно
+local part = 0 -- какая часть смены уже позади
+
+local function passed(): number
+	local count = 0
+	for _, child in world:GetChildren() do
+		if child.Name == "Robot" and child:GetAttribute("Echo") then
+			count += 1
+		end
+	end
+	return math.clamp(count / math.max(#Level.routes - 1, 1), 0, 1)
+end
+
+local function apply(slow: boolean?)
 	local id = world:GetAttribute("Level")
+	local change = if slow then EVENING else CHANGE
 	local goals = table.clone(usual)
 	for name, value in looks[id] or {} do
 		if usual[name] == nil then
 			usual[name] = Lighting[name]
 		end
 		goals[name] = value
+	end
+	if goals.ClockTime and looks[id] then
+		goals.ClockTime = Daylight.hour(id, goals.ClockTime, part)
+	end
+	local r, g, b = Daylight.tint(id, part)
+	for _, name in { "Ambient", "OutdoorAmbient" } do
+		local color = goals[name]
+		if color then
+			goals[name] = Color3.new(math.min(color.R * r, 1), math.min(color.G * g, 1), math.min(color.B * b, 1))
+		end
 	end
 	if moving then
 		moving:Cancel()
@@ -55,7 +100,7 @@ local function apply()
 			Lighting[name] = value
 		end
 	elseif next(goals) then
-		local tween = TweenService:Create(Lighting, CHANGE, goals)
+		local tween = TweenService:Create(Lighting, change, goals)
 		moving = tween
 		tween:Play()
 	end
@@ -66,13 +111,54 @@ local function apply()
 		haze.Color, haze.Decay = sky[2], sky[2]
 		TweenService:Create(haze, CHANGE, { Density = sky[1] }):Play()
 	end
-	TweenService:Create(tone, CHANGE, { Saturation = if sky then sky[3] else 0 }):Play()
+	local dark = Daylight.dark(id or "dock", part)
+	bloom.Intensity = 0.16 + dark * 0.14 -- вечером вывески и фары светятся сильнее
+	local mood = MOOD[id]
+	TweenService:Create(tone, change, {
+		Saturation = (if sky then sky[3] else 0) - gloom * 0.16,
+		Brightness = -gloom * 0.05,
+		Contrast = if mood then mood[1] else 0,
+		TintColor = if mood then mood[2] else rgb(255, 255, 255),
+	}):Play()
 end
 world:GetAttributeChangedSignal("Level"):Connect(function()
-	first = false
+	first, part = false, 0
 	apply()
 end)
-world:GetAttributeChangedSignal("Relight"):Connect(apply)
+world:GetAttributeChangedSignal("Relight"):Connect(function()
+	apply()
+end)
+-- Новое эхо: ещё одна поездка позади. Эхо убрали: началась новая смена.
+local waiting = false
+local function echoes(child: Instance)
+	if child.Name ~= "Robot" or waiting then
+		return
+	end
+	waiting = true
+	task.defer(function()
+		waiting = false
+		local now = passed()
+		if now ~= part then
+			part = now
+			apply(true)
+		end
+	end)
+end
+world.ChildAdded:Connect(echoes)
+world.ChildRemoved:Connect(echoes)
+
+-- Насколько сейчас темно, 0..1: по этому числу горят фары. В пасмурную погоду их тоже включают.
+function MapLight.dark(): number
+	return math.max(Daylight.dark(world:GetAttribute("Level") or "dock", part), gloom * 0.8)
+end
+
+-- Погода меняет небо: MapWeather.client.luau.
+function MapLight.gloom(value: number)
+	if value ~= gloom then
+		gloom = value
+		apply(true)
+	end
+end
 
 function MapLight.add(id: string, look: { [string]: any })
 	looks[id] = look

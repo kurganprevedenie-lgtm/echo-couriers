@@ -1,7 +1,10 @@
--- У точки доставки: дверь по теме карты и получатель. Он ждёт и машет, ловит посылку и радуется, летит конфетти.
+-- У точки доставки: дверь по теме карты и получатель. Он ждёт у двери, выходит навстречу машине и машет, ловит посылку и радуется, летит конфетти.
 -- Только картинка, не твёрдое. Места выбирает src/shared/Doorstep.luau. Дверь и получатель строятся один раз на поездку.
+-- Вечером у двери горит тёплый фонарь.
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local Level = require(Shared:WaitForChild("Level"))
+local Gait = require(Shared:WaitForChild("Gait"))
+local Daylight = require(Shared:WaitForChild("Daylight"))
 local Riders = require(Shared:WaitForChild("Riders"))
 local PetModel = require(Shared:WaitForChild("PetModel"))
 local DoorModel = require(Shared:WaitForChild("DoorModel"))
@@ -16,6 +19,7 @@ local M = Enum.Material
 local rgb, turn, move = Color3.fromRGB, CFrame.Angles, CFrame.new
 local pi = math.pi
 local HEIGHT, WIDTH = 4.4, 4.4 -- рост получателя: чуть меньше водителя, чтобы не путать
+local MEET, WALK = 34, 1.1 -- с какого расстояния идёт навстречу и сколько секунд
 local FLY = 0.55 -- сколько секунд летит посылка
 
 -- Конфетти без звука: что летит, цвета, размер, падает или всплывает
@@ -38,7 +42,7 @@ local CONFETTI = {
 local folder = Instance.new("Folder")
 folder.Name = "Doorstep"
 
-type Scene = { key: string, door: any, doorAt: CFrame, actor: Model, animate: (t: number) -> any, at: Vector3, tall: number, pops: number, face: FaceRig.Rig }
+type Scene = { key: string, door: any, doorAt: CFrame, actor: Model, animate: (t: number) -> any, at: Vector3, tall: number, pops: number, lamp: PointLight, start: Vector3, out: number, yaw: number, face: FaceRig.Rig }
 local scene: Scene? = nil
 local mode, since = "wait", 0 -- wait: ждёт, happy: посылка летит и поймана
 local from = Vector3.zero
@@ -54,6 +58,14 @@ end
 
 -- Ждёт: переступает, крутит головой и машет рукой. Поймал: прыгает, руки вверх.
 local function dance(t: number, _b: number): any
+	local s = scene
+	if s and s.out > 0 and s.out < 1 then -- идёт навстречу: ноги шагают сами (Dances.rig)
+		local g = Gait.pose(s.out * 13, 1, false)
+		return {
+			root = move(0, g.bob, 0) * turn(0, 0, g.roll * 0.6), head = turn(g.nod, 0, 0),
+			armL = turn(g.armL, 0, 0), armR = turn(g.armR, 0, 0),
+		}
+	end
 	local k = t * 1.9
 	if mode == "happy" and since > FLY then
 		local up = math.abs(math.sin((since - FLY) * 9))
@@ -104,10 +116,36 @@ function Doorstep.show(parent: Instance, index: number)
 	-- Площадка чуть выше пола, поэтому и ноги, и порог выше.
 	local groups = Dances.get(route.id).groups
 	local face = FaceRig.new(actor)
+	-- Сначала стоит у самой двери: на шаг перед ней.
+	local start = Vector3.new(spot.doorX - math.sin(spot.doorYaw) * 1.3, 0.3, spot.doorZ - math.cos(spot.doorYaw) * 1.3)
+	local bulb = Instance.new("Part")
+	bulb.Name, bulb.Transparency, bulb.Size = "Lamp", 1, Vector3.one * 0.2
+	bulb.Anchored, bulb.CanCollide, bulb.CanQuery, bulb.CanTouch, bulb.CastShadow = true, false, false, false, false
+	bulb.Position = start + Vector3.new(0, 6, 0)
+	local lamp = Instance.new("PointLight")
+	lamp.Color, lamp.Range, lamp.Shadows = rgb(255, 206, 140), 16, false
+	lamp.Brightness = 0.4 + 1.6 * Daylight.dark(Level.id, (index - 1) / #Level.routes)
+	lamp.Parent = bulb
+	bulb.Parent = folder
 	scene = {
+		lamp = lamp, start = start, out = 0, yaw = spot.yaw,
 		key = key, door = door, doorAt = move(spot.doorX, 0.05, spot.doorZ) * turn(0, spot.doorYaw, 0),
 		actor = actor, at = Vector3.new(spot.x, 0.3, spot.z), tall = box.Y, pops = 0, face = face,
-		animate = Dances.rig(actor, { beat = 1, sounds = {}, colors = {}, groups = groups, dance = dance }, move(spot.x, 0.3, spot.z) * turn(0, spot.yaw, 0)),
+		animate = Dances.rig(actor, { beat = 1, sounds = {}, colors = {}, groups = groups, dance = function(t, b)
+			local pose = dance(t, b)
+			local me = scene
+			if me then
+				local k = me.out * me.out * (3 - 2 * me.out)
+				local at = me.start:Lerp(me.at, k)
+				-- Идёт лицом туда, куда идёт, а в конце поворачивается к машине.
+				local way = me.at - me.start
+				local along = math.atan2(-way.X, -way.Z)
+				local bend = (along - me.yaw + pi) % (2 * pi) - pi
+				local face = me.yaw + bend * math.clamp(math.min(me.out * 6, (1 - me.out) * 4), 0, 1)
+				pose.root = move(at.X, at.Y, at.Z) * turn(0, face, 0) * pose.root
+			end
+			return pose
+		end }, CFrame.identity),
 	}
 	local s = scene :: Scene
 	PetModel.place(door, s.doorAt, {})
@@ -169,6 +207,9 @@ function Doorstep.update(dt: number, focus: Vector3, cheering: boolean)
 		PetModel.place(s.door, s.doorAt, { door = turn(0, math.clamp((since - FLY) * 5, 0, 1) * 1.6, 0) })
 	end
 	seen += dt
+	if s.out < 1 and (mode == "happy" or (focus - s.at).Magnitude < MEET) then
+		s.out = math.min(s.out + dt / WALK * (if mode == "happy" then 3 else 1), 1) -- посылка уже летит: бегом
+	end
 	if mode == "happy" or (focus - s.at).Magnitude < 75 then
 		s.animate(seen)
 		FaceRig.update(s.face, seen, 1, if mode == "happy" and since > FLY then math.abs(math.sin(since * 9)) else 0) -- моргает, а поймал: смеётся
