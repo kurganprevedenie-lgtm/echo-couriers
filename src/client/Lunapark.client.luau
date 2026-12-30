@@ -87,12 +87,19 @@ local function ground()
 		local a = i * pi / 8
 		add("Block", at(math.cos(a) * 38, 0.15, math.sin(a) * 34) * turn(0, -a, 0), V(5, 0.04, 1.6), if i % 2 == 0 then YELLOW else PINK)
 	end
-	local random = Random.new(12)
+	local random, pits = Random.new(12), {} :: { { number } }
 	for i = 1, 70 do -- маленькие ямки: плоские, не путаются с батутами
 		local x, z = random:NextNumber(-196, 196), random:NextNumber(-196, 196)
 		if not Level.blocked(x, z, 4) and not Level.floating(x, z) and Level.terrainAt(x, z) == "normal" and Level.carry(x, z) == 0 and math.abs(x) + math.abs(z) > 130 then
 			local r = random:NextNumber(1.4, 3.4)
-			up(x, 0.02 + i * 0.0006, z, 0.09, r, HILL)
+			local alone = true -- две ямки друг на друге мерцали бы
+			for _, pit in pits do
+				alone = alone and (pit[1] - x) ^ 2 + (pit[2] - z) ^ 2 > (pit[3] + r) ^ 2
+			end
+			if alone then
+				table.insert(pits, { x, z, r })
+				up(x, 0.02 + i * 0.0006, z, 0.09, r, HILL)
+			end
 		end
 	end
 	for i = -16, 16 do
