@@ -75,3 +75,4 @@ else:
     village()
     lazy("mine")
     lazy("aul")
+    lazy("kitchen")
