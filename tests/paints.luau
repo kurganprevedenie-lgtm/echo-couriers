@@ -33,10 +33,10 @@ end
 
 for name, m in SIGHT do
 	for i, a in Paints.list do
-		assert(apart(a.body, a.trim, m) > 30, `{name}: у «{a.name}» узор сливается с кузовом`)
+		assert(apart(a.body, a.trim, m) > 30, `{name}: у «{a.id}» узор сливается с кузовом`)
 		for j = i + 1, #Paints.list do
 			local b = Paints.list[j]
-			assert(apart(a.body, b.body, m) > 18, `{name}: «{a.name}» и «{b.name}» похожи, {apart(a.body, b.body, m)}`)
+			assert(apart(a.body, b.body, m) > 18, `{name}: «{a.id}» и «{b.id}» похожи, {apart(a.body, b.body, m)}`)
 		end
 	end
 end
@@ -45,14 +45,14 @@ end
 local plain = {}
 for _, p in Paints.list do
 	local own = Paints.rows(p.id)
-	assert(#own >= 12, p.name .. ": слишком пусто")
+	assert(#own >= 12, p.id .. ": слишком пусто")
 	for _, sticker in Paints.stickers do
 		local rows = Paints.rows(p.id, sticker.id)
-		assert(#rows <= Paints.LIMIT, `{p.name} и {sticker.name}: деталей {#rows}`)
+		assert(#rows <= Paints.LIMIT, `{p.id} и {sticker.id}: деталей {#rows}`)
 		for i, r in rows do
-			assert(math.abs(r.at[1]) < 2.7 and r.at[2] > 0.5 and r.at[2] < 4 and r.at[3] > -3 and r.at[3] < 4.3, `{p.name}: деталь {i} не на машине`)
+			assert(math.abs(r.at[1]) < 2.7 and r.at[2] > 0.5 and r.at[2] < 4 and r.at[3] > -3 and r.at[3] < 4.3, `{p.id}: деталь {i} не на машине`)
 			for k = 1, 3 do
-				assert(r.size[k] >= 0.04 and r.size[k] < 3.3, `{p.name}: размер детали {i}`)
+				assert(r.size[k] >= 0.04 and r.size[k] < 3.3, `{p.id}: размер детали {i}`)
 			end
 			for j = i + 1, #rows do
 				local o = rows[j]
@@ -63,7 +63,7 @@ for _, p in Paints.list do
 					local u = if k == 1 then 3 else 1
 					if flat and math.abs(a[k] + r.size[k] / 2 * math.sign(a[k]) - b[k] - o.size[k] / 2 * math.sign(b[k])) < 0.002 then
 						local gap = math.max(math.abs(a[u] - b[u]) - (r.size[u] + o.size[u]) / 2, math.abs(a[2] - b[2]) - (r.size[2] + o.size[2]) / 2)
-						assert(gap > -0.02 or table.concat(r.color, " ") == table.concat(o.color, " "), `{p.name} {sticker.name}: детали {i} и {j} мерцают`)
+						assert(gap > -0.02 or table.concat(r.color, " ") == table.concat(o.color, " "), `{p.id} {sticker.id}: детали {i} и {j} мерцают`)
 					end
 				end
 			end
@@ -72,13 +72,13 @@ for _, p in Paints.list do
 	-- Эхо в раскраске остаётся эхом: ближе к цвету эха, чем к самой машине.
 	local echo = Paints.echo(p.id)
 	for name, m in SIGHT do
-		assert(apart(echo, Paints.ECHO, m) < 30 and apart(echo, p.body, m) > 25, `{name}: эхо «{p.name}» {apart(echo, Paints.ECHO, m)} {apart(echo, p.body, m)}`)
+		assert(apart(echo, Paints.ECHO, m) < 30 and apart(echo, p.body, m) > 25, `{name}: эхо «{p.id}» {apart(echo, Paints.ECHO, m)} {apart(echo, p.body, m)}`)
 	end
 	plain[p.id] = #own
 end
 assert(#Paints.stickers == 8 and #Paints.rows(nil, nil) == 0 and #Paints.rows("нет", "нет") == 0)
 assert(Paints.hasSticker("star") and not Paints.hasSticker(5) and not Paints.hasSticker("нет"))
 for _, s in Paints.stickers do
-	assert(Paints.hasSticker(s.id), s.name)
+	assert(Paints.hasSticker(s.id), s.id)
 end
 print("OK: раскраски", plain.ametist, plain.kover, plain.zavod, plain.dozor)

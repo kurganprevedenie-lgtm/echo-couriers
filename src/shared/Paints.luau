@@ -1,5 +1,6 @@
 -- Раскраски и наклейки для обычной тележки курьера (klarik9107). Только внешний вид: езда и удары те же.
 -- Здесь одни числа, без Roblox API: тест tests/paints.luau. Детали на машину ставит CarPaint.luau.
+-- Названия для игрока и перевод добавляет docs/paints/connect.patch: пока раскраски не подключены, их негде показать.
 -- Как добавить свою раскраску: строка в list и функция в DRAW, потом luau tests/paints.luau.
 --
 -- Тележка смотрит в -Z, пол y = 0. Рисуем в четырёх местах:
@@ -13,24 +14,24 @@ local Paints = {
 export type RGB = { number }
 -- shape: box | egg | tube (вдоль X) | wedge. group: body едет с кузовом, tail покачивается.
 export type Row = { shape: string, at: { number }, size: { number }, color: RGB, turn: { number }, neon: boolean, group: string }
-export type Paint = { id: string, name: string, body: RGB, trim: RGB, wing: RGB } -- wing: крылья над колёсами
+export type Paint = { id: string, body: RGB, trim: RGB, wing: RGB } -- wing: крылья над колёсами
 
 Paints.list = {
-	{ id = "ametist", name = "Аметист", body = { 112, 50, 180 }, trim = { 226, 196, 255 }, wing = { 92, 54, 150 } }, -- из «Шахты самоцветов»
-	{ id = "kover", name = "Горный ковёр", body = { 178, 40, 50 }, trim = { 250, 206, 112 }, wing = { 124, 24, 40 } }, -- из «Аула над облаками»
-	{ id = "zavod", name = "Заводная игрушка", body = { 38, 124, 106 }, trim = { 255, 240, 206 }, wing = { 198, 66, 62 } }, -- из «Чердака»
-	{ id = "dozor", name = "Дозорный", body = { 40, 48, 78 }, trim = { 255, 214, 64 }, wing = { 74, 86, 126 } }, -- из «Облавы»
+	{ id = "ametist", body = { 112, 50, 180 }, trim = { 226, 196, 255 }, wing = { 92, 54, 150 } }, -- из «Шахты самоцветов»
+	{ id = "kover", body = { 178, 40, 50 }, trim = { 250, 206, 112 }, wing = { 124, 24, 40 } }, -- из «Аула над облаками»
+	{ id = "zavod", body = { 38, 124, 106 }, trim = { 255, 240, 206 }, wing = { 198, 66, 62 } }, -- из «Чердака»
+	{ id = "dozor", body = { 40, 48, 78 }, trim = { 255, 214, 64 }, wing = { 74, 86, 126 } }, -- из «Облавы»
 } :: { Paint }
 
 Paints.stickers = {
-	{ id = "bolt", name = "Молния" },
-	{ id = "star", name = "Звезда" },
-	{ id = "heart", name = "Сердце" },
-	{ id = "leaf", name = "Листик" },
-	{ id = "moon", name = "Месяц" },
-	{ id = "wave", name = "Волна" },
-	{ id = "gear", name = "Шестерёнка" },
-	{ id = "mush", name = "Гриб" },
+	{ id = "bolt" },
+	{ id = "star" },
+	{ id = "heart" },
+	{ id = "leaf" },
+	{ id = "moon" },
+	{ id = "wave" },
+	{ id = "gear" },
+	{ id = "mush" },
 }
 
 Paints.byId = {} :: { [string]: Paint }
