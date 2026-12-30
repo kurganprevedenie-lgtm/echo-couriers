@@ -27,6 +27,7 @@ export type View = {
 	shift: { map: string, time: number, crashes: number }?, -- как идёт смена: для звёзд у таймера. nil: звёзд не будет
 }
 
+local phone = UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
 local gui = Instance.new("ScreenGui")
 gui.Name = "EchoCouriersUi"
 gui.ResetOnSpawn = false
@@ -96,7 +97,7 @@ local scale = Instance.new("UIScale")
 scale.Parent = bag
 local function fitBag()
 	local size = gui.AbsoluteSize
-	scale.Scale = math.min(1, size.X / 310, math.max(0.72, size.Y / 560))
+	scale.Scale = math.min(1, size.X / 310, math.max(if phone then 0.9 else 0.72, size.Y / 560))
 end
 gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(fitBag)
 fitBag()
@@ -219,20 +220,13 @@ retry.Font = Enum.Font.GothamBlack
 local retryEdge = Instance.new("UIStroke") -- рамка как у остальных кнопок
 retryEdge.ApplyStrokeMode, retryEdge.Color, retryEdge.Thickness = Enum.ApplyStrokeMode.Border, webbing, 3
 retryEdge.Parent = retry
-local phone = UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
 local function retryText()
 	setText(retry, if phone then `Заново\n−{Config.RetryCost} с` else `R: перемотка\n−{Config.RetryCost} с`)
 end
 retryText()
 if phone then
 	-- Внизу лежат пальцы: случайное касание стоило бы двух секунд.
-	retry.AnchorPoint, retry.Size = Vector2.zero, UDim2.fromOffset(92, 44)
-	-- Телефон стоймя узкий: там кнопка под названием поездки, а не рядом.
-	local function fitRetry()
-		retry.Position = UDim2.fromOffset(14, if gui.AbsoluteSize.X < 560 then 122 else 8)
-	end
-	gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(fitRetry)
-	fitRetry()
+	retry.AnchorPoint = Vector2.zero
 end
 retry.Parent = gui
 local retryCorner = Instance.new("UICorner")
@@ -245,7 +239,7 @@ local leave = retry:Clone()
 leave.Name = "Leave"
 leave.Text = "В меню"
 if phone then
-	leave.AnchorPoint, leave.Position, leave.Size = Vector2.new(1, 0), UDim2.new(1, -14, 0, 8), UDim2.fromOffset(94, 38)
+	leave.AnchorPoint, leave.Position, leave.Size = Vector2.new(1, 0), UDim2.new(1, -14, 0, 8), UDim2.fromOffset(94, 44)
 else
 	leave.Position = UDim2.new(1, -14, 1, -68) -- над кнопкой «на старт»
 end
@@ -286,6 +280,26 @@ for i = 1, 3 do
 	held[i].Text = "★"
 end
 local heldWords = starText(11, UDim2.fromOffset(1, 25), UDim2.fromOffset(170, 13))
+
+-- На телефоне лёжа надписи и кнопки крупнее, насколько хватает ширины. Стоймя экран узкий, там обычный размер.
+if phone then
+	local function fitPhone()
+		local width = gui.AbsoluteSize.X
+		local big = math.clamp(width / 550, 1, 1.45)
+		timer.Size, timer.TextSize = UDim2.fromOffset(200 * big, 44 * big), 42 * big
+		label.Position, label.TextSize = UDim2.new(0.5, 0, 0, 46 * big), 20 * big
+		-- Телефон стоймя узкий: там кнопка под названием поездки, а не рядом.
+		retry.Position, retry.Size, retry.TextSize = UDim2.fromOffset(14, if width < 560 then 122 else 8), UDim2.fromOffset(92 * big, 44 * big), 15 * big
+		leave.Size, leave.TextSize = UDim2.fromOffset(94 * big, 44 * big), 15 * big
+		starsBox.Position = UDim2.new(0.5, 62 * big, 0, 6)
+		for i, star in held do
+			star.Position, star.Size, star.TextSize = UDim2.fromOffset((i - 1) * 23 * big, 0), UDim2.fromOffset(24 * big, 24 * big), 22 * big
+		end
+		heldWords.Position, heldWords.Size, heldWords.TextSize = UDim2.fromOffset(1, 25 * big), UDim2.fromOffset(170 * big, 13 * big), 11 * big
+	end
+	gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(fitPhone)
+	fitPhone()
+end
 
 -- Добавленные или потерянные секунды всплывают над сумкой.
 function Ui.addSeconds(amount: number)
@@ -331,8 +345,8 @@ function Ui.update(view: View)
 		for i, star in held do
 			star.TextColor3 = if lit[i] then low else Color3.fromRGB(82, 92, 124)
 		end
-		-- На маленьком телефоне боком рядом кнопка «В меню»: там только время.
-		local small = phone and gui.AbsoluteSize.X >= 500 and gui.AbsoluteSize.X < 620
+		-- На телефоне надписи крупные и рядом кнопка «В меню»: там только время.
+		local small = phone and gui.AbsoluteSize.X < 900
 		setText(heldWords, if small then `{math.floor(shift.time)}/{par} с` else `{math.floor(shift.time)}/{par} с · аварии {shift.crashes}/{Stars.CRASHES}`)
 	end
 	updateBattery(view.battery)

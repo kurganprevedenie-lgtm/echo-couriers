@@ -9,7 +9,7 @@ return {
 	["рывок"] = "dash", ["два нажатия — рывок"] = "press twice to dash", ["Стрелки ↑ ← ↓ → тоже работают."] = "Arrow keys ↑ ← ↓ → work too.",
 	["◀  ВЛЕВО"] = "◀  LEFT", ["ВПРАВО  ▶"] = "RIGHT  ▶", ["Робот едет сам. Зажми левую или правую половину."] = "The robot drives itself. Hold the left or right half.",
 	["Обе половины сразу — тормоз."] = "Both halves at once: brake.", ["Вези посылку по зелёной стрелке. Прошлые поездки становятся эхо и мешают. Кружки на полу добавляют секунды. Пять ударов, и машина взорвётся. Проехал рядом с эхо без удара — получил монеты."] = "Follow the green arrow with your parcel. Your past trips become echoes and get in the way. Floor circles add seconds. Five hits and the car blows up. Pass close to an echo without a hit to earn coins.",
-	["Тряска и вспышки: включены"] = "Shake and flashes: on", ["Тряска и вспышки: выключены"] = "Shake and flashes: off",
+	["🌐 Русский"] = "🌐 English", ["Тряска и вспышки: включены"] = "Shake and flashes: on", ["Тряска и вспышки: выключены"] = "Shake and flashes: off",
 	["Как играть"] = "How to play", ["скоро"] = "soon", ["Назад"] = "Back", ["Питомцы"] = "Pets",
 	["Заново\n−{} с"] = "Retry\n−{} s", ["R: перемотка\n−{} с"] = "R: rewind\n−{} s", ["+{} с"] = "+{} s", ["−{} с"] = "−{} s", ["{} с"] = "{} s",
 	["Финиш!"] = "Finish!", ["Батарея села"] = "Out of battery", ["Ждём остальных"] = "Waiting for others",

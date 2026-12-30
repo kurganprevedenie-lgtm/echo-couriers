@@ -8,7 +8,6 @@
 -- В середине двери и заднего борта круг для наклейки: свой узор туда не ставим.
 local Paints = {
 	LIMIT = 60, -- столько деталей у раскраски вместе с наклейкой, не больше
-	ECHO = { 60, 160, 255 }, -- цвет эха: раскраска его только чуть подкрашивает
 }
 
 export type RGB = { number }
@@ -238,19 +237,6 @@ end
 
 function Paints.hasSticker(id: any): boolean
 	return type(id) == "string" and STICK[id] ~= nil
-end
-
--- Цвет эха машины в раскраске: на пятую часть свой, остальное цвет эха. Узора у эха нет.
-function Paints.echo(paint: string?): RGB
-	local p = paint and Paints.byId[paint]
-	if not p then
-		return Paints.ECHO
-	end
-	local mix = {}
-	for i, c in Paints.ECHO do
-		mix[i] = c + (p.trim[i] - c) * 0.2
-	end
-	return mix
 end
 
 return Paints

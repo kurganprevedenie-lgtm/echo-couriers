@@ -107,8 +107,8 @@ end
 world.Parent = workspace
 local goal = part("Goal", Vector3.new(8, 0.4, 8), Vector3.zero, Theme.Goal)
 
-local function makeRobot(look: Look, transparency: number): Part
-	local robot = RobotModel.new(look, Theme.Eye, transparency)
+local function makeRobot(echo: boolean): Part -- эхо выглядит так же, как сам игрок
+	local robot = RobotModel.new(Theme.Robot, Theme.Eye, 0, echo)
 	robot.Parent = world
 	return robot
 end
@@ -123,7 +123,7 @@ end
 
 type Echo = { frames: { Recording.Frame }, robot: Part, joy: ParticleEmitter, smoke: ParticleEmitter, cheer: number, crashedAt: number?, crashes: { number }, hitUntil: number }
 local echoes: { Echo } = {}
-local player = makeRobot(Theme.Robot, 0)
+local player = makeRobot(false)
 local smoke, joy = Effects.smoke(player), Effects.joy(player)
 local routeIndex, battery = 1, Level.battery
 local state = "ready" -- menu | ready | drive | cheer | scene | boom | grid | parade | photo | over | travel. parade: все поездки смены разом, photo: парад замер, ребёнок снимает, grid: ждём общего старта гонки, travel: все едут на следующую карту
@@ -625,7 +625,7 @@ local function nextTrip()
 		end
 		return
 	end
-	local robot = makeRobot(Theme.Echo, Theme.EchoTransparency)
+	local robot = makeRobot(true)
 	table.insert(echoes, { frames = frames, robot = robot, joy = Effects.joy(robot), smoke = Effects.smoke(robot), cheer = Cheers.of(Level.rider(routeIndex)), crashedAt = crashedAt, crashes = crashTimes, hitUntil = 0 })
 	routeIndex += 1
 	startRoute()
@@ -702,11 +702,17 @@ local function travel(dt: number)
 	restartShift()
 end
 
+-- Экран телефона маленький: лёжа камера ближе, чтобы машины были крупнее. Стоймя экран узкий, там всё как на компьютере.
+local function near(phoneScale: number): number
+	local size = workspace.CurrentCamera.ViewportSize
+	return if UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled and size.X > size.Y then phoneScale else 1
+end
 -- До старта видна вся карта, во время езды камера приближается и следует за роботом.
 local function overview(): (Vector3, Vector3) -- чем больше карта, тем дальше камера
-	return Vector3.new(0, 1.12, 0.55) * Level.size, Vector3.new(0, 0, Level.size * -0.04)
+	return Vector3.new(0, 1.12, 0.55) * Level.size * near(0.8), Vector3.new(0, 0, Level.size * -0.04)
 end
 local FOLLOW_OFFSET = Vector3.new(0, 52, 30)
+local PHONE_NEAR, PHONE_AHEAD = 0.72, 6 -- на телефоне: во сколько раз ближе камера и на сколько studs она смотрит вперёд машины
 local eye, focus = overview()
 
 local CLOSE_OFFSET = Vector3.new(0, 34, 22) -- крупный план парада
@@ -715,7 +721,7 @@ local CLOSE_OFFSET = Vector3.new(0, 34, 22) -- крупный план пара�
 local function paradeCamera(dt: number)
 	local shot, index = Parade.shot(paradePlan :: Parade.Plan, paradeTime)
 	local wantedEye, wantedFocus = overview()
-	wantedEye *= 0.72
+	wantedEye *= 0.72 / near(0.8) -- парад и так показан крупно
 	if shot.trip then
 		local x, z = tripAt(shot.trip)
 		wantedFocus = Vector3.new(x, 0, z)
@@ -755,8 +761,10 @@ local function updateCamera(dt: number)
 	end
 	local wantedEye, wantedFocus = overview()
 	if state == "drive" or state == "cheer" or state == "boom" then
-		wantedFocus = Vector3.new(body.x, 0, body.z)
-		wantedEye = wantedFocus + FOLLOW_OFFSET
+		local close = near(PHONE_NEAR)
+		local ahead = if close < 1 and state == "drive" then PHONE_AHEAD else 0
+		wantedFocus = Vector3.new(body.x - math.sin(body.yaw) * ahead, 0, body.z - math.cos(body.yaw) * ahead)
+		wantedEye = wantedFocus + FOLLOW_OFFSET * close
 	end
 	local k = 1 - math.exp(-Config.CameraSpeed * dt)
 	eye = eye:Lerp(wantedEye, k)

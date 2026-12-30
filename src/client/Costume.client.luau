@@ -11,7 +11,6 @@ local Level = require(Shared:WaitForChild("Level")) :: any
 local Riders = require(Shared:WaitForChild("Riders"))
 local Theme = require(Shared:WaitForChild("Theme"))
 local CarPaint = require(Shared:WaitForChild("CarPaint"))
-local SkinModel = require(Shared:WaitForChild("SkinModel"))
 local CarLook = require(script.Parent:WaitForChild("CarLook"))
 -- Мир появляется только после меню, ждать можно сколько угодно.
 local world = workspace:WaitForChild("EchoCouriersWorld", math.huge)
@@ -19,7 +18,6 @@ local goal = world:WaitForChild("Goal")
 
 local HEIGHT, WIDTH = 6.5, 6.5 -- под этот размер подгоняем персонажа на карте
 local FEET = CFrame.new(0, -1.5, 0) -- пол на 1.5 studs ниже центра робота
-local DARK = Color3.fromRGB(38, 44, 60)
 local ON_CAR = 0.72 -- на машине-скине персонаж меньше, чтобы её было видно
 local STEP, SWAY, BOB = 0.45, 0.12, 0.35 -- частота шага, наклон в стороны, подскок
 
@@ -49,26 +47,6 @@ local function load(id: string): Model?
 		return nil
 	end
 	return result
-end
-
--- Эхо одноцветное и полупрозрачное, как голограмма.
-local function makeGhost(p: BasePart)
-	for _, child in p:GetChildren() do
-		if child:IsA("SurfaceAppearance") then
-			child:Destroy()
-		end
-	end
-	if p:IsA("MeshPart") then
-		p.TextureID = ""
-	end
-	p.Transparency = Theme.EchoTransparency
-	if p.Name == "Eye_Neon" then
-		p.Color, p.Material = Theme.Eye.Color, Theme.Eye.Material
-	elseif p.Name == "Body" or p.Name == "Head" then
-		p.Color, p.Material = Theme.Echo.Color, Theme.Echo.Material
-	else
-		p.Color, p.Material = Theme.Echo.Color:Lerp(DARK, 0.45), Enum.Material.SmoothPlastic
-	end
 end
 
 local function makeCostume(id: string, root: BasePart, isEcho: boolean): Costume?
@@ -106,9 +84,6 @@ local function makeCostume(id: string, root: BasePart, isEcho: boolean): Costume
 			d.Anchored = false
 			d.CanCollide = false
 			d.Massless = true
-			if isEcho then
-				makeGhost(d)
-			end
 			local weld = Instance.new("Weld")
 			weld.Part0 = hub
 			weld.Part1 = d
@@ -196,7 +171,8 @@ local function added(child: Instance)
 		local id = Level.rider(#echoes)
 		CarLook.echo(child)
 		if id then -- эхо персонажа тоже на тележке
-			rider.seat = SkinModel.ghost(child, CarPaint.echo(game:GetService("Players").LocalPlayer:GetAttribute("Paint") :: any), Theme.EchoTransparency)
+			local me = game:GetService("Players").LocalPlayer
+			rider.seat = CarPaint.echo(child, Theme.Robot.Color, me:GetAttribute("Paint") :: any, me:GetAttribute("Sticker") :: any)
 			child:SetAttribute("Seat", rider.seat)
 		end
 		wear(rider, id, true)

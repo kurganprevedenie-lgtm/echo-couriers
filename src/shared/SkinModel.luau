@@ -495,26 +495,4 @@ function SkinModel.pose(car: Car, at: CFrame, t: number, run: number, motion: Ca
 	})
 end
 
--- Тележка эха: мало деталей, приклеена к роботу и ничего не считает на ходу. Возвращает высоту сиденья.
-function SkinModel.ghost(root: BasePart, color: Color3, transparency: number): number
-	local dark = color:Lerp(DARK, 0.5)
-	local body = PetModel.make("GhostCart", function(k)
-		k.box(0, 1.1, 0.2, 3.5, 0.9, 5, color, nil, M.Neon)
-		k.tube(0, 1.12, -2.3, 3.5, 0.95, 0.95, color, nil, M.Neon)
-		k.box(0, 2.3, 2.25, 1.8, 1.4, 1.4, dark)
-		for _, z in { -1.7, 1.7 } do k.tube(0, 0.72, z, 4.2, 1.45, 1.45, dark) end
-		k.both(function(s) k.egg(s * EYE.X, EYE.Y, EYE.Z, 1.15, 1.2, 0.9, rgb(190, 245, 255), nil, M.Neon) end)
-	end)
-	for _, piece in body.pieces do
-		local p = piece.part
-		p.Anchored, p.Massless, p.CastShadow, p.Transparency = false, true, false, transparency
-		local weld = Instance.new("Weld")
-		weld.Part0, weld.Part1 = root, p
-		weld.C0 = move(0, -1.5, 0) * piece.rest
-		weld.Parent = p
-	end
-	body.model.Parent = root
-	return builds.cart.seat
-end
-
 return SkinModel

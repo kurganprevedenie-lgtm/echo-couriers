@@ -1,10 +1,9 @@
--- Живой фон меню: по дороге едут машины с питомцами за рулём, а за каждой её голубое эхо. Так видно, о чём игра.
+-- Живой фон меню: по дороге едут машины с питомцами за рулём, а за каждой её эхо. Так видно, о чём игра.
 -- Одновременно на экране одна машина и одно эхо, поэтому телефону не тяжело.
 local RunService = game:GetService("RunService")
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local PetModel = require(Shared:WaitForChild("PetModel"))
 local SkinModel = require(Shared:WaitForChild("SkinModel"))
-local Theme = require(Shared:WaitForChild("Theme"))
 
 local MenuScene = {}
 local V = Vector3.new
@@ -15,20 +14,8 @@ local FOV, FAR, LOOK = 30, 40, 7.6 -- камера: дорога внизу эк
 
 type Rider = { car: SkinModel.Car, pet: PetModel.Body }
 
-local function ghost(body: PetModel.Body)
-	for _, piece in body.pieces do
-		if piece.part.Transparency < 1 then
-			piece.part.Color, piece.part.Material, piece.part.Transparency = Theme.Echo.Color, Enum.Material.Neon, 0.5
-		end
-	end
-end
-
-local function rider(parent: Instance, pass: { string }, echo: boolean): Rider
+local function rider(parent: Instance, pass: { string }): Rider
 	local r = { car = SkinModel.new(pass[1]), pet = PetModel.new(pass[2], PET) }
-	if echo then
-		ghost(r.car.body)
-		ghost(r.pet)
-	end
 	r.car.body.model.Parent, r.pet.model.Parent = parent, parent
 	return r
 end
@@ -85,7 +72,7 @@ function MenuScene.new(parent: Instance): () -> ()
 			end
 			number += 1
 			local pass = PASSES[(number - 1) % #PASSES + 1]
-			real, echo = rider(view, pass, false), rider(view, pass, true)
+			real, echo = rider(view, pass), rider(view, pass)
 			started, t = clock, 0
 		end
 		local side = if number % 2 == 1 then 1 else -1 -- туда и обратно по очереди

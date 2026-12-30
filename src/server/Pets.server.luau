@@ -148,6 +148,7 @@ local function announce(player: Player, session: Session, extra: any?)
 	player:SetAttribute("Trail", session.profile.trail)
 	player:SetAttribute("Skin", session.profile.skin)
 	player:SetAttribute("Calm", session.profile.calm)
+	player:SetAttribute("Lang", if session.profile.lang ~= "" then session.profile.lang else nil)
 	player:SetAttribute("TwistTime", if session.profile.twist.day == today() then session.profile.twist.time else 0) -- рекорд «Смены дня» видят друзья
 	player:SetAttribute("Sign", Collections.badges(session.profile.trails, session.profile.signs))
 	if session.saves then
@@ -333,6 +334,15 @@ end
 function actions.calm(player, session, on)
 	session.profile.calm = on == true
 	announce(player, session)
+	return nil
+end
+
+-- Язык надписей из меню.
+function actions.lang(player, session, chosen)
+	if chosen == "ru" or chosen == "en" then
+		session.profile.lang = chosen
+		announce(player, session)
+	end
 	return nil
 end
 

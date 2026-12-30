@@ -131,7 +131,7 @@ function UiHint.update(step: string?, touch: boolean, now: number, pad: boolean?
 		draw(hint)
 	end
 	local size = gui.AbsoluteSize
-	scale.Scale = math.clamp(math.min(size.X / 520, size.Y / 560), 0.6, 1.25)
+	scale.Scale = math.clamp(math.min(size.X / 520, size.Y / (if touch then 380 else 560)), 0.6, 1.25)
 	-- «W W» нажимаются вместе, «A» и «D» по очереди.
 	local together = step == "dash"
 	for i, cap in caps do

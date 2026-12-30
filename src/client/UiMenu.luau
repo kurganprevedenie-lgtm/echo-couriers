@@ -8,6 +8,7 @@ local PetData = require(script.Parent:WaitForChild("PetData"))
 local UiGuide = require(script.Parent:WaitForChild("UiGuide"))
 local UiFriends = require(script.Parent:WaitForChild("UiFriends"))
 local MenuScene = require(script.Parent:WaitForChild("MenuScene"))
+local Language = require(script.Parent:WaitForChild("Language"))
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local DoorModel = require(Shared:WaitForChild("DoorModel"))
 local Lesson = require(Shared:WaitForChild("Lesson"))
@@ -145,6 +146,15 @@ function Menu.show(bag: Frame, panel, again: boolean?): (boolean, string, number
 	chase.Parent.Position = UDim2.fromOffset(124, 96)
 	chase.Selectable = false -- с геймпада «Облава» пока не управляется
 	local help = button("Help", "Как играть", 122, slate, cream)
+	-- Язык: на английском эту же надпись Localize.client.luau показывает как «🌐 English».
+	local language = button("Language", "🌐 Русский", 122, slate, cream)
+	help.Parent.Size = UDim2.fromOffset(105, 23)
+	language.Parent.Size = UDim2.fromOffset(105, 23)
+	language.Parent.Position = UDim2.fromOffset(124, 122)
+	language.Activated:Connect(function()
+		Language.switch()
+		Sounds.menu(true)
+	end)
 	local started = Instance.new("BindableEvent")
 
 	-- Уровни: большие карточки с дверью и главным питомцем карты.

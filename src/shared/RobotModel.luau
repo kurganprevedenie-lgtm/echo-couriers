@@ -13,9 +13,9 @@ local TURN = CFrame.Angles(0, math.pi, 0)
 
 local RobotModel = {}
 
--- transparency > 0 означает эхо: оно одноцветное, чтобы не путать его с роботом игрока.
-function RobotModel.new(look: Look, eyeLook: Look, transparency: number): Part
-	local isEcho = transparency > 0
+-- transparency > 0: робот одноцветный, как голограмма. echo: прошлая поездка, выглядит как обычный робот.
+function RobotModel.new(look: Look, eyeLook: Look, transparency: number, echo: boolean?): Part
+	local plain = transparency > 0
 
 	local root = Instance.new("Part")
 	root.Name = "Robot"
@@ -25,7 +25,7 @@ function RobotModel.new(look: Look, eyeLook: Look, transparency: number): Part
 	root.Color = look.Color
 	root.Transparency = 1
 	root.CastShadow = false
-	root:SetAttribute("Echo", isEcho) -- по этой метке Costume.client.luau отличает эхо от игрока
+	root:SetAttribute("Echo", echo or plain) -- по этой метке Costume.client.luau отличает эхо от игрока
 
 	for _, mesh in meshes:GetChildren() do
 		local p = mesh:Clone()
@@ -40,8 +40,8 @@ function RobotModel.new(look: Look, eyeLook: Look, transparency: number): Part
 			root:GetPropertyChangedSignal("Color"):Connect(function()
 				p.Color = root.Color
 			end)
-		elseif isEcho then
-			p:ClearAllChildren() -- без текстур: эхо похоже на голограмму
+		elseif plain then
+			p:ClearAllChildren() -- без текстур, похоже на голограмму
 			p.Color = if p.Name == "Parcel" then look.Color else look.Color:Lerp(WHEEL, 0.6)
 			p.Material = Enum.Material.SmoothPlastic
 		end
