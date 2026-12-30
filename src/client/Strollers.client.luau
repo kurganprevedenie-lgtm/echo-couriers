@@ -1,5 +1,6 @@
 -- Жители гуляют по карте (klarik9107): ходят в стороне от дорог, стоят, машут машине и подпрыгивают, если она пронеслась рядом.
 -- В дождь раскрывают зонтики, в снегопад на голове растёт сугроб, на морозе идёт пар. После каждой доставки все радуются.
+-- Остановились: метут, поливают, читают, жонглируют (Chores.luau). Показывают на большое событие, пугаются аварии, вечером зевают.
 -- Гуляют те, кому посылку ещё не привезли. Только картинка, не твёрдые. Кто и где, решает src/shared/Strolls.luau.
 local RunService = game:GetService("RunService")
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
@@ -8,10 +9,13 @@ local Riders = require(Shared:WaitForChild("Riders"))
 local Strolls = require(Shared:WaitForChild("Strolls"))
 local Daylight = require(Shared:WaitForChild("Daylight"))
 local Gait = require(Shared:WaitForChild("Gait"))
+local Chores = require(Shared:WaitForChild("Chores"))
+local PetModel = require(Shared:WaitForChild("PetModel"))
 local Pace = require(Shared:WaitForChild("Pace"))
 local Cutscene = require(script.Parent:WaitForChild("Cutscene"))
 local Dances = require(script.Parent:WaitForChild("Dances"))
 local FaceRig = require(script.Parent:WaitForChild("FaceRig"))
+local ChoreProps = require(script.Parent:WaitForChild("ChoreProps"))
 
 local world = workspace:WaitForChild("EchoCouriersWorld", math.huge)
 local goal = world:WaitForChild("Goal") :: BasePart
@@ -19,19 +23,25 @@ local move, turn, sin = CFrame.new, CFrame.Angles, math.sin
 local HEIGHT = 4.4 -- как у получателя у двери
 local SEEN = 62 -- дальше от камеры не двигаем: телефону легче
 
-type Person = { id: string, home: number, walker: Strolls.Walker, model: Model, face: FaceRig.Rig, pose: (t: number) -> any, lamp: PointLight, hello: number, tall: number, shade: Model?, open: number, cap: Part?, snow: number, crown: BasePart?, top: Vector3 }
+type Person = { id: string, home: number, walker: Strolls.Walker, model: Model, face: FaceRig.Rig, pose: (t: number) -> any, lamp: PointLight, hello: number, tall: number, shade: Model?, open: number, cap: Part?, snow: number, crown: BasePart?, top: Vector3, act: string, prop: PetModel.Body, busy: number, kind: string, icon: PetModel.Body?, pop: number }
 local COLD = { moscow = true, iceport = true } -- где изо рта идёт пар
 local people: { Person } = {}
 local homes: { Strolls.Home } = {}
 local map = "" -- для какой карты посчитаны места
 local folder = Instance.new("Folder")
 folder.Name = "Strollers"
+local gear = Instance.new("Folder") -- вещи в руках и значки
+gear.Name = "Gear"
+gear.Parent = folder
 
 local pace, weak, odd = Pace.new(), false, false
 local clock, check = 0, 0
 local party, done = 0, 0 -- сколько ещё радоваться доставке и сколько поездок уже сделано
 local SHADES = { { 236, 84, 92 }, { 80, 160, 240 }, { 250, 196, 70 }, { 110, 200, 130 } }
 local driver: BasePart? = nil
+local night = 0 -- насколько темно
+local shock, crashes = 0, 0 -- машина ударилась: все оборачиваются
+local show = false -- над картой большое событие: MapShow.client.luau
 local last = Vector3.zero -- где машина была в прошлый раз
 
 local function random(): number
@@ -57,11 +67,37 @@ local function posture(p: Person, t: number): any
 			armL = turn(1.7, 0, clap), armR = turn(1.7, 0, -clap), wingL = turn(0, 0, up * 0.7), wingR = turn(0, 0, -up * 0.7),
 		}
 	end
+	if show and w.mode ~= "walk" then -- смотрит на событие и показывает рукой: оно всегда на севере
+		local up = math.abs(sin(t * 5 + w.seed))
+		return {
+			root = move(w.x, 0.1 + up * 0.25, w.z) * turn(0, sin(t * 0.7 + w.seed) * 0.35, 0), head = turn(0.25, 0, 0),
+			armL = turn(0.3, 0, 0), armR = turn(2.2 + sin(t * 6) * 0.15, 0, 0), wingR = turn(0, 0, -0.6 * up),
+		}
+	end
 	local g = Gait.pose(w.phase, w.power, false)
 	local calm = 1 - w.power
 	local breath = sin(t * 2 + w.seed) * calm
 	local wave = p.hello
 	local flap = sin(t * 9) * 0.35 * wave
+	local busy = p.busy
+	if busy > 0.01 then -- занят делом
+		local c = Chores.pose(p.act, t + w.seed)
+		return {
+			root = at * move(0, (if p.act == "sit" then 0.42 * p.busy else 0) + math.abs(breath) * 0.05, 0) * turn(c.lean * busy, c.sway * busy, 0),
+			head = turn(c.nod * busy, c.look * busy, 0),
+			armL = turn(c.armL * busy, 0, c.sideL * busy), armR = turn(c.armR * busy, 0, c.sideR * busy),
+			legL = turn(c.low * 1.3 * busy, 0, 0), legR = turn(c.low * 1.3 * busy, 0, 0),
+		}
+	end
+	local yawn = Chores.yawn(t, w.seed, night) * calm * (1 - wave)
+	local rub = if COLD[map] then calm * (1 - wave) * (1 - yawn) else 0 -- на морозе трёт руки
+	if yawn > 0 or rub > 0 then
+		local quick = sin(t * 12 + w.seed) * 0.18 * rub
+		return {
+			root = at * move(0, math.abs(breath) * 0.05 + yawn * 0.12, 0), head = turn(0.3 * yawn - 0.1 * rub, sin(t * 0.8 + w.seed * 2) * 0.2, 0),
+			armL = turn(1.1 * rub + quick + yawn * 0.4, 0, 0), armR = turn(1.1 * rub - quick + yawn * 1.9, 0, 0),
+		}
+	end
 	return {
 		root = at * move(0, g.bob + math.abs(breath) * 0.05, 0) * turn(0, 0, g.roll * 0.6),
 		head = turn(g.nod - 0.1 * wave, sin(t * 0.8 + w.seed * 2) * 0.35 * calm * (1 - wave), breath * 0.04),
@@ -160,7 +196,52 @@ local function snowcap(p: Person, step: number)
 	cap.CFrame = if p.crown then p.crown.CFrame * move(p.top) else move(p.walker.x, p.tall, p.walker.z)
 end
 
+-- Вещь в руках и значок над головой.
+local function things(p: Person, step: number)
+	local w = p.walker
+	local still = w.mode == "rest" and party == 0 and not show and shock == 0
+	p.busy = math.clamp(p.busy + (if still then step else -step * 2) * 1.8, 0, 1)
+	p.prop.model.Parent = if p.busy > 0.05 then gear else nil
+	if p.busy > 0.05 then
+		local c = Chores.pose(p.act, clock + w.seed)
+		local groups: { [string]: CFrame } = { tool = if p.act == "read" then turn(0, 0, c.tool * 0.9) elseif p.act == "water" then turn(c.tool, 0, 0) else turn(0, 0, c.tool) }
+		if p.act == "juggle" then
+			for i = 1, 3 do
+				local x, y = Chores.ball(i, 3, clock + w.seed)
+				groups["ball" .. i] = move(x, y, 0)
+			end
+		end
+		PetModel.place(p.prop, move(w.x, 0.1, w.z) * turn(0, w.yaw, 0), groups, p.busy * math.clamp(p.tall / 4.4, 0.45, 1.2))
+	end
+	local want = if shock > 0 or w.mode == "scare" then "shock" elseif party > 0 then "heart" elseif show then "note" elseif w.mode == "wave" then "parcel" else ""
+	if want ~= p.kind and p.pop == 0 then -- старый значок сжался: показываем новый
+		p.kind = want
+		if p.icon then
+			p.icon.model:Destroy()
+			p.icon = nil
+		end
+	end
+	p.pop = math.clamp(p.pop + (if want ~= "" and want == p.kind then step else -step) * 4, 0, 1)
+	if p.pop > 0 and p.kind ~= "" then
+		local icon = p.icon
+		if not icon then
+			icon = ChoreProps.icon(p.kind)
+			assert(icon)
+			icon.model.Parent = gear
+			p.icon = icon
+		end
+		assert(icon)
+		-- Лицом к камере и выше зонтика.
+		local up = p.tall + 1.3 + p.open * 1.1 + p.snow * 0.5 + sin(clock * 3 + w.seed) * 0.12
+		PetModel.place(icon, move(w.x, up, w.z) * turn(-0.9, 0, 0), {}, p.pop)
+	end
+end
+
 local function leave(i: number)
+	people[i].prop.model:Destroy()
+	if people[i].icon then
+		(people[i].icon :: PetModel.Body).model:Destroy()
+	end
 	if people[i].cap then
 		(people[i].cap :: Part):Destroy()
 	end
@@ -217,13 +298,15 @@ local function arrive(id: string, home: number)
 		local head = model:FindFirstChild("Head", true)
 		mouth.Parent = if head and head:IsA("BasePart") then head else crown
 	end
+	local act = Chores.of(map, table.find(Level.ids, map) or 1, home)
 	local walker = Strolls.new(homes[home], home, 1 / math.max(size, 0.5) ^ 0.4)
 	local face = FaceRig.new(model)
 	local person: Person
 	local show: any = { beat = 1, sounds = {}, colors = {}, groups = Dances.get(id).groups, dance = function(t: number)
 		return posture(person, t)
 	end }
-	person = { id = id, home = home, walker = walker, model = model, face = face, pose = Dances.rig(model, show, CFrame.identity), lamp = lamp, hello = 0, tall = tall, shade = nil, open = 0, cap = nil, snow = 0, crown = crown, top = top }
+	person = { id = id, home = home, walker = walker, model = model, face = face, pose = Dances.rig(model, show, CFrame.identity), lamp = lamp, hello = 0, tall = tall, shade = nil, open = 0, cap = nil, snow = 0, crown = crown, top = top, act = act, prop = ChoreProps.new(act, home), busy = 0, kind = "", icon = nil, pop = 0 }
+	person.prop.model.Parent = nil
 	person.pose(clock)
 	model.Parent = folder
 	table.insert(people, person)
@@ -276,6 +359,7 @@ local function scan()
 		end
 	end
 	local dark = Daylight.dark(map, (now - 1) / #Level.routes)
+	night = dark
 	for _, p in people do
 		p.lamp.Brightness = if weak or dark < 0.5 then 0 else dark * 1.1
 	end
@@ -313,6 +397,13 @@ RunService.RenderStepped:Connect(function(dt)
 		return
 	end
 	party = math.max(party - dt, 0)
+	shock = math.max(shock - dt, 0)
+	show = workspace:FindFirstChild("MapShow") ~= nil
+	local bumps = if driver then driver:GetAttribute("Crashes") or 0 else 0
+	if bumps > crashes then
+		shock = 1.4
+	end
+	crashes = bumps
 	odd = not odd
 	if weak and odd then
 		return
@@ -338,6 +429,7 @@ RunService.RenderStepped:Connect(function(dt)
 			p.pose(clock)
 			shelter(p, step)
 			snowcap(p, step)
+			things(p, step)
 			FaceRig.update(p.face, clock + w.seed, 1, if w.mode == "scare" or party > 0 then 1 else 0)
 		elseif p.shade and world:GetAttribute("Rain") ~= true then
 			shelter(p, 1) -- далеко от камеры: просто убираем
