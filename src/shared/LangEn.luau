@@ -313,4 +313,13 @@ return {
 	["Смена дня пройдена, завтра новая"] = "Daily shift done, a new one tomorrow",
 	["{}: {} с"] = "{}: {} s",
 	["До ключа смен дня: {}"] = "Daily shifts until a key: {}",
+	-- Дружба
+	["О, это снова ты! Рад!"] = "Oh, it's you again! Great!",
+	["Я тебя запомнил!"] = "I remember you!",
+	["Мы теперь друзья!"] = "We're friends now!",
+	["Привёз друг, вот удача!"] = "A friend delivered it, lucky me!",
+	["Лучший друг! Вот наклейка!"] = "You're my best friend! Have a sticker!",
+	["Лучший курьер на свете!"] = "The best courier in the world!",
+	["Я ждал именно тебя!"] = "I was waiting for you!",
+	["Друг приехал! Ура!"] = "My friend is here! Yay!",
 } :: { [string]: string }

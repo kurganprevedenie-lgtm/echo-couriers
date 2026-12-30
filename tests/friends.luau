@@ -14,4 +14,13 @@ assert(Friends.count(old.friends) == 8 and old.friends.lusya == 1 and old.coins 
 local bad = Rules.repair({ friends = { gaika = 3.7, ["нет"] = 5, bip3 = "много", nol = -1, foton = 0 / 0 } })
 assert(bad.friends.gaika == 3 and Friends.count(bad.friends) == 1)
 assert(Friends.count(Rules.repair({ friends = 7 }).friends) == 0)
+-- Дружба растёт на 3, 6 и 10 посылках и не уменьшается.
+local ups, was = {}, 0
+for n = 1, 40 do
+	local level = Friends.level(n)
+	assert(level >= was and level <= 4)
+	if Friends.grew(n) then table.insert(ups, n) assert(level == was + 1) end
+	was = level
+end
+assert(table.concat(ups, " ") == "3 6 10" and Friends.level(nil) == 0 and not Friends.grew(nil) and not Friends.grew(1))
 print("OK: знакомых " .. Friends.total)

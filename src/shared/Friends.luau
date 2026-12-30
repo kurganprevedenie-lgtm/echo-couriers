@@ -14,6 +14,25 @@ for _, id in Level.ids do
 	end
 end
 
+-- Дружба растёт от посылок: знакомый, приятель, друг, лучший друг. Назад не уменьшается.
+Friends.STEPS = { 1, 3, 6, 10 }
+Friends.COINS = 50 -- подарок лучшего друга, один раз
+
+function Friends.level(count: number?): number
+	local level = 0
+	for i, need in Friends.STEPS do
+		if (count or 0) >= need then
+			level = i
+		end
+	end
+	return level
+end
+
+-- Дружба выросла именно с этой посылкой.
+function Friends.grew(count: number?): boolean
+	return count ~= nil and count > 1 and table.find(Friends.STEPS, count) ~= nil
+end
+
 -- Привёз посылку. Возвращает true, если это новое знакомство.
 function Friends.meet(met: { [string]: number }, map: string, index: number): boolean
 	local id = Level.routesOf(map)[index].id

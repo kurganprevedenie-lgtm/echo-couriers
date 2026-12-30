@@ -352,6 +352,10 @@ function actions.trip(player, session, map, route, report)
 	session.profile.trips += 1
 	session.trips += 1
 	Friends.meet(session.profile.friends, map, route)
+	local met = session.profile.friends[Level.routesOf(map)[route].id]
+	if Friends.grew(met) and Friends.level(met) == #Friends.STEPS then
+		session.profile.coins += Friends.COINS -- подарок лучшего друга
+	end
 	local happened: { any } = { { "trip", 1, map } }
 	if Stars.honest(map, route, report, wall, faster) then
 		if report.crashes == 0 then

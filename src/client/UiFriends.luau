@@ -4,9 +4,11 @@ local Level = require(Shared:WaitForChild("Level"))
 local Friends = require(Shared:WaitForChild("Friends"))
 local PetData = require(script.Parent:WaitForChild("PetData"))
 local Cutscene = require(script.Parent:WaitForChild("Cutscene"))
+local CargoModel = require(Shared:WaitForChild("CargoModel"))
+local PetModel = require(Shared:WaitForChild("PetModel"))
 
 local rgb = Color3.fromRGB
-local INK, CREAM, MINT, SLATE, SHADE = rgb(23, 30, 50), rgb(255, 241, 202), rgb(79, 238, 187), rgb(56, 74, 105), rgb(34, 40, 66)
+local INK, CREAM, MINT, SLATE, SHADE, GOLD = rgb(23, 30, 50), rgb(255, 241, 202), rgb(79, 238, 187), rgb(56, 74, 105), rgb(34, 40, 66), rgb(255, 206, 78)
 
 local UiFriends = {}
 
@@ -49,19 +51,34 @@ function UiFriends.show(gui: Instance, onBack: () -> ())
 	cards.Parent = page
 
 	local size = (gui :: any).AbsoluteSize
-	local columns = if size.X > size.Y then 4 else 2
-	local width = math.max(columns * 238 + 12, 560)
-	local left = (width - columns * 238) / 2 + 4
-	local rows = 8 // columns
-	page.Size = UDim2.fromOffset(width, 74 + rows * 238)
-	local heading = label(page, 150, 4, width - 300, 32, 26, CREAM)
-	local count = label(page, 150, 34, width - 300, 24, 17, MINT)
+	local wide = size.X > size.Y
+	local columns, width, left, rows = 4, 0, 0, 2 -- у больших карт знакомых больше восьми: считаем для каждой карты
+	local heading = label(page, 150, 4, 260, 32, 26, CREAM)
+	local count = label(page, 150, 34, 260, 24, 17, MINT)
 
 	local link: RBXScriptConnection? = nil
 	local index = 1
+	local function fit()
+		local now = (gui :: any).AbsoluteSize
+		scale.Scale = math.min(now.X / (width + 24), now.Y / (74 + rows * 238 + 24), 1.6)
+	end
 	local function draw()
 		cards:ClearAllChildren()
 		local id = Level.ids[index]
+		local many = #Level.routesOf(id)
+		columns = if wide then (if many > 10 then 6 elseif many > 8 then 5 else 4) else (if many > 8 then 3 else 2)
+		rows = math.ceil(many / columns)
+		width = math.max(columns * 238 + 12, 560)
+		left = (width - columns * 238) / 2 + 4
+		page.Size = UDim2.fromOffset(width, 74 + rows * 238)
+		heading.Size, count.Size = UDim2.fromOffset(width - 300, 32), UDim2.fromOffset(width - 300, 24)
+		for name, x in { Previous = width - 140, Next = width - 68 } do
+			local b = page:FindFirstChild(name) :: any
+			if b then
+				b.Position = UDim2.fromOffset(x, 0)
+			end
+		end
+		fit()
 		local met = UiFriends.met()
 		heading.Text = Level.nameOf(id)
 		count.Text = `Знакомые: {Friends.count(met)}/{Friends.total}`
@@ -96,6 +113,33 @@ function UiFriends.show(gui: Instance, onBack: () -> ())
 			camera.Parent = view
 			view.CurrentCamera = camera
 			view.Parent = card
+			-- Дружба: сердечки, у лучшего друга золотая рамка и наклейка с тем, что ему возили.
+			local level = Friends.level(times)
+			if times then
+				for i, look in { { #Friends.STEPS, rgb(44, 72, 122) }, { level, rgb(255, 130, 160) } } do -- тёмные сердечки, поверх розовые
+					local hearts = label(card, 10, 6, 130, 26, 22, look[2] :: Color3)
+					hearts.Name, hearts.Text, hearts.TextXAlignment, hearts.ZIndex = "Hearts" .. i, string.rep("♥", look[1] :: number), Enum.TextXAlignment.Left, i + 1
+				end
+			end
+			if level == #Friends.STEPS then
+				local rim = Instance.new("UIStroke")
+				rim.Color, rim.Thickness = GOLD, 5
+				rim.Parent = card
+				local sticker = Instance.new("ViewportFrame")
+				sticker.Name, sticker.ZIndex = "Sticker", 3
+				sticker.Size, sticker.Position, sticker.Rotation = UDim2.fromOffset(66, 66), UDim2.fromOffset(156, 6), 10
+				sticker.BackgroundColor3, sticker.BorderSizePixel = CREAM, 0
+				sticker.Ambient, sticker.LightColor = rgb(205, 205, 215), rgb(255, 250, 240)
+				corner(sticker, 33)
+				local gift = CargoModel.new(route.id, 1)
+				PetModel.place(gift, CFrame.Angles(0, 0.35, 0), {})
+				gift.model.Parent = sticker
+				local eye = Instance.new("Camera")
+				eye.FieldOfView, eye.CFrame = 34, CFrame.lookAt(Vector3.new(0, 1, -5.4), Vector3.new(0, 0.05, 0))
+				eye.Parent = sticker
+				sticker.CurrentCamera = eye
+				sticker.Parent = card
+			end
 			label(card, 8, 172, 214, 28, 18, if times then CREAM else rgb(120, 134, 165)).Text = if times then route.name else "???"
 			label(card, 8, 199, 214, 22, 15, MINT).Text = if times then `Посылок: {times}` else "Ждёт посылку"
 			card.Parent = cards
@@ -112,14 +156,9 @@ function UiFriends.show(gui: Instance, onBack: () -> ())
 		page:Destroy()
 		onBack()
 	end)
-	button(page, "Previous", width - 140, 66, "<", function() turn(-1) end)
-	button(page, "Next", width - 68, 66, ">", function() turn(1) end)
-	local function fit()
-		local now = (gui :: any).AbsoluteSize
-		scale.Scale = math.min(now.X / (width + 24), now.Y / (74 + rows * 238 + 24), 1.6)
-	end
+	button(page, "Previous", 420, 66, "<", function() turn(-1) end)
+	button(page, "Next", 492, 66, ">", function() turn(1) end)
 	link = (gui :: any):GetPropertyChangedSignal("AbsoluteSize"):Connect(fit)
-	fit()
 	draw()
 	page.Parent = gui
 end

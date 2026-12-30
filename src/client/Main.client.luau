@@ -38,6 +38,7 @@ local Pets = require(Shared:WaitForChild("Pets"))
 local UiHint = require(script.Parent:WaitForChild("UiHint"))
 local Silly = require(script.Parent:WaitForChild("Silly"))
 local Remarks = require(Shared:WaitForChild("Remarks"))
+local Friends = require(Shared:WaitForChild("Friends"))
 local Tricks = require(Shared:WaitForChild("Tricks"))
 local Twist = require(Shared:WaitForChild("Twist"))
 local UiTricks = require(script.Parent:WaitForChild("UiTricks"))
@@ -528,6 +529,7 @@ end
 -- Игрок доехал: крутится и радуется, остальные эхо доезжают. Потом следующая поездка.
 local function cheer(dt: number)
 	clock += dt
+	Level.tick(clock) -- поезд, лава и прыжки не замирают
 	cheerTime += dt
 	place(player, body.x, body.z, body.yaw + cheerTime * Config.CheerSpin, hop(cheerTime))
 	for _, echo in echoes do
@@ -542,13 +544,15 @@ local function cheer(dt: number)
 		sceneTime, zoom = 0, 0
 		workspace.CurrentCamera.FieldOfView = FOV
 		scenes += 1
-		Cutscene.show(routeIndex, Remarks.pick({ crashes = tripCrashes, tricks = tricks.count, pet = (Players.LocalPlayer:GetAttribute("Pets") or "") ~= "" }, scenes))
+		local met = PetData.view and PetData.view.friends and PetData.view.friends[Level.routes[routeIndex].id] -- сколько посылок уже привёз этому персонажу
+		Cutscene.show(routeIndex, Remarks.pick({ crashes = tripCrashes, tricks = tricks.count, pet = (Players.LocalPlayer:GetAttribute("Pets") or "") ~= "", friend = Friends.level(met), grew = Friends.grew(met) }, scenes))
 	end
 end
 
 -- Взрыв: эхо едут дальше, потом поездка начинается заново.
 local function boom(dt: number)
 	clock += dt
+	Level.tick(clock) -- поезд, лава и прыжки не замирают
 	boomTime += dt
 	for _, echo in echoes do
 		moveEcho(echo)
