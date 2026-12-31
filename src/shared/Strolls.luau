@@ -142,7 +142,7 @@ function Strolls.step(w: Walker, dt: number, car: Car?, random: () -> number)
 		w.yaw = turn(w.yaw, math.atan2(-(goal.x - w.x), -(goal.z - w.z)), 1 - math.exp(-7 * dt))
 		if left - step <= 0.05 then
 			w.at = w.to
-			w.rest = 1.2 + random() * 3
+			w.rest = 2.5 + random() * 5 -- есть время заняться делом: Chores.luau
 		end
 	else
 		w.rest -= dt

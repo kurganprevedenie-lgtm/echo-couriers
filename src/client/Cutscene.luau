@@ -26,8 +26,10 @@ local AirportStage = require(script.Parent:WaitForChild("AirportStage"))
 local LunaStage = require(script.Parent:WaitForChild("LunaStage"))
 local DockStage = require(script.Parent:WaitForChild("DockStage"))
 local SoundFx = require(script.Parent:WaitForChild("SoundFx"))
+local SceneExtras = require(script.Parent:WaitForChild("SceneExtras"))
 local FaceRig = require(script.Parent:WaitForChild("FaceRig"))
 local Face = require(Shared:WaitForChild("Face"))
+local SceneShow = require(Shared:WaitForChild("SceneShow"))
 local PetModel = require(Shared:WaitForChild("PetModel"))
 local CargoModel = require(Shared:WaitForChild("CargoModel"))
 
@@ -172,12 +174,14 @@ local nextSound = 1
 local peak = 0 -- как высоко персонаж подпрыгнул
 local PRESENT = 0.95 -- когда он встал на место: тихое «та-дам»
 local presented = false
+local tall = HEIGHT -- какого роста вышла модель: туда смотрит камера
+local trip = 1
 local size = 1 -- рост персонажа из Riders
 local built = "" -- для какой карты стоят декорации
 
 -- Посылка сбоку от персонажа: крышка отлетает, и видно, что внутри.
-local GIFT = Vector3.new(6, 0, -3.4)
-local OPEN = 1.5 -- когда открывается
+local GIFT = CFrame.new(STAGE + Vector3.new(6, 0, -3.4)) * CFrame.Angles(0, -0.35, 0)
+local OPEN = SceneShow.OPEN -- когда открывается
 local cargo: PetModel.Body? = nil
 local parcel = PetModel.make("Parcel", function(k)
 	k.box(0, 0.75, 0, 2.6, 1.5, 2.2, Color3.fromRGB(214, 160, 100))
@@ -260,6 +264,8 @@ function Cutscene.show(index: number, said: string?)
 	local model = Cutscene.actor(route.id, index, HEIGHT, WIDTH)
 	model.Parent = stage
 	actor = model
+	local _, bounds = model:GetBoundingBox()
+	tall, trip = bounds.Y, index
 	presented, size = false, Riders.get(route.id).size
 	show = Dances.get(route.id)
 	face, seed = FaceRig.new(model), index
@@ -273,6 +279,7 @@ function Cutscene.show(index: number, said: string?)
 	nextSound, peak = 1, 0
 	SoundFx.ambience(Level.id)
 	SoundFx.entrance(Level.id)
+	SceneExtras.show(stage, STAGE, GIFT, index, Cutscene.actor, light)
 	stage.Parent = workspace
 	nameLabel.Text = route.name
 	lineLabel.Text = route.after
@@ -287,15 +294,15 @@ local function glide(t: number, a: number, b: number): number
 end
 
 local function unpack(t: number)
-	local spot = CFrame.new(STAGE + GIFT) * CFrame.Angles(0, -0.35, 0)
 	local shiver = if t > OPEN - 0.6 and t < OPEN then math.sin(t * 50) * 0.04 else 0
-	local lift = glide(t, OPEN, OPEN + 0.35)
-	PetModel.place(parcel, spot * CFrame.Angles(0, 0, shiver), { lid = CFrame.Angles(lift * 2.1, 0, 0) })
+	local lift = SceneShow.lid(t) -- крышка на пружине
+	PetModel.place(parcel, GIFT * CFrame.Angles(0, 0, shiver), { lid = CFrame.Angles(lift * 2.1, 0, 0) })
 	if cargo then
 		-- Выпрыгивает, крутится и парит над коробкой.
 		local out = glide(t, OPEN + 0.1, OPEN + 0.7)
 		local pop = 1 + math.sin(math.clamp((t - OPEN - 0.1) / 0.7, 0, 1) * math.pi) * 0.25
-		PetModel.place(cargo, spot * CFrame.new(0, 0.9 + out * 2.7 + math.sin(t * 2.4) * 0.14 * out, 0) * CFrame.Angles(0, math.sin(t * 1.1) * 0.6 + (1 - out) * 5, 0), {}, math.max(out * pop, 0.02))
+		local up, spin, lean, grow = SceneShow.toy(Level.routes[trip].id, t)
+		PetModel.place(cargo, GIFT * CFrame.new(0, 0.9 + out * 2.7 + up, 0) * CFrame.Angles(0, spin + (1 - out) * 5, lean), {}, math.max(out * pop * grow, 0.02))
 	end
 end
 
@@ -316,6 +323,7 @@ function Cutscene.update(t: number)
 	end
 	fireworks(t)
 	unpack(t)
+	SceneExtras.update(t)
 
 	if remark and t >= REMARK then
 		bubble.Text, bubble.Visible = remark, true
@@ -345,22 +353,21 @@ function Cutscene.update(t: number)
 		peak = 0
 	end
 
-	-- Камера: низко и издалека подлетает к персонажу, облетает его и в конце заглядывает в лицо.
+	-- Камера: один из трёх облётов, крупный план в момент радости и общее фото в конце (SceneShow.luau).
 	-- При ударе о пол вздрагивает, если игрок не выключил тряску.
-	local come, finish = glide(t, 0, 1.3), glide(t, 5, Config.SceneTime)
-	local side = -6 * (1 - come) + math.sin(t * 0.55 - 1) * 5 * (1 - finish * 0.7)
-	local far = 19 - 3.8 * come - 0.35 * t - 2.6 * finish
+	local side, up, far, look = SceneShow.camera(trip, t, tall)
 	local jolt = if Players.LocalPlayer:GetAttribute("Calm") then 0 else (pose.shake or 0) * 0.35
 	local shake = Vector3.new(math.sin(t * 90), math.cos(t * 77), 0) * jolt
 	local camera = workspace.CurrentCamera
 	camera.CameraType = Enum.CameraType.Scriptable
-	camera.CFrame = CFrame.lookAt(STAGE + Vector3.new(side, 2.6 + 2.4 * come, -far) + shake, STAGE + Vector3.new(0, 3.6 + 0.5 * finish, 0) + shake)
+	camera.CFrame = CFrame.lookAt(STAGE + Vector3.new(side, up, -far) + shake, STAGE + Vector3.new(0, look, 0) + shake)
 end
 
 function Cutscene.hide()
 	gui.Enabled = false
 	stage.Parent = nil
 	SoundFx.stopScene()
+	SceneExtras.hide()
 	local salute = stage:FindFirstChild("Fireworks")
 	if salute then
 		salute:Destroy()

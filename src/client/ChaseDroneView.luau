@@ -3,6 +3,8 @@
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local Drones = require(Shared:WaitForChild("ChaseDrones"))
 local calm = require(script.Parent:WaitForChild("ChaseCalm"))
+local badge = require(script.Parent:WaitForChild("ChaseBadges"))
+local Chase = require(Shared:WaitForChild("Chase"))
 local ChaseView = require(script.Parent:WaitForChild("ChaseView"))
 local setText = require(script.Parent:WaitForChild("SetText"))
 
@@ -29,6 +31,7 @@ function ChaseDroneView.new(world: Instance): (Drones.Pack, boolean) -> ()
 	local function build(d: Drones.Drone): Look
 		local size = d.kind.size
 		local model = ChaseView.drone(d.kind.id, size)
+		badge(model, size, Chase.district(d.home[1], d.home[2])) -- у каждого района своя бригада
 		model.Parent = folder
 		local gui = Instance.new("BillboardGui")
 		gui.Size = UDim2.fromScale(4, 4)

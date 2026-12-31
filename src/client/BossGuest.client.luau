@@ -14,6 +14,8 @@ local Gifts = require(script.Parent:WaitForChild("BossGifts"))
 local SoundFx = require(script.Parent:WaitForChild("SoundFx"))
 local Sound = require(script.Parent:WaitForChild("BossSounds"))
 local calm = require(script.Parent:WaitForChild("ChaseCalm"))
+local PetModel = require(Shared:WaitForChild("PetModel"))
+local DecorModels = require(script.Parent:WaitForChild("DecorModels"))
 
 local player = Players.LocalPlayer
 local world = workspace:WaitForChild("EchoCouriersWorld", math.huge)
@@ -95,6 +97,20 @@ local function openSign(level: number)
 			black = part(folder, "Egg", V(0.1, 0.1, 0.1), C(at.x, -5, at.z), Color3.fromRGB(28, 24, 40)),
 		}
 	end
+	-- Вокруг трещины прорастает своё: кристаллы, ракушки, крошки, льдинки
+	s.sprouts = {}
+	local draw = DecorModels.edge[Level.id]
+	for i = 1, if draw then 5 else 0 do
+		local a = i * 2 * pi / 5 + 0.7
+		local x, z = at.x + sin(a) * 4.6, at.z + cos(a) * 4.6
+		if not Level.blocked(x, z, 0.8) then
+			local body = PetModel.make("Sprout", function(k)
+				draw(k, i)
+			end, 0.85)
+			body.model.Parent = folder
+			table.insert(s.sprouts, { body = body, at = C(x, 0, z) * A(0, a, 0), n = i, size = -1 })
+		end
+	end
 	sign = s
 	s.level = level
 end
@@ -118,6 +134,13 @@ local function stepSign(s: any, dt: number, car: Vector3?)
 		c.glow.Size, c.glow.CFrame = V(math.max(c.wide * u * 0.42, 0.05), 0.08, long * 0.96), place + V(0, 0.09, 0)
 		c.dark.Transparency = if u < 0.02 then 1 else 0
 		c.glow.Transparency = if u < 0.02 then 1 else 0.75 - pulse * 0.55
+	end
+	for _, q in s.sprouts do
+		local size = if weak and q.n % 2 == 0 then 0 else smooth(s.grow * 1.6 - q.n * 0.6)
+		if math.abs(size - q.size) > 0.004 or size > 0 and not quiet and not weak then
+			q.size = size
+			PetModel.place(q.body, q.at * C(0, if size <= 0 then -3 else 0, 0) * A(0, 0, sin(clock * 1.6 + q.n) * 0.06), {}, math.max(size, 0.02))
+		end
 	end
 	-- камешки подпрыгивают, будто под полом кто-то топает
 	local open = smooth(s.grow - 1)
@@ -202,7 +225,47 @@ local function openFriend()
 		id = Level.id, folder = folder, rig = rig, gift = gift, spot = spot, yaw = spot.yaw, party = 0, nap = 0, sleep = 0, hello = 0, saidAt = -99, placed = false,
 		pose = { t = 0, jaw = 0, wind = 0, look = 0, nod = 0, dizzy = 0, happy = 0, tense = 0, speed = 1 },
 	}
+	-- Мяч: друг перекидывается им с жителями
+	friend.ball = {}
+	for i = 1, 2 do
+		friend.ball[i] = part(folder, "Egg", if i == 1 then V(1.3, 1.3, 1.3) else V(1.36, 0.4, 1.36), C(spot.x, -5, spot.z), if i == 1 then rgb(List[Level.id].a) else Color3.fromRGB(250, 250, 255))
+	end
 	trimFriend(friend)
+end
+
+-- С кем играть: ближайший житель в 16 studs. Никого нет: друг подбрасывает мяч сам.
+local function mate(spot: any): Vector3?
+	local folder = workspace:FindFirstChild("Strollers")
+	local best, found = 16, nil
+	for _, m in if folder then folder:GetChildren() else {} do
+		local p = if m:IsA("Model") and m.Name ~= "Umbrella" then m:FindFirstChildWhichIsA("BasePart", true) else nil
+		if p then
+			local d = Rules.far(p.Position.X, p.Position.Z, spot.x, spot.z)
+			if d < best and d > 3 then
+				best, found = d, p.Position
+			end
+		end
+	end
+	return found
+end
+local function playBall(f: any, dt: number)
+	f.look = (f.look or 0) - dt
+	if f.look <= 0 then
+		f.look = 0.5
+		local want = mate(f.spot)
+		f.mate = if want then V(want.X, 2.4, want.Z) else nil
+	end
+	local show = f.sleep < 0.4 and f.hello < 0.6 and not weak
+	local k = clock * 0.55 % 2
+	local go = if k < 1 then k else 2 - k -- туда и обратно
+	local from = (C(f.spot.x, 0, f.spot.z) * A(0, f.spot.yaw, 0) * C(-2.6, 2.6, -2)).Position
+	local to = f.mate or from
+	f.to = if f.to then f.to:Lerp(to, 1 - math.exp(-3 * dt)) else to
+	local at = from:Lerp(f.to, go) + V(0, sin(go * pi) * (if f.mate then 4.5 else 3.5), 0)
+	for i, p in f.ball do
+		p.Transparency = if show then 0 else 1
+		p.CFrame = C(at) * A(clock * 5, 0, clock * 3)
+	end
 end
 
 local function stepFriend(f: any, dt: number, car: Vector3?, focus: Vector3)
@@ -242,6 +305,7 @@ local function stepFriend(f: any, dt: number, car: Vector3?, focus: Vector3)
 	local breath = 1 + sin(clock * 1.6) * 0.5
 	local root = C(spot.x, 0, spot.z) * A(0, f.yaw, 0)
 	Kit.pose(f.rig, root * (move - move.Position * (1 - Place.SCALE)) * C(0, breath * 0.12 * f.sleep, 0), p)
+	playBall(f, dt)
 	-- подарок рядом и чуть парит, когда друг радуется
 	Kit.pose(f.gift, C(spot.x, 0, spot.z) * A(0, spot.yaw, 0) * C(3.9, 1.7 + dance * (0.8 + 0.3 * sin(clock * 5)), -1.4) * A(0, 0.5 + dance * clock * 2, 0), GIFT)
 end

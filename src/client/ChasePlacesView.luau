@@ -2,6 +2,7 @@
 -- Где они стоят и как работают: src/shared/ChasePlaces.luau.
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local Places = require(Shared:WaitForChild("ChasePlaces"))
+local PetModel = require(Shared:WaitForChild("PetModel"))
 local calm = require(script.Parent:WaitForChild("ChaseCalm"))
 
 local rgb = Color3.fromRGB
@@ -186,7 +187,41 @@ function ChasePlacesView.new(world: Instance): (Places.State, Vector3) -> ()
 		wrench.WorldPivot = CFrame.identity
 		wrench.Parent = folder
 		sign(base, "Мастерская: +1 жизнь", MINT, 9.5)
+		-- Верстак у стены, механик ходит вдоль него и стучит молотком. После починки машет и садится отдыхать.
+		local bench = PetModel.make("Bench", function(k)
+			k.box(0, 1.1, 0, 7, 0.3, 1.3, rgb(150, 104, 66))
+			k.both(function(s) k.box(s * 3, 0.5, 0, 0.4, 1, 1.1, INK) end)
+			k.box(0, 2.7, -0.55, 7, 1.9, 0.2, rgb(70, 84, 120))
+			for n = -2, 2 do k.box(n * 1.2, 2.7, -0.4, 0.22, 1.1 - n % 2 * 0.3, 0.16, if n % 2 == 0 then GOLD else rgb(206, 212, 226), CFrame.Angles(0, 0, n * 0.12)) end
+			for n = 0, 2 do k.up(4.4, 0.3 + n * 0.55, 0.1, 0.5, 1.5, INK) k.up(4.4, 0.3 + n * 0.55, 0.1, 0.54, 0.7, rgb(170, 176, 192)) end
+			k.box(-2.2, 1.6, 0, 1.2, 0.7, 0.8, RED) k.egg(1.6, 1.6, 0, 0.8, 0.8, 0.8, rgb(90, 210, 255), nil, M.Neon)
+		end)
+		PetModel.place(bench, base * at(0, 0, -7.1), {})
+		bench.model.Parent = folder
+		local worker = PetModel.make("Mechanic", function(k)
+			k.egg(0, 1, 0, 1.6, 1.6, 1.4, rgb(90, 140, 230)) k.box(0, 0.95, -0.62, 1, 1, 0.2, GOLD)
+			k.egg(0, 2.2, 0, 1.5, 1.3, 1.4, CREAM) k.box(0, 2.25, -0.62, 1.1, 0.5, 0.2, INK)
+			k.both(function(s) k.egg(s * 0.27, 2.25, -0.74, 0.24, 0.3, 0.1, rgb(110, 250, 255), nil, M.Neon) k.egg(s * 0.4, 0.2, -0.1, 0.6, 0.45, 0.9, INK) end)
+			k.up(0, 2.85, 0, 0.35, 1.5, RED) k.box(0, 2.75, -0.8, 1.1, 0.12, 0.7, RED)
+			k.g("hand") k.egg(1, 1.5, -0.3, 0.45, 0.45, 1.1, CREAM) k.box(1, 1.7, -1, 0.2, 1.1, 0.2, rgb(150, 104, 66)) k.box(1, 2.25, -1, 0.45, 0.4, 0.9, rgb(206, 212, 226))
+		end)
+		worker.pivots = { hand = V(1, 1.5, 0) }
+		worker.model.Parent = folder
+		local spark = part("Ball", V(0.6, 0.6, 0.6), base, GOLD, M.Neon)
+		local done = 0
 		return function(t)
+			local used = place.readyAt == math.huge
+			done = if used then done + 1 / 60 else 0
+			local x = if used then 2.6 else 2.4 * math.sin(t * 0.5)
+			local hit = math.sin(t * 7)
+			local wave = used and done < 3
+			-- Лицом к верстаку работает, лицом к дороге машет.
+			local face = if used then math.pi else 0
+			PetModel.place(worker, base * at(x, if used and not wave then -0.35 else 0, -5.6) * CFrame.Angles(0, face, 0), {
+				hand = CFrame.Angles(if wave then 1.6 + 0.4 * math.sin(t * 9) elseif used then -0.5 else 0.5 + hit * 0.6, 0, 0),
+			})
+			spark.Transparency = if not used and hit < -0.8 then 0 else 1
+			spark.CFrame = base * at(x + 1, 1.7, -7)
 			wrench:PivotTo(base * at(0, 5 + 0.3 * math.sin(t * 2), 0) * CFrame.Angles(0, t * 1.2, 0))
 			wrench.Parent = if place.readyAt == math.huge then nil else folder
 		end

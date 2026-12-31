@@ -460,8 +460,9 @@ local LIDS = { calm = { 1, 0 }, scared = { 1.7, 0 }, joy = { -2.3, 0 }, thrill =
 
 -- at: точка на полу под машиной, run: от 0 (стоит) до 1 (едет на полной)
 -- motion и mood: крен, колёса и лицо на дороге (CarMotion.luau). В окошках их нет.
-function SkinModel.pose(car: Car, at: CFrame, t: number, run: number, motion: CarMotion.Motion?, mood: string?)
+function SkinModel.pose(car: Car, at: CFrame, t: number, run: number, motion: CarMotion.Motion?, mood: string?, ride: { y: number, parcel: number }?)
 	local flap = math.sin(t * (4 + run * 8)) * (0.08 + run * 0.22)
+	local lift, slip = if ride then ride.y else 0, if ride then ride.parcel else 0 -- кузов на пружинах: CarBody.luau
 	local hover = if car.id == "ufo" or car.id == "star" then 0.2 + math.sin(t * 3) * 0.15 else 0
 	local tilt = turn(0, 0, math.sin(t * 9) * 0.02 * run)
 	local spin, steer = t * run * 8, 0
@@ -472,7 +473,7 @@ function SkinModel.pose(car: Car, at: CFrame, t: number, run: number, motion: Ca
 	-- Кузов кренится, а колёса остаются на полу.
 	local function wheel(group: string, angle: number): CFrame?
 		local pivot = car.body.pivots[group]
-		return if pivot then move(-pivot) * tilt:Inverse() * move(pivot) * turn(0, angle, 0) * turn(-spin, 0, 0) else nil
+		return if pivot then move(-pivot) * tilt:Inverse() * move(0, -lift, 0) * move(pivot) * turn(0, angle, 0) * turn(-spin, 0, 0) else nil
 	end
 	local lid = LIDS[mood or "calm"]
 	local open, slant = lid[1], lid[2]
@@ -481,13 +482,13 @@ function SkinModel.pose(car: Car, at: CFrame, t: number, run: number, motion: Ca
 	end
 	local shake = if mood == "scared" then math.sin(t * 45) * 0.05 else 0
 	local hurt = math.min(car.hurt, 4)
-	PetModel.place(car.body, at * move(0, hover, 0) * tilt, {
+	PetModel.place(car.body, at * move(0, hover + lift, 0) * tilt, {
 		head = turn(math.sin(t * 3) * 0.03, math.sin(t * 1.7) * 0.06, 0),
 		wingL = turn(0, 0, -flap), wingR = turn(0, 0, flap),
 		tail = turn(0, math.sin(t * (4 + run * 6)) * 0.2, 0),
 		spin = turn(0, t * 2.5, 0), wave = move(0, math.sin(t * 4) * 0.1, 0),
 		wheelL = wheel("wheelL", steer) :: any, wheelR = wheel("wheelR", steer) :: any, wheelB = wheel("wheelB", 0) :: any,
-		parcel = move(0, math.abs(math.sin(t * 11)) * 0.32 * run, 0) * turn(0, 0, math.sin(t * 11) * 0.08 * run),
+		parcel = move(slip, math.abs(math.sin(t * 11)) * 0.32 * run + math.max(lift, 0) * 0.8, 0) * turn(0, 0, math.sin(t * 11) * 0.08 * run),
 		antenna = turn(math.sin(t * 13) * 0.1 * run + hurt * 0.14, 0, hurt * -0.26),
 		bumper = turn(0, 0, if hurt >= 3 then -0.16 + math.sin(t * 15) * 0.03 * run else 0),
 		pupils = move(math.clamp(-steer * 0.35, -0.16, 0.16) + shake, if mood == "scared" then 0.1 else 0, 0),

@@ -6,6 +6,29 @@
   python3 tests/stand/run.py people            жители гуляют, получатель выходит навстречу, вечереет
   python3 tests/stand/run.py weather           погода по ходу смены, зонтики и радуга
   python3 tests/stand/run.py wet               лужи, колея, сугробы, мотыльки, фары у эхо
+  python3 tests/stand/run.py party             украшенные дома, большое событие, занятия жителей
+  python3 tests/stand/run.py car               все машины и водитель: снег, удар, радость
+  python3 tests/stand/run.py far               что видно за краем карты
+  python3 tests/stand/run.py water             рыбы, волны, круги, уточки, лава, трещины на льду
+  python3 tests/stand/run.py echo              флажки, поклон, обводка и рябь у эхо
+  python3 tests/stand/run.py door              крыльцо, сосед в окне, ящик, питомец, радость
+  python3 tests/stand/run.py cell              кружок, полёт секунд, бусты и помехи
+  python3 tests/stand/run.py scene             сцена после доставки со всеми персонажами
+  python3 tests/stand/run.py travel            переезд с карты на следующую
+  python3 tests/stand/run.py decor             мелочи пола и стен, окошки с жильцами
+  python3 tests/stand/run.py wild              звери и птицы: живут, пугаются, далёкие убраны
+  python3 tests/stand/run.py traffic           транспорт за краем карты ездит по расписанию
+  python3 tests/stand/run.py pets              все питомцы у машины: дождь, снег, стоянка, вечер
+  python3 tests/stand/run.py chests            комнаты сундуков: ожидание, выход питомцев, закрытие
+  python3 tests/stand/run.py garage            гараж курьера: новичок и полная коллекция
+  python3 tests/stand/run.py menu              меню: созвездие, прохожие, витрина, карточки, облака на старте
+  python3 tests/stand/run.py holiday           праздники и сезоны: мелочи карты и шапки жителей
+  python3 tests/stand/run.py chase             «Облава»: тревога, болельщики, рывок, поимка, салют
+  python3 tests/stand/run.py race              гонка: ворота, трибуны, обгон, лента, пьедестал
+  python3 tests/stand/run.py parade            парад и фото: дорожка, оркестр, шары, рамки, задник
+  python3 tests/stand/run.py parcel            посылки, открытки, стрелка и чек
+  python3 tests/stand/run.py leak              не копятся ли детали и память при смене карт
+  python3 tests/stand/run.py inspect           висящие предметы, мигающие плоскости, видно ли эхо
   python3 tests/stand/run.py weight            сколько у карт деталей и теней
 Нужен luau (или путь к нему в переменной LUAU). Картинку, звук и настоящую скорость стенд не проверяет: Play в Studio всё равно нужен.
 """
@@ -35,7 +58,8 @@ def run(what, name, folder):
     # Меню пропускаем, батареи хватает на всю смену: бот ездит не так ловко, как человек.
     menu = "wantsRace, level, twist = started.Event:Wait()"
     assert menu in code, "в UiMenu поменялся выбор карты: поправь tests/stand/run.py"
-    code = code.replace(menu, "wantsRace, level, twist = false, R.pick, nil")
+    wait = "do local got started.Event:Connect(function(...) got = got or table.pack(...) end) while not got do task.wait() end wantsRace, level, twist = got[1], got[2], got[3] end"
+    code = code.replace(menu, wait if what == "menu" else "wantsRace, level, twist = false, R.pick, nil")
     code = re.sub(r"^return Level$", "Level.batteryOf=function() return 900 end Level.battery=900 return Level", code, flags=re.M)
     code = code.replace("Battery = 30,", "Battery = 900,", 1)
     open(out, "w", encoding="utf-8").write('PICK="%s" ' % name + code)
@@ -47,29 +71,16 @@ def run(what, name, folder):
 
 def main():
     what = sys.argv[1] if len(sys.argv) > 1 else "drive"
-    assert what in ("drive", "weight", "boss", "guest", "people", "weather", "wet"), __doc__
-    names, bad = sys.argv[2:] or ids(), 0
+    assert what in ("drive", "weight", "boss", "guest", "people", "weather", "wet", "party", "car", "far", "water", "echo", "door", "cell", "scene", "travel", "decor", "wild", "traffic", "pets", "chests", "garage", "menu", "holiday", "chase", "race", "parade", "parcel", "leak", "inspect"), __doc__
+    names, bad = sys.argv[2:] or (["dock"] if what == "chase" else ids()), 0
     with tempfile.TemporaryDirectory() as folder, ThreadPoolExecutor(min(5, os.cpu_count() or 2)) as pool:
         for name, text in pool.map(lambda n: run(what, n, folder), names):
-            broken = re.findall(r"^(?:HANG|BOOT\t\S+\tERR).*", text, re.M)[:3]
-            if what == "weight":
-                line = re.search(r"^WEIGHT.*", text, re.M)
-                ok, note = bool(line) and not broken, line.group(0)[7:] if line else ""
-            elif what == "guest":
-                line = re.search(r"^GUEST DONE.*", text, re.M)
-                ok, note = bool(line) and not broken, line.group(0)[11:] if line else ""
-            elif what == "people":
-                line = re.search(r"^PEOPLE DONE.*", text, re.M)
-                ok, note = bool(line) and not broken, line.group(0)[12:] if line else ""
-            elif what == "weather":
-                line = re.search(r"^WEATHER DONE.*", text, re.M)
-                ok, note = bool(line) and not broken, line.group(0)[13:] if line else ""
-            elif what == "wet":
-                line = re.search(r"^WET DONE.*", text, re.M)
-                ok, note = bool(line) and not broken, line.group(0)[9:] if line else ""
-            elif what == "boss":
-                line = re.search(r"^BOSS DONE.*", text, re.M)
-                ok, note = bool(line) and not broken, line.group(0)[10:] if line else ""
+            broken = re.findall(r"^(?:HANG|BOOT\t\S+\tERR).*", text, re.M)
+            if what == "menu":  # игра ждёт, пока выберут карту: так и надо
+                broken = [b for b in broken if not re.match(r"HANG\t(Main|.*EchoCouriersWorld)", b)]
+            if what != "drive":
+                line = re.search(r"^%s DONE.*" % what.upper(), text, re.M)
+                ok, note = bool(line) and not broken, line.group(0)[len(what) + 6:] if line else ""
             else:
                 done, now = re.search(r"^DONE\t(\d+)", text, re.M), re.search(r"^LEVEL NOW\t(\w+)", text, re.M)
                 ok = bool(done and now and now.group(1) != name) and not broken
@@ -78,7 +89,7 @@ def main():
             if not ok:
                 bad += 1
                 trace = re.search(r"^.*\n?stacktrace:(?:\n.*){0,3}", text, re.M)
-                print("\n".join(broken) or (trace.group(0) if trace else text[-400:]))
+                print("\n".join(broken[:3]) or (trace.group(0) if trace else text[-400:]))
     sys.exit(1 if bad else 0)
 
 main()
