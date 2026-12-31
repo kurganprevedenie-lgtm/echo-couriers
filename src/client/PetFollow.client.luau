@@ -92,6 +92,7 @@ local function paint(crew: Crew)
 	crew.pieces = { ends[1], ends[2], trail }
 end
 
+local lastRoot, speedOf = {} :: { [BasePart]: Vector3 }, {} :: { [BasePart]: number }
 local function remove(root: Instance)
 	local crew = crews[root :: BasePart]
 	if not crew then
@@ -240,7 +241,6 @@ local function moveBits(now: number)
 	end
 end
 
-local lastRoot, speedOf = {} :: { [BasePart]: Vector3 }, {} :: { [BasePart]: number }
 RunService.RenderStepped:Connect(function(dt)
 	local now = os.clock()
 	weak = Pace.feed(pace, dt)

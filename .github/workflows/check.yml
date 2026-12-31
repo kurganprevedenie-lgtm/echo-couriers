@@ -25,98 +25,32 @@ jobs:
       - name: Syntax
         run: find src tests -name '*.luau' -print0 | xargs -0 -n1 luau-compile --null
       - name: Logic tests
+        # Каждый файл tests/*.luau, по четыре сразу: новый тест сюда вписывать не надо.
         run: |
-          luau tests/logic.luau
-          luau tests/village.luau
-          luau tests/pets.luau
-          luau tests/race.luau
-          luau tests/lesson.luau
-          luau tests/tricks.luau
-          luau tests/parade.luau
-          luau tests/photo.luau
-          luau tests/tape.luau
-          luau tests/garage.luau
-          luau tests/pad.luau
-          luau tests/economy.luau
-          luau tests/stars.luau
-          luau tests/chase.luau
-          luau tests/chasesky.luau
-          luau tests/chasecrew.luau
-          luau tests/chasestage.luau
-          luau tests/chaselayout.luau
+          ls tests/*.luau | xargs -P 4 -I{} sh -c 'out=$(luau -O2 {} 2>&1) && echo "ok {}" || { echo "FAIL {}"; echo "$out" | tail -20; exit 1; }'
           luau -O2 --codegen tests/chasesoak.luau
           luau -O2 --codegen tests/chase_round.luau
-          luau tests/score.luau
-          luau tests/bigmap.luau
-          luau tests/iceport.luau
-          luau tests/volcano.luau
-          luau tests/airport.luau
-          luau tests/lunapark.luau
-          luau tests/walls.luau
-          luau tests/quests.luau
-          luau tests/twist.luau
-          luau tests/bigparcel.luau
-          luau tests/cheers.luau
-          luau tests/postcards.luau
-          luau tests/collections.luau
-          luau tests/skins.luau
-          luau tests/season.luau
-          luau tests/lang.luau
-          luau tests/funnel.luau
-          luau tests/motion.luau
-          luau tests/doorstep.luau
-          luau tests/friends.luau
-          luau tests/trips.luau
-          luau tests/remarks.luau
-          luau tests/face.luau
-          luau tests/pace.luau
-          luau tests/aul.luau
-          luau tests/boss.luau
-          luau tests/bossplace.luau
-          luau tests/cast.luau
-          luau tests/chase.luau
-          luau tests/chase_round.luau
-          luau tests/chasecrew.luau
-          luau tests/chaselayout.luau
-          luau tests/chasesky.luau
-          luau tests/chasesoak.luau
-          luau tests/chasestage.luau
-          luau tests/mapease.luau
-          luau tests/mine.luau
-          luau tests/paints.luau
-          luau tests/shiftclock.luau
-          luau tests/strolls.luau
-          luau tests/daylight.luau
-          luau tests/mapsky.luau
-          luau tests/puddles.luau
-          luau tests/festive.luau
-          luau tests/mapevents.luau
-          luau tests/chores.luau
-          luau tests/carbody.luau
-          luau tests/drivermood.luau
-          luau tests/far.luau
-          luau tests/waters.luau
-          luau tests/echoshow.luau
-          luau tests/porch.luau
-          luau tests/cellshow.luau
-          luau tests/sceneshow.luau
-          luau tests/travelplan.luau
-          luau tests/decor.luau
-          luau tests/wild.luau
-          luau tests/traffic.luau
-          luau tests/bossshow.luau
-          luau tests/pettrip.luau
-          luau tests/roomshow.luau
-          luau tests/garageshow.luau
-          luau tests/menushow.luau
-          luau tests/holiday.luau
-          luau tests/chaseshow.luau
-          luau tests/raceshow.luau
-          luau tests/paradeshow.luau
-          luau tests/parcelshow.luau
           python3 tests/startup.py
+          python3 tests/globals.py
           python3 tests/layers.py
           python3 tests/lang.py
           python3 tests/cargo.py
       - name: Build
         run: rojo build -o game.rbxl
+  # Вес карт: сколько деталей, света и движения. Пределы в src/shared/Budget.luau.
+  weight:
+    name: weight
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Install Luau
+        run: |
+          mkdir -p "$RUNNER_TEMP/bin" && cd "$RUNNER_TEMP"
+          curl -fsSL --retry 3 -o luau.zip https://github.com/luau-lang/luau/releases/download/0.751/luau-ubuntu.zip
+          echo "5078ded062b0fbc9a9250974b4bcaa6cd10886c24ca4cefa75ef6ab6bd4af1e9  luau.zip" | sha256sum -c
+          unzip -q luau.zip -d bin && chmod +x bin/*
+          echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
+      - name: Weight of every map
+        shell: bash
+        run: python3 tests/stand/run.py weight | tee -a "$GITHUB_STEP_SUMMARY"

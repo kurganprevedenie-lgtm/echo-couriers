@@ -15,6 +15,7 @@ local Pace = require(Shared:WaitForChild("Pace"))
 local Holiday = require(Shared:WaitForChild("Holiday"))
 local Cutscene = require(script.Parent:WaitForChild("Cutscene"))
 local Dances = require(script.Parent:WaitForChild("Dances"))
+local Eye = require(script.Parent:WaitForChild("Eye"))
 local FaceRig = require(script.Parent:WaitForChild("FaceRig"))
 local ChoreProps = require(script.Parent:WaitForChild("ChoreProps"))
 local HolidayModels = require(script.Parent:WaitForChild("HolidayModels"))
@@ -439,11 +440,11 @@ RunService.RenderStepped:Connect(function(dt)
 	if (world:GetAttribute("Hello") == true) ~= hello then
 		world:SetAttribute("Hello", hello)
 	end
-	for _, p in people do
+	for n, p in people do
 		local w = p.walker
 		Strolls.step(w, step, car, random)
 		local near = (w.x - focus.X) ^ 2 + (w.z - focus.Z) ^ 2 < SEEN * SEEN
-		if near or focus.Y > 90 then
+		if (near or focus.Y > 90) and Eye.wants(n, w.x, 3, w.z, 7) then
 			p.hello += ((if w.mode == "wave" then 1 else 0) - p.hello) * (1 - math.exp(-7 * step))
 			p.pose(clock)
 			shelter(p, step)
@@ -453,7 +454,7 @@ RunService.RenderStepped:Connect(function(dt)
 			end
 			things(p, step)
 			FaceRig.update(p.face, clock + w.seed, 1, if w.mode == "scare" or party > 0 then 1 else 0)
-		elseif p.shade and world:GetAttribute("Rain") ~= true then
+		elseif not near and p.shade and world:GetAttribute("Rain") ~= true then
 			shelter(p, 1) -- далеко от камеры: просто убираем
 		end
 	end

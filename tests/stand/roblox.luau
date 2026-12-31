@@ -109,6 +109,7 @@ function M.GetDescendants(s) local o={} local function g(x) for _,c in x.__k do 
 function M.FindFirstChild(s,n,deep) for _,c in s.__k do if c.__p.Name==n then return c end end if deep then for _,c in s.__k do local r=M.FindFirstChild(c,n,true) if r then return r end end end return nil end
 function M.FindFirstChildOfClass(s,n) for _,c in s.__k do if c.__class==n then return c end end return nil end
 function M.FindFirstChildWhichIsA(s,n,deep) for _,c in s.__k do if M.IsA(c,n) then return c end end if deep then for _,c in s.__k do local r=M.FindFirstChildWhichIsA(c,n,true) if r then return r end end end return nil end
+function M.FindFirstAncestorWhichIsA(s,n) local p=s.Parent while p and p.IsA do if M.IsA(p,n) then return p end p=p.Parent end return nil end
 function M.FindFirstAncestor(s,n) local p=s.__p.Parent while p do if p.__p.Name==n then return p end p=p.__p.Parent end return nil end
 function M.FindFirstAncestorOfClass(s,n) local p=s.__p.Parent while p do if p.__class==n then return p end p=p.__p.Parent end return nil end
 function M.WaitForChild(s,n) local c=M.FindFirstChild(s,n) if c then return c end error("WaitForChild: нет "..n.." в "..tostring(s.__p.Name),2) end

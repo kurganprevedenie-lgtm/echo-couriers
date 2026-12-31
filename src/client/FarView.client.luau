@@ -6,6 +6,7 @@ local Level = require(Shared:WaitForChild("Level")) :: any
 local Far = require(Shared:WaitForChild("Far"))
 local PetModel = require(Shared:WaitForChild("PetModel"))
 local Pace = require(Shared:WaitForChild("Pace"))
+local Eye = require(script.Parent:WaitForChild("Eye"))
 local FarModels = require(script.Parent:WaitForChild("FarModels"))
 
 local world = workspace:WaitForChild("EchoCouriersWorld", math.huge)
@@ -42,7 +43,14 @@ local function draw(thing: Thing, t: number, fx: number, fz: number)
 	})
 end
 
+local ticket = 0
 local function build()
+	ticket += 1
+	local mine = ticket
+	local function late(): boolean -- строим по частям, чтобы телефон не дёргался; карта сменилась: бросаем
+		task.wait()
+		return mine ~= ticket
+	end
 	folder:ClearAllChildren()
 	table.clear(things)
 	built = Level.id
@@ -63,6 +71,9 @@ local function build()
 		draw(thing, clock, 0, 0)
 		body.model.Parent = folder
 		table.insert(things, thing)
+		if n % 2 == 0 and late() then
+			return
+		end
 	end
 end
 
@@ -76,7 +87,7 @@ RunService.RenderStepped:Connect(function(dt)
 		return
 	end
 	if built ~= Level.id then
-		build()
+		task.spawn(build)
 	end
 	folder.Parent = workspace
 	turnOf += 1
@@ -99,6 +110,10 @@ RunService.RenderStepped:Connect(function(dt)
 			continue
 		end
 		local sx, sz = Far.shift(thing.item, at.X, at.Z)
+		local reach = (Far.REACH[thing.item.kind] + 6) * thing.item.size
+		if thing.drawn and not Eye.wants(n, x + sx, ground + (thing.item.y or 0) + reach / 2, z + sz, reach) then
+			continue
+		end
 		if thing.live or math.abs(sx - thing.sx) + math.abs(sz - thing.sz) > 0.02 then
 			draw(thing, clock, at.X, at.Z)
 		end

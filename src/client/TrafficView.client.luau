@@ -6,6 +6,7 @@ local Level = require(Shared:WaitForChild("Level")) :: any
 local Traffic = require(Shared:WaitForChild("Traffic"))
 local PetModel = require(Shared:WaitForChild("PetModel"))
 local Pace = require(Shared:WaitForChild("Pace"))
+local Eye = require(script.Parent:WaitForChild("Eye"))
 
 local world = workspace:WaitForChild("EchoCouriersWorld", math.huge)
 local V, move, turn, rgb = Vector3.new, CFrame.new, CFrame.Angles, Color3.fromRGB
@@ -16,7 +17,7 @@ local NEAR = 120
 
 local folder = Instance.new("Folder")
 folder.Name = "Traffic"
-type Car = { lane: Traffic.Lane, n: number, body: PetModel.Body, shown: boolean }
+type Car = { lane: Traffic.Lane, n: number, body: PetModel.Body, shown: boolean, long: number, fresh: boolean }
 local cars: { Car } = {}
 local id, clock, frame = "", 0, 0
 local pace, weak = Pace.new(), false
@@ -184,7 +185,14 @@ local function track(lane: Traffic.Lane, half: number)
 	body.model.Parent = folder
 end
 
+local ticket = 0
 local function build()
+	ticket += 1
+	local mine = ticket
+	local function late(): boolean -- строим по частям, чтобы телефон не дёргался; карта сменилась: бросаем
+		task.wait()
+		return mine ~= ticket
+	end
 	folder:ClearAllChildren()
 	for _, c in cars do
 		c.body.model:Destroy() -- спрятанные лежат вне папки
@@ -209,7 +217,14 @@ local function build()
 			for _, piece in body.pieces do
 				piece.part.CastShadow = false
 			end
-			table.insert(cars, { lane = lane, n = n, body = body, shown = false })
+			local long = 0 -- до самой дальней детали
+			for _, piece in body.pieces do
+				long = math.max(long, (piece.rest.Position.Magnitude + piece.size.Magnitude / 2) * body.scale)
+			end
+			table.insert(cars, { lane = lane, n = n, body = body, shown = false, long = long + 2, fresh = true })
+			if late() then
+				return
+			end
 		end
 	end
 end
@@ -240,7 +255,7 @@ RunService.RenderStepped:Connect(function(dt)
 		return
 	end
 	if id ~= Level.id then
-		build()
+		task.spawn(build)
 	end
 	folder.Parent = workspace
 	local eye = workspace.CurrentCamera.CFrame
@@ -258,10 +273,11 @@ RunService.RenderStepped:Connect(function(dt)
 		local x, z, yaw, grow = Traffic.place(lane, half, c.n, clock)
 		local shown = grow > 0.02 and math.abs(x - at.X) < reach and math.abs(z - at.Z) < reach
 		if shown ~= c.shown then
-			c.shown = shown
+			c.shown, c.fresh = shown, true
 			c.body.model.Parent = if shown then folder else nil
 		end
-		if shown then
+		if shown and (c.fresh or Eye.wants(i, x, lane.y, z, c.long)) then
+			c.fresh = false
 			local wave = sin(clock * 1.3 + i * 2) * (HOVER[lane.kind] or 0)
 			local sway = if lane.kind == "cabin" then sin(clock * 0.9 + i) * 0.06 elseif HOVER[lane.kind] then sin(clock * 1.1 + i) * 0.05 else 0
 			PetModel.place(c.body, move(x, lane.y + wave, z) * turn(0, yaw, sway), groups(lane.kind, clock), grow)

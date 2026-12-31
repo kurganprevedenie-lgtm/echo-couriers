@@ -9,6 +9,7 @@ local Daylight = require(Shared:WaitForChild("Daylight"))
 local PetModel = require(Shared:WaitForChild("PetModel"))
 local Pace = require(Shared:WaitForChild("Pace"))
 local DecorModels = require(script.Parent:WaitForChild("DecorModels"))
+local Eye = require(script.Parent:WaitForChild("Eye"))
 
 local world = workspace:WaitForChild("EchoCouriersWorld", math.huge)
 local V, move, turn, rgb = Vector3.new, CFrame.new, CFrame.Angles, Color3.fromRGB
@@ -18,6 +19,19 @@ local INK, WHITE = rgb(42, 40, 56), rgb(250, 250, 255)
 
 local folder = Instance.new("Folder")
 folder.Name = "Wild"
+-- Каждую зверушку двигаем, только пока её видно.
+local serial, turns = 0, setmetatable({}, { __mode = "k" }) :: any
+local function place(body: PetModel.Body, at: CFrame, groups: { [string]: CFrame }, grow: number?)
+	local n = turns[body]
+	if not n then
+		serial += 1
+		turns[body] = serial
+	end
+	if not n or grow and math.abs(grow - body.shown) > 0.3 or Eye.wants(n, at.X, at.Y, at.Z, 3 * body.scale) then
+		PetModel.place(body, at, groups, grow)
+	end
+end
+
 type Beast = { a: Wild.Animal, bodies: { PetModel.Body }, mood: Wild.Mood, at: number, run: number, look: number, grow: number }
 local beasts: { Beast } = {}
 local id, ticket, clock, check, dark = "", 0, 0, 0, 0
@@ -159,7 +173,7 @@ function MOVES.cat(b, t, dt, car)
 		want = math.clamp((yaw + pi) % (2 * pi) - pi, -1.4, 1.4)
 	end
 	b.look += (want - b.look) * math.min(dt * 5, 1)
-	PetModel.place(b.bodies[1], move(a.x, a.y, a.z) * turn(0, a.yaw, 0), { head = turn(0, b.look, 0), tail = turn(0, 0, sin(t * 1.7) * 0.4) })
+	place(b.bodies[1], move(a.x, a.y, a.z) * turn(0, a.yaw, 0), { head = turn(0, b.look, 0), tail = turn(0, 0, sin(t * 1.7) * 0.4) })
 end
 function MOVES.dog(b, t, dt, car)
 	local a = b.a
@@ -175,7 +189,7 @@ function MOVES.dog(b, t, dt, car)
 	local yaw = a.yaw + b.look
 	b.grow += ((yaw - b.grow + pi) % (2 * pi) - pi) * math.min(dt * 9, 1) -- поворачивается плавно
 	local la, lb = legs(b.run * 2, busy * 0.8)
-	PetModel.place(b.bodies[1], move(a.x - sin(a.yaw) * b.at, math.abs(sin(b.run * 2)) * 0.25 * busy, a.z - cos(a.yaw) * b.at) * turn(0, b.grow, 0),
+	place(b.bodies[1], move(a.x - sin(a.yaw) * b.at, math.abs(sin(b.run * 2)) * 0.25 * busy, a.z - cos(a.yaw) * b.at) * turn(0, b.grow, 0),
 		{ legA = la, legB = lb, head = turn(if near then sin(t * 9) * 0.08 + 0.12 else 0, 0, 0), tail = turn(0, 0, sin(t * (if near then 16 else 5)) * 0.5) })
 end
 function MOVES.bird(b, t, _, _, fear)
@@ -189,10 +203,10 @@ function MOVES.bird(b, t, _, _, fear)
 			local s = t * 1.5 + w
 			local r = 1.7 + up * 5
 			local flap = sin(t * 24 + i) * 1.1
-			PetModel.place(body, move(a.x + cos(w + (s - w) * up) * r, up * (8 + i * 0.7), a.z + sin(w + (s - w) * up) * r) * turn(up * 0.2, -(w + (s - w) * up) - pi, 0), { wingL = turn(0, 0, -flap), wingR = turn(0, 0, flap) })
+			place(body, move(a.x + cos(w + (s - w) * up) * r, up * (8 + i * 0.7), a.z + sin(w + (s - w) * up) * r) * turn(up * 0.2, -(w + (s - w) * up) - pi, 0), { wingL = turn(0, 0, -flap), wingR = turn(0, 0, flap) })
 		else
 			local peck = math.max(sin(t * 1.3 + i * 2.1), 0) ^ 4
-			PetModel.place(body, move(x, math.max(sin(t * 2.3 + i), 0) ^ 8 * 0.3, z) * turn(0, w * 2 + sin(t * 0.4 + i) * 0.5, 0), { head = turn(-peck * 0.9, 0, 0), wingL = turn(0, 0, 1.2), wingR = turn(0, 0, -1.2) })
+			place(body, move(x, math.max(sin(t * 2.3 + i), 0) ^ 8 * 0.3, z) * turn(0, w * 2 + sin(t * 0.4 + i) * 0.5, 0), { head = turn(-peck * 0.9, 0, 0), wingL = turn(0, 0, 1.2), wingR = turn(0, 0, -1.2) })
 		end
 	end
 end
@@ -210,7 +224,7 @@ function MOVES.squirrel(b, t, dt, _, fear)
 		b.look = if went > 0 then 0 else pi
 	end
 	local dig = if busy or fear > 0.5 then 0 else math.abs(sin(t * 9)) * 0.35
-	PetModel.place(b.bodies[1], move(a.x - sin(a.yaw) * b.at, if busy then math.abs(sin(b.run)) * 0.7 else 0, a.z - cos(a.yaw) * b.at) * turn(-dig, a.yaw + b.look, 0), { head = turn(0, if fear > 0.5 then sin(t * 5) * 0.4 else 0, 0), tail = turn(sin(t * 3) * 0.15 - fear * 0.3, 0, 0) })
+	place(b.bodies[1], move(a.x - sin(a.yaw) * b.at, if busy then math.abs(sin(b.run)) * 0.7 else 0, a.z - cos(a.yaw) * b.at) * turn(-dig, a.yaw + b.look, 0), { head = turn(0, if fear > 0.5 then sin(t * 5) * 0.4 else 0, 0), tail = turn(sin(t * 3) * 0.15 - fear * 0.3, 0, 0) })
 end
 function MOVES.crab(b, t, dt, car, fear)
 	local a = b.a
@@ -221,7 +235,7 @@ function MOVES.crab(b, t, dt, car, fear)
 	b.run += math.abs(went) * 5
 	local la, lb = turn(0, 0, sin(b.run) * 0.35), turn(0, 0, -sin(b.run) * 0.35)
 	local claw = 0.25 + sin(t * 2 + a.n) * 0.2 + fear * 0.6
-	PetModel.place(b.bodies[1], move(a.x - sin(a.yaw) * b.at, 0, a.z - cos(a.yaw) * b.at) * turn(0, a.yaw + pi / 2, 0), { legA = la, legB = lb, clawL = turn(claw, 0, 0), clawR = turn(claw * 0.8, 0, 0) })
+	place(b.bodies[1], move(a.x - sin(a.yaw) * b.at, 0, a.z - cos(a.yaw) * b.at) * turn(0, a.yaw + pi / 2, 0), { legA = la, legB = lb, clawL = turn(claw, 0, 0), clawR = turn(claw * 0.8, 0, 0) })
 end
 local function crawl(b: Beast, t: number, dt: number, fear: number, quick: number): (CFrame, number)
 	local a = b.a
@@ -233,18 +247,18 @@ local function crawl(b: Beast, t: number, dt: number, fear: number, quick: numbe
 end
 function MOVES.snail(b, t, dt, _, fear)
 	local at = crawl(b, t, dt, fear, 0.5)
-	PetModel.place(b.bodies[1], at, { head = move(0, -0.25 * fear, 0.75 * fear) * turn(0, sin(t * 0.8) * 0.3 * (1 - fear), 0), shell = move(0, -0.2 * fear, 0) * turn(0, 0, sin(t * 2) * 0.04) })
+	place(b.bodies[1], at, { head = move(0, -0.25 * fear, 0.75 * fear) * turn(0, sin(t * 0.8) * 0.3 * (1 - fear), 0), shell = move(0, -0.2 * fear, 0) * turn(0, 0, sin(t * 2) * 0.04) })
 end
 function MOVES.beetle(b, t, dt, _, fear)
 	local at, run = crawl(b, t, dt, fear * 0.98, 2.2)
 	local la, lb = turn(0, sin(run * 14) * 0.4, 0), turn(0, -sin(run * 14) * 0.4, 0)
-	PetModel.place(b.bodies[1], at * (if fear > 0.1 then move(0, 0.55 * fear, 0) * turn(0, 0, pi * fear) else CFrame.identity), { legA = la, legB = lb }) -- притворился: лапками вверх
+	place(b.bodies[1], at * (if fear > 0.1 then move(0, 0.55 * fear, 0) * turn(0, 0, pi * fear) else CFrame.identity), { legA = la, legB = lb }) -- притворился: лапками вверх
 end
 function MOVES.ladybird(b, t, dt, _, fear)
 	local at = crawl(b, t, dt, 0, 0.9)
 	local up = fear * fear
 	local flap = if fear > 0.05 then 0.9 + sin(t * 40) * 0.35 else 0
-	PetModel.place(b.bodies[1], at * move(sin(t * 3) * up, up * 4.5, 0), { wingL = turn(0, 0, -flap), wingR = turn(0, 0, flap) })
+	place(b.bodies[1], at * move(sin(t * 3) * up, up * 4.5, 0), { wingL = turn(0, 0, -flap), wingR = turn(0, 0, flap) })
 end
 function MOVES.bat(b, t, dt, _, fear)
 	local want = if dark > 0.35 or id == "mine" then 1 else 0
@@ -257,13 +271,13 @@ function MOVES.bat(b, t, dt, _, fear)
 	local s = t * 1.1 + a.n * 2
 	local r = 4.5 + fear * 3
 	local flap = sin(t * 15 + a.n) * 0.9
-	PetModel.place(b.bodies[1], move(a.x + cos(s) * r, a.y + sin(s * 2.3) * 0.9 + fear * 2, a.z + sin(s * 2) * r * 0.55) * turn(0, -s - pi, 0), { wingL = turn(0, 0, -flap), wingR = turn(0, 0, flap) }, math.max(b.grow, 0.01))
+	place(b.bodies[1], move(a.x + cos(s) * r, a.y + sin(s * 2.3) * 0.9 + fear * 2, a.z + sin(s * 2) * r * 0.55) * turn(0, -s - pi, 0), { wingL = turn(0, 0, -flap), wingR = turn(0, 0, flap) }, math.max(b.grow, 0.01))
 end
 function MOVES.deer(b, t, _, car, fear)
 	local a = b.a
 	local graze = math.clamp(sin(t * 0.35 + a.n * 2) * 2, 0, 1) * (1 - fear) -- щиплет траву, услышал машину: поднял голову
 	local yaw = a.yaw
-	PetModel.place(b.bodies[1], move(a.x, a.y, a.z) * turn(0, yaw, 0), { head = turn(-graze * 1.5, fear * math.clamp(((math.atan2(-(car.X - a.x), -(car.Z - a.z)) - yaw + pi) % (2 * pi) - pi) * 0.6, -1, 1), 0) })
+	place(b.bodies[1], move(a.x, a.y, a.z) * turn(0, yaw, 0), { head = turn(-graze * 1.5, fear * math.clamp(((math.atan2(-(car.X - a.x), -(car.Z - a.z)) - yaw + pi) % (2 * pi) - pi) * 0.6, -1, 1), 0) })
 end
 
 RunService.RenderStepped:Connect(function(dt)

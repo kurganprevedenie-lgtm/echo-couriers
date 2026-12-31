@@ -9,6 +9,7 @@ local Holiday = require(Shared:WaitForChild("Holiday"))
 local Daylight = require(Shared:WaitForChild("Daylight"))
 local PetModel = require(Shared:WaitForChild("PetModel"))
 local Pace = require(Shared:WaitForChild("Pace"))
+local Copies = require(script.Parent:WaitForChild("Copies"))
 local Models = require(script.Parent:WaitForChild("DecorModels"))
 local HolidayModels = require(script.Parent:WaitForChild("HolidayModels"))
 local calm = require(script.Parent:WaitForChild("ChaseCalm"))
@@ -130,7 +131,7 @@ local function build()
 		else
 			local special = fest ~= nil and Holiday.wall(s.n)
 			local set = if special then HolidayModels.wall[fest] else Models.wall[id]
-			local body = PetModel.make(if special then "Holiday" else "Decor", set[(if special then s.n // 2 else s.n) % #set + 1], if special then 1.3 else 1)
+			local body = Copies.new(if special then "Holiday" else "Decor", set[(if special then s.n // 2 else s.n) % #set + 1], if special then 1.3 else 1)
 			local spin: CFrame? = nil
 			for _, piece in body.pieces do
 				if piece.group == "spin" then
