@@ -10,12 +10,21 @@ local calm = require(script.Parent:WaitForChild("ChaseCalm"))
 
 local world = workspace:WaitForChild("EchoCouriersWorld", math.huge)
 local WHITE = Color3.new(1, 1, 1)
-type Spark = { part: BasePart, gap: number, own: Color3, now: Color3, level: number }
+type Spark = { part: BasePart, gap: number, own: Color3, hot: Color3, now: Color3, level: number }
 local sparks: { Spark } = {}
 local age, look, weak = math.huge, 0, false
 local pace = Pace.new()
 local me: BasePart? = nil
 local link: RBXScriptConnection? = nil
+
+-- До чего разгорается: окно до белого, самоцвет до яркого своего цвета, иначе он выцветет.
+local function blaze(c: Color3, material: Enum.Material): Color3
+	if material == Enum.Material.Neon then
+		return WHITE
+	end
+	local high = math.max(c.R, c.G, c.B)
+	return Color3.new(c.R / high, c.G / high, c.B / high):Lerp(WHITE, 0.3)
+end
 
 local function finish()
 	for _, s in sparks do
@@ -34,12 +43,17 @@ local function start(at: Vector3)
 	if weak or not map then
 		return
 	end
+	local gems = GlowWave.gems[Level.id]
 	for _, d in map:GetDescendants() do
-		if d:IsA("BasePart") and d.Material == Enum.Material.Neon and d.Transparency < 0.4 then
+		if not d:IsA("BasePart") or d.Transparency >= 0.4 then
+			continue
+		end
+		local c, size = d.Color, d.Size
+		if d.Material == Enum.Material.Neon or (gems and d.Material == Enum.Material.SmoothPlastic and GlowWave.gem(c.R, c.G, c.B, math.max(size.X, size.Y, size.Z))) then
 			local p = d.Position
 			local gap = math.sqrt((p.X - at.X) ^ 2 + (p.Z - at.Z) ^ 2)
 			if gap < GlowWave.REACH then
-				table.insert(sparks, { part = d, gap = gap, own = d.Color, now = d.Color, level = 0 })
+				table.insert(sparks, { part = d, gap = gap, own = c, hot = blaze(c, d.Material), now = d.Color, level = 0 })
 			end
 		end
 	end
@@ -101,7 +115,7 @@ RunService.RenderStepped:Connect(function(dt)
 				continue
 			end
 			s.level = level
-			s.part.Color = if level > 0 then s.own:Lerp(WHITE, level) else s.own
+			s.part.Color = if level > 0 then s.own:Lerp(s.hot, level) else s.own
 			s.now = s.part.Color -- Roblox округляет цвет, поэтому запоминаем то, что вышло
 		end
 	end

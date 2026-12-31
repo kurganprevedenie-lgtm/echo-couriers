@@ -16,4 +16,6 @@ for gap = 0, 130, 5 do
 	assert(last == 0 and changes <= W.STEPS + 1, "гаснет и меняет цвет редко: " .. changes)
 	assert(W.level(gap, W.LONG, false) == 0, "к концу волны все свои")
 end
+assert(W.gem(0.59, 0.31, 0.82, 6) and W.gem(0.22, 0.72, 0.57, 3), "аметист и изумруд")
+assert(not W.gem(0.31, 0.32, 0.4, 6) and not W.gem(0.28, 0.15, 0.47, 30), "скала и пол мастерской")
 print("OK: волна света")
