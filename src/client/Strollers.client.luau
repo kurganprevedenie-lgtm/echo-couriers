@@ -37,7 +37,8 @@ local gear = Instance.new("Folder") -- вещи в руках и значки
 gear.Name = "Gear"
 gear.Parent = folder
 
-local pace, weak, odd = Pace.new(), false, false
+local pace, weak, odd, ticks = Pace.new(), false, false, 0
+local lags: { number } = {}
 local clock, check = 0, 0
 local party, done = 0, 0 -- сколько ещё радоваться доставке и сколько поездок уже сделано
 local SHADES = { { 236, 84, 92 }, { 80, 160, 240 }, { 250, 196, 70 }, { 110, 200, 130 } }
@@ -419,6 +420,7 @@ RunService.RenderStepped:Connect(function(dt)
 	if weak and odd then
 		return
 	end
+	ticks += 1
 	local step = if weak then dt * 2 else dt
 	local eye = workspace.CurrentCamera.CFrame
 	local focus = eye.Position
@@ -444,15 +446,18 @@ RunService.RenderStepped:Connect(function(dt)
 		local w = p.walker
 		Strolls.step(w, step, car, random)
 		local near = (w.x - focus.X) ^ 2 + (w.z - focus.Z) ^ 2 < SEEN * SEEN
-		if (near or focus.Y > 90) and Eye.wants(n, w.x, 3, w.z, 7) then
-			p.hello += ((if w.mode == "wave" then 1 else 0) - p.hello) * (1 - math.exp(-7 * step))
+		lags[n] = math.min((lags[n] or 0) + step, 0.3) -- сколько времени прошло, пока его не двигали
+		if (near or focus.Y > 90) and Eye.due(ticks + n, w.x, 3, w.z, 7, if weak or not car then 1 else Eye.slow(w.x, w.z, car.x, car.z)) then
+			local gone = lags[n]
+			lags[n] = 0
+			p.hello += ((if w.mode == "wave" then 1 else 0) - p.hello) * (1 - math.exp(-7 * gone))
 			p.pose(clock)
-			shelter(p, step)
-			snowcap(p, step)
+			shelter(p, gone)
+			snowcap(p, gone)
 			if p.hat and p.crown then
 				PetModel.place(p.hat, p.crown.CFrame * move(p.top), {})
 			end
-			things(p, step)
+			things(p, gone)
 			FaceRig.update(p.face, clock + w.seed, 1, if w.mode == "scare" or party > 0 then 1 else 0)
 		elseif not near and p.shade and world:GetAttribute("Rain") ~= true then
 			shelter(p, 1) -- далеко от камеры: просто убираем

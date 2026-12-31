@@ -269,7 +269,7 @@ function MODELS.stool(k)
 end
 function MODELS.moonlight(k) -- свет луны из окна на полу
 	k.both(function(s) for j = 0, 1 do k.box(s * 3, 0, j * 6.4 - 3.2, 5.4, 0.1, 5.8, rgb(176, 200, 255), nil, M.Neon, 0.72) end end)
-	for j = 0, 8 do k.egg(sin(j * 2.1) * 6, 2 + j % 4 * 2, cos(j * 2.9) * 5, 0.3, 0.3, 0.3, WHITE, nil, M.Neon, 0.3) end -- пылинки
+	for j = 0, 8 do k.egg(sin(j * 2.1) * 6, 2 + j % 4 * 2, cos(j * 2.9) * 5, 0.3, 0.3, 0.3, WHITE, nil, M.Neon) end -- пылинки
 	return nil
 end
 function MODELS.horse(k, n) -- лошадка-качалка
@@ -343,7 +343,7 @@ function MODELS.gems(k, n)
 	k.egg(0, 0, 0, 11, 3, 8, rgb(84, 78, 112))
 	for j = 0, 5 do
 		local a, h = j * 1.05, 5 + j * 5 % 7
-		k.box(cos(a) * 2.6, h / 2, sin(a) * 1.8, 1.7, h, 1.7, c:Lerp(WHITE, j % 3 * 0.18), turn(sin(a) * 0.35, a, -cos(a) * 0.35), M.Neon, 0.12)
+		k.box(cos(a) * 2.6, h / 2, sin(a) * 1.8, 1.7, h, 1.7, c:Lerp(WHITE, j % 3 * 0.18), turn(sin(a) * 0.35, a, -cos(a) * 0.35), M.Neon)
 	end
 	return nil
 end

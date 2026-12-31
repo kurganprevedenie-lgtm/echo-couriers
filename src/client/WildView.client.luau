@@ -19,6 +19,7 @@ local INK, WHITE = rgb(42, 40, 56), rgb(250, 250, 255)
 
 local folder = Instance.new("Folder")
 folder.Name = "Wild"
+local lastAt, speed, ticks = Vector3.zero, 0, 0
 -- Каждую зверушку двигаем, только пока её видно.
 local serial, turns = 0, setmetatable({}, { __mode = "k" }) :: any
 local function place(body: PetModel.Body, at: CFrame, groups: { [string]: CFrame }, grow: number?)
@@ -27,7 +28,7 @@ local function place(body: PetModel.Body, at: CFrame, groups: { [string]: CFrame
 		serial += 1
 		turns[body] = serial
 	end
-	if not n or grow and math.abs(grow - body.shown) > 0.3 or Eye.wants(n, at.X, at.Y, at.Z, 3 * body.scale) then
+	if not n or grow and math.abs(grow - body.shown) > 0.3 or Eye.due(ticks + n, at.X, at.Y, at.Z, 3 * body.scale, Eye.slow(at.X, at.Z, lastAt.X, lastAt.Z)) then
 		PetModel.place(body, at, groups, grow)
 	end
 end
@@ -37,7 +38,6 @@ local beasts: { Beast } = {}
 local id, ticket, clock, check, dark = "", 0, 0, 0, 0
 local pace, weak = Pace.new(), false
 local driver: BasePart? = nil
-local lastAt, speed = Vector3.zero, 0
 
 -- Модели ----------------------------------------------------------------------
 local FUR = { rgb(250, 170, 90), rgb(92, 94, 114), rgb(246, 238, 226) }
@@ -284,6 +284,7 @@ RunService.RenderStepped:Connect(function(dt)
 	weak = Pace.feed(pace, dt)
 	dt = math.clamp(dt, 0.001, 0.1)
 	clock += dt
+	ticks += 1
 	if world:GetAttribute("Menu") == true or world:FindFirstChild("BossArena") then
 		folder.Parent = nil
 		return

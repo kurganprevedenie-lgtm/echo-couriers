@@ -4,6 +4,7 @@ local RunService = game:GetService("RunService")
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local Level = require(Shared:WaitForChild("Level")) :: any
 local MapEase = require(Shared:WaitForChild("MapEase"))
+local Eye = require(script.Parent:WaitForChild("Eye"))
 
 local MapKit = {}
 local BATCH = 600 -- столько деталей за кадр, чтобы игра не замирала
@@ -16,7 +17,8 @@ export type Kit = {
 	make: (shape: string, size: Vector3, place: CFrame, color: Color3, material: Enum.Material?, alpha: number?, parent: Instance?) -> any,
 	load: (data: any, parts: Instance) -> (),
 	roads: (roads: any, color: Color3) -> (),
-	live: (move: Move, every: number?) -> (), -- every: раз в сколько кадров двигать. Далёкому хватает 2 или 3
+	-- every: раз в сколько кадров двигать. at и r: где это и какого размера, тогда за экраном и вдали двигаем реже.
+	live: (move: Move, every: number?, at: Vector3?, r: number?) -> (),
 	shown: (action: () -> ()) -> (),
 }
 
@@ -48,7 +50,7 @@ function MapKit.map(id: string, name: string, build: (Kit) -> ())
 	local world = workspace:WaitForChild("EchoCouriersWorld", math.huge)
 	local folder = Instance.new("Folder")
 	folder.Name = name
-	local moves: { { move: Move, every: number, dt: number } } = {}
+	local moves: { { move: Move, every: number, dt: number, at: Vector3?, r: number } } = {}
 	local openings: { () -> () } = {}
 	local count = 0
 	local ready = false
@@ -96,8 +98,8 @@ function MapKit.map(id: string, name: string, build: (Kit) -> ())
 				end
 			end
 		end,
-		live = function(move, every)
-			table.insert(moves, { move = move, every = every or 1, dt = 0 })
+		live = function(move, every, at, r)
+			table.insert(moves, { move = move, every = every or 1, dt = 0, at = at, r = r or 4 })
 		end,
 		shown = function(action)
 			table.insert(openings, action)
@@ -161,7 +163,7 @@ function MapKit.map(id: string, name: string, build: (Kit) -> ())
 		frame += 1
 		for n, m in moves do
 			m.dt += dt
-			if (frame + n) % m.every == 0 then -- редкие движутся по очереди, а не все в один кадр
+			if (frame + n) % (m.every * (if m.at then Eye.rate(m.at.X, m.at.Y, m.at.Z, m.r) else 1)) == 0 then -- редкие движутся по очереди, а не все в один кадр
 				m.move(clock, m.dt, robots)
 				m.dt = 0
 			end

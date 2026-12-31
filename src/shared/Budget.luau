@@ -5,7 +5,7 @@ export type Weight = { part: number, moved: number, shadow: number, glass: numbe
 local Budget = {}
 
 -- Пределы одной карты во время езды. moved: сколько деталей двигается за кадр. Новая карта обязана уложиться.
-Budget.MAP = { part = 7600, moved = 1200, shadow = 1700, glass = 230, light = 26, emit = 26 } :: Weight
+Budget.MAP = { part = 7600, moved = 900, shadow = 1700, glass = 130, light = 26, emit = 26 } :: Weight
 
 -- Доли папок украшений: сколько деталей может быть у каждой.
 Budget.PARTS = { Decor = 1100, Wild = 300, Traffic = 280, Far = 340, Strollers = 1150, Festive = 700, MapWeather = 120, ParcelLife = 80, Lamps = 260, Wind = 270, SkyShade = 50 } :: { [string]: number }

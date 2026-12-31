@@ -19,10 +19,28 @@ end)
 
 local Eye = {}
 
--- Пора ли двигать предмет номер n. На экране: каждый кадр. За экраном: раз в двенадцать кадров,
--- чтобы предмет не остался на старом месте, когда камера туда приедет.
+-- Пора ли двигать предмет номер n. На экране: каждый кадр, а если он далеко и крошечный, то раз в два или три кадра.
+-- За экраном: раз в двенадцать кадров, чтобы предмет не остался на старом месте, когда камера туда приедет.
 function Eye.wants(n: number, x: number, y: number, z: number, r: number): boolean
-	return (turnOf + n) % 12 == 0 or Eye.sees(x, y, z, r)
+	return Eye.due(turnOf + n, x, y, z, r)
+end
+
+-- Для тех, кто на слабом телефоне сам пропускает кадры. k: номер предмета плюс счёт только тех кадров, что он не пропустил.
+-- С общим счётом чётность может не совпасть никогда, и предмет замрёт.
+-- least: чаще чем раз в столько кадров не двигать.
+function Eye.due(k: number, x: number, y: number, z: number, r: number, least: number?): boolean
+	return k % math.max(Eye.rate(x, y, z, r), least or 1) == 0
+end
+
+-- Медленному (жители, звери, вертушки) в стороне от машины хватает каждого второго кадра: шаг меньше десятой доли stud.
+Eye.ASIDE = 18
+function Eye.slow(x: number, z: number, carX: number, carZ: number): number
+	return if (x - carX) ^ 2 + (z - carZ) ^ 2 > Eye.ASIDE * Eye.ASIDE then 2 else 1
+end
+
+-- Раз в сколько кадров двигать.
+function Eye.rate(x: number, y: number, z: number, r: number): number
+	return if Eye.sees(x, y, z, r) then Sight.every(sight :: Sight.Sight, x, y, z, r) else 12
 end
 
 function Eye.sees(x: number, y: number, z: number, r: number): boolean

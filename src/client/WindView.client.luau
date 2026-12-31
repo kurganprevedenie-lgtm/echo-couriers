@@ -24,7 +24,7 @@ type Toy = { body: PetModel.Body, kind: string, at: CFrame, x: number, z: number
 type Racer = { root: BasePart, last: Vector3, speed: number }
 local toys: { Toy } = {}
 local racers: { Racer } = {}
-local id, run, clock, look = "", 0, 0, 0
+local id, run, clock, look, ticks = "", 0, 0, 0, 0
 local pace, weak = Pace.new(), false
 local streaks: { { Part } } = {}
 local gustAt, gustFor = Vector3.zero, -10 -- где и когда пролетают полоски
@@ -176,6 +176,7 @@ RunService.RenderStepped:Connect(function(dt)
 	weak = Pace.feed(pace, dt)
 	dt = math.min(dt, 0.1)
 	clock += dt
+	ticks += 1
 	if world:GetAttribute("Menu") == true or world:FindFirstChild("BossArena") then
 		folder.Parent = nil
 		return
@@ -222,7 +223,7 @@ RunService.RenderStepped:Connect(function(dt)
 		local force = math.max(Wind.at(air, t.x, t.z, clock, wet), t.push)
 		t.speed = Wind.spin(t.speed, force * (if soft then 0.5 else 1), dt)
 		t.angle = (t.angle + t.speed * dt) % (math.pi * 2)
-		if Eye.wants(t.n, t.x, 2, t.z, 4) then
+		if Eye.due(ticks + t.n, t.x, 2, t.z, 4, if t.push > 0.05 then 1 else 2) then
 			PetModel.place(t.body, t.at, pose(t, force, soft))
 		end
 	end

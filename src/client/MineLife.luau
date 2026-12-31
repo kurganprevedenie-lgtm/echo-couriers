@@ -53,7 +53,7 @@ local function sparkle(kit: MapKit.Kit)
 			local k = 0.5 + 0.5 * math.sin(t * (0.7 + n * 0.09) + n * 1.9)
 			light.Brightness = 0.5 + 0.9 * k
 			core.Transparency = 0.75 - 0.5 * k
-		end)
+		end, 2)
 	end
 end
 
@@ -63,15 +63,15 @@ local function river(kit: MapKit.Kit)
 	kit.make("Block", V(9, 0.62, 84), at(1.5, -7.36, 0), rgb(48, 152, 186), M.Glass, 0.25)
 	local glints = {}
 	for n = 1, 22 do
-		glints[n] = kit.make("Egg", V(0.5 + n % 3 * 0.35, 0.12, 2.6 + n % 4), CFrame.identity, rgb(170, 240, 255), M.Neon, 0.35)
+		glints[n] = kit.make("Egg", V(0.5 + n % 3 * 0.35, 0.12, 2.6 + n % 4), CFrame.identity, rgb(170, 240, 255), M.Neon)
 	end
 	kit.live(function(t)
 		for n, glint in glints do
 			local z = (n * 17.3 + t * (6 + n % 3 * 1.6)) % 84 - 42
 			glint.CFrame = at((n * 7.7) % 18 - 9 + math.sin(t * 0.8 + n) * 1.2, -7.02, z) * turn(0, math.sin(t + n) * 0.2, 0)
-			glint.Transparency = 0.45 - 0.3 * math.sin(t * 2.2 + n * 1.3)
+			glint.Color = rgb(74, 172, 206):Lerp(rgb(186, 246, 255), 0.5 + 0.5 * math.sin(t * 2.2 + n * 1.3)) -- цвет вместо прозрачности: телефону легче
 		end
-	end)
+	end, 1, V(0, -7, 0), 44)
 end
 
 -- Рельсы идут по уступам над картой: выезд из одного туннеля, въезд в другой.
@@ -202,21 +202,21 @@ end
 local function drips(kit: MapKit.Kit)
 	for n, spot in { { -58, -30 }, { 52, -12 }, { -22, -14 }, { 24, 16 }, { -52, 32 }, { 52, 34 }, { -30, 88 }, { 30, -88 }, { 88, 60 }, { -88, 14 } } do
 		local floor = at(spot[1], 0.2, spot[2])
-		kit.make("Egg", V(5.6, 0.07, 4.2), floor * turn(0, n, 0), rgb(74, 128, 160), M.Glass, 0.35)
-		local drop = kit.make("Egg", V(0.34, 0.9, 0.34), floor, rgb(180, 235, 255), M.Neon, 0.1)
+		kit.make("Egg", V(5.6, 0.07, 4.2), floor * turn(0, n, 0), rgb(70, 108, 138))
+		local drop = kit.make("Egg", V(0.34, 0.9, 0.34), floor, rgb(180, 235, 255), M.Neon)
 		local ring = kit.make("Cylinder", V(0.04, 1, 1), floor * at(0, 0.06, 0) * UP, rgb(200, 240, 255), M.Neon, 1)
 		local every = 2.2 + n * 37 % 10 * 0.17
 		kit.live(function(t)
 			local k = (t + n * 0.71) % every
 			drop.CFrame = floor * at(0, math.max(30 - 30 * (k / 0.75) ^ 2, 0), 0)
-			drop.Transparency = if k < 0.75 then 0.1 else 1
+			drop.Transparency = if k < 0.75 then 0 else 1
 			local grow = (k - 0.75) / 0.8
 			local open = grow > 0 and grow < 1
 			ring.Transparency = if open then 0.55 + 0.45 * grow else 1
 			if open then
 				ring.Size = V(0.04, 0.6 + 3.2 * grow, 0.6 + 3.2 * grow)
 			end
-		end)
+		end, 1, floor.Position + V(0, 8, 0), 12)
 	end
 end
 
@@ -239,7 +239,7 @@ local function lanterns(kit: MapKit.Kit)
 			rope.CFrame = swing * at(0, -0.8, 0)
 			cap.CFrame = swing * at(0, -1.6, 0) * UP
 			glass.CFrame = swing * at(0, -2.2, 0)
-		end)
+		end, 1, hook.Position, 4)
 	end
 end
 

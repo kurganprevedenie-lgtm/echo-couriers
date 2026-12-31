@@ -26,4 +26,22 @@ assert(hidden > seen * 4, "экран меньше карты")
 assert(not Sight.sees(s, 0, 0, 60, 2) and not Sight.sees(s, 0, 0, -120, 5) and not Sight.sees(s, 0, 90, 60, 1))
 -- Большое за краем экрана ещё видно, маленькое нет.
 assert(Sight.sees(s, 90, 0, 0, 40) and not Sight.sees(s, 90, 0, 0, 2))
+-- Далёкое и мелкое двигаем реже, близкое каждый кадр.
+assert(Sight.every(s, 0, 0, 0, 7) == 1 and Sight.every(s, 0, 2, 0, 4) == 1, "рядом с машиной каждый кадр")
+local high = Sight.new({ 0, 228, 130 }, look, { 1, 0, 0 }, up, 70, 16 / 9)
+assert(Sight.every(high, 0, 0, 0, 7) == 2 and Sight.every(high, 0, 0, 0, 2) == 3 and Sight.every(high, 0, 0, 0, 40) == 1)
+-- Кто сам пропускает кадры, считает только свои: тогда очередь доходит до каждого.
+for skip = 1, 3 do
+	for rate = 1, 12 do
+		for n = 1, 12 do
+			local moved = false
+			for frame = 1, skip * 12 * 2 do
+				if (frame + n) % skip == 0 and ((frame + n) // skip) % rate == 0 then
+					moved = true
+				end
+			end
+			assert(moved, "предмет замер")
+		end
+	end
+end
 print("sight OK, видно точек", seen, "не видно", hidden)
