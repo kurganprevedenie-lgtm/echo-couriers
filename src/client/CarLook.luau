@@ -313,6 +313,15 @@ function CarLook.lift(root: BasePart): number
 	return lifts[root] or 0
 end
 
+-- Трюк на рывке: считает DashView.client.luau. Поворот от пола под серединой машины, крутятся и машина, и водитель, и прокачка.
+local stunts: { [BasePart]: CFrame } = setmetatable({}, { __mode = "k" }) :: any
+function CarLook.setStunt(root: BasePart, turned: CFrame)
+	stunts[root] = turned
+end
+function CarLook.stunt(root: BasePart): CFrame
+	return stunts[root] or CFrame.identity
+end
+
 function CarLook.tilt(root: BasePart): CFrame
 	local m = motions[root]
 	return if m then CFrame.Angles(m.pitch, 0, m.roll) else CFrame.identity

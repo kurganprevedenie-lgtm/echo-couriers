@@ -212,7 +212,7 @@ RunService.RenderStepped:Connect(function(dt)
 	crashes = hits
 	shake = math.max(shake - dt, 0)
 	local rattle = if soft then 0 else shake * 0.25
-	local base = root.CFrame * FLOOR * CarLook.tilt(root) * move(0, CarLook.lift(root), 0)
+	local base = root.CFrame * FLOOR * CarLook.stunt(root) * CarLook.tilt(root) * move(0, CarLook.lift(root), 0)
 	local ground = root.CFrame * FLOOR
 	local flap = CarPower.flap(speed, clock, soft)
 	local groups = {

@@ -302,10 +302,11 @@ end
 -- Робот-курьер на своих колёсах: колёса крутятся и поворачивают, кузов кренится.
 local function roll(crew: Crew)
 	local m = crew.motion
-	local tilt = FLOOR * CFrame.Angles(m.pitch, 0, m.roll) * FLOOR:Inverse()
+	local stunt = FLOOR * CarLook.stunt(crew.root) * FLOOR:Inverse()
+	local tilt = stunt * FLOOR * CFrame.Angles(m.pitch, 0, m.roll) * FLOOR:Inverse()
 	for weld, rest in crew.rest do
 		local front = crew.wheels[weld]
-		weld.C0 = if front then rest * CFrame.Angles(0, m.steer * front, 0) * CFrame.Angles(m.spin, 0, 0) else tilt * rest
+		weld.C0 = if front then stunt * rest * CFrame.Angles(0, m.steer * front, 0) * CFrame.Angles(m.spin, 0, 0) else tilt * rest
 	end
 end
 
@@ -321,7 +322,7 @@ RunService.RenderStepped:Connect(function(dt)
 		crew.run += (math.min(math.abs(m.speed) / 32, 1) - crew.run) * math.min(dt * 8, 1)
 		wearBody(crew, dt, map, fall, weak)
 		if crew.car then
-			SkinModel.pose(crew.car, crew.root.CFrame * FLOOR, now, crew.run, m, CarMotion.mood(m, now), crew.body)
+			SkinModel.pose(crew.car, crew.root.CFrame * FLOOR * CarLook.stunt(crew.root), now, crew.run, m, CarMotion.mood(m, now), crew.body)
 		elseif not crew.root:FindFirstChild("Costume") then
 			roll(crew)
 		end
