@@ -33,13 +33,13 @@ local FLY = {
 	flutter = { time = 2.4, high = 3.6, far = 6, turns = 1 }, float = { time = 2.6, high = 4.6, far = 5.5, turns = 0.7 },
 }
 
-function Heaps.spots(known: Decor.Known): { Roadside.Spot }
-	local mates: { any } = Lamps.spots(known)
+Heaps.spots = Roadside.once(function(known: Decor.Known): { Roadside.Spot }
+	local mates: { any } = table.clone(Lamps.spots(known)) -- список общий: добавляем в копию
 	for _, s in Wind.spots(known) do
 		table.insert(mates, s)
 	end
 	return Roadside.pick(known, { max = Heaps.MAX, out = 5.8, gap = 20, body = 1.6, road = 5, mates = mates, apart = 4.5 })
-end
+end)
 
 -- В какой кучке кто-то прячется. Место каждый раз одно и то же: его можно запомнить и показать другу.
 function Heaps.secret(id: string, count: number): number

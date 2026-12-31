@@ -23,9 +23,9 @@ local Lamps = {
 }
 
 -- known: места мелочей карты (Decor.all), чтобы фонарик не вырос из бочки.
-function Lamps.spots(known: Decor.Known): { Spot }
+Lamps.spots = Roadside.once(function(known: Decor.Known): { Roadside.Spot }
 	return Roadside.pick(known, { max = Lamps.MAX, out = 5.6, gap = 15, body = 1.7, road = 4.6 })
-end
+end)
 
 -- Сила фонариков по темноте: днём спят, в сумерках просыпаются.
 function Lamps.power(dark: number): number

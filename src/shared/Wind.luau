@@ -26,9 +26,9 @@ local Wind = {
 }
 
 -- Вертушки стоят дальше от дороги, чем фонарики, и не рядом с ними.
-function Wind.spots(known: Decor.Known): { Roadside.Spot }
+Wind.spots = Roadside.once(function(known: Decor.Known): { Roadside.Spot }
 	return Roadside.pick(known, { max = Wind.MAX, out = 7.6, gap = 24, body = 2, road = 6, mates = Lamps.spots(known), apart = 5 })
-end
+end)
 
 -- Сколько секунд назад порыв прошёл через точку: 0 только что.
 function Wind.phase(air: Air, x: number, z: number, t: number): number

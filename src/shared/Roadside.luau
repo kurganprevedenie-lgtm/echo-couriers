@@ -35,18 +35,39 @@ local function busy(): { any }
 	return keep
 end
 
--- known: места мелочей карты (Decor.all). Из всех подходящих берём ровно по всей карте.
-function Roadside.pick(known: Decor.Known, wish: Wish): { Spot }
+-- Проверка одного места: свободно ли там. Список занятого считается один раз.
+function Roadside.tester(known: Decor.Known, wish: { body: number, road: number, mates: { any }?, apart: number? }): (number, number) -> boolean
 	local keep, mates, apart = busy(), wish.mates or {}, wish.apart or 0
 	local half = Level.size / 2 - 4
+	return function(x, z)
+		return math.max(math.abs(x), math.abs(z)) < half and not near(mates, x, z, apart) and not Level.blocked(x, z, wish.body)
+			and not near(keep, x, z, 6.5) and not near(known.edges, x, z, 4) and not near(known.walls, x, z, 4) and not near(known.ways, x, z, wish.road)
+			and not Decor.moving(x, z) and not Level.floating(x, z) and Level.terrainAt(x, z) ~= "ice"
+	end
+end
+
+-- Один и тот же список просят несколько файлов: считаем его один раз на карту.
+function Roadside.once<T>(count: (Decor.Known) -> T): (Decor.Known) -> T
+	local done: { [any]: T } = setmetatable({}, { __mode = "k" }) :: any
+	return function(known)
+		local list = done[known]
+		if not list then
+			list = count(known)
+			done[known] = list
+		end
+		return list
+	end
+end
+
+-- known: места мелочей карты (Decor.all). Из всех подходящих берём ровно по всей карте.
+function Roadside.pick(known: Decor.Known, wish: Wish): { Spot }
+	local free = Roadside.tester(known, wish)
 	local all: { Spot } = {}
 	for i = 2, #known.ways, 2 do
 		local p = known.ways[i]
 		for _, side in { 1, -1 } do
 			local x, z = p.x + math.cos(p.yaw) * wish.out * side, p.z - math.sin(p.yaw) * wish.out * side
-			if math.max(math.abs(x), math.abs(z)) < half and not near(all, x, z, wish.gap) and not near(mates, x, z, apart) and not Level.blocked(x, z, wish.body)
-				and not near(keep, x, z, 6.5) and not near(known.edges, x, z, 4) and not near(known.walls, x, z, 4) and not near(known.ways, x, z, wish.road)
-				and not Decor.moving(x, z) and not Level.floating(x, z) and Level.terrainAt(x, z) ~= "ice" then
+			if not near(all, x, z, wish.gap) and free(x, z) then
 				table.insert(all, { x = x, z = z, yaw = p.yaw, n = 0 })
 			end
 		end
