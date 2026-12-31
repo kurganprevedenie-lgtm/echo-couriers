@@ -10,6 +10,7 @@ local Strolls = require(Shared:WaitForChild("Strolls"))
 local Daylight = require(Shared:WaitForChild("Daylight"))
 local Gait = require(Shared:WaitForChild("Gait"))
 local Chores = require(Shared:WaitForChild("Chores"))
+local MapEase = require(Shared:WaitForChild("MapEase"))
 local PetModel = require(Shared:WaitForChild("PetModel"))
 local Pace = require(Shared:WaitForChild("Pace"))
 local Holiday = require(Shared:WaitForChild("Holiday"))
@@ -264,6 +265,30 @@ local function clear()
 	end
 end
 
+-- Пуговицы и блёстки прохожего из машины не видно: убираем. Глаза, рот, веки, макушку и детали с огоньком не трогаем.
+local function plain(model: Model, face: FaceRig.Rig, crown: BasePart?)
+	local keep: { [Instance]: boolean } = {}
+	if crown then
+		keep[crown] = true
+	end
+	for _, eye in face.eyes do
+		keep[eye.lid] = true
+		for _, piece in eye.pieces do
+			keep[piece.part] = true
+		end
+	end
+	for _, list in { face.mouth, face.meshes } do
+		for _, piece in list do
+			keep[piece.part] = true
+		end
+	end
+	for _, d in model:GetDescendants() do
+		if d:IsA("BasePart") and not keep[d] and d.Name ~= "Eye_Neon" and MapEase.speck(math.max(d.Size.X, d.Size.Y, d.Size.Z)) and not d:FindFirstChildWhichIsA("PointLight") and not d:FindFirstChildWhichIsA("Attachment") then
+			d:Destroy()
+		end
+	end
+end
+
 local function arrive(id: string, home: number)
 	local size = Riders.get(id).size
 	local model = Cutscene.actor(id, home, HEIGHT * size, HEIGHT * size)
@@ -308,6 +333,7 @@ local function arrive(id: string, home: number)
 	local act = Chores.of(map, table.find(Level.ids, map) or 1, home)
 	local walker = Strolls.new(homes[home], home, 1 / math.max(size, 0.5) ^ 0.4)
 	local face = FaceRig.new(model)
+	plain(model, face, crown)
 	local person: Person
 	local show: any = { beat = 1, sounds = {}, colors = {}, groups = Dances.get(id).groups, dance = function(t: number)
 		return posture(person, t)

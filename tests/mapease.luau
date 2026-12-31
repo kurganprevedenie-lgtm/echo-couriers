@@ -18,4 +18,7 @@ assert(cast({ X = 5, Y = 6, Z = 5 }, up(0, 3, 0), false, 0), "дом даёт т
 assert(not cast({ X = 0.05, Y = 8.8, Z = 8.8 }, lying, false, 0), "повёрнутая плита дороги без тени")
 assert(not cast({ X = 0.4, Y = 9, Z = 0.4 }, up(0, 4, 0), false, 0), "тонкий прут без тени")
 assert(cast({ X = 1.2, Y = 9, Z = 1.2 }, up(0, 4, 0), false, 0), "столб даёт тень")
+local speck = require("../src/shared/MapEase").speck
+assert(speck(0.1) and speck(0.2), "пуговицу издалека не видно")
+assert(not speck(0.25) and not speck(1), "нос, руки и шапка остаются")
 print("OK: тени")

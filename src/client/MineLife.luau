@@ -88,8 +88,8 @@ local function railway(kit: MapKit.Kit, crystal: Crystal)
 		for _, s in { -1, 1 } do
 			kit.make("Block", V(0.24, 0.3, long + 0.4), place * at(s * 1.1, 0, 0), STEEL, M.Metal)
 		end
-		for k = 0, long // 3 do
-			kit.make("Block", V(3.4, 0.24, 0.7), CFrame.lookAt(a, b) * at(0, -0.26, -k * 3 - 0.8), WOOD, M.Wood)
+		for k = 0, long // 4 do
+			kit.make("Block", V(3.4, 0.24, 0.7), CFrame.lookAt(a, b) * at(0, -0.26, -k * 4 - 0.8), WOOD, M.Wood)
 		end
 		for k = 0, long // 14 do
 			for _, s in { -1, 1 } do
