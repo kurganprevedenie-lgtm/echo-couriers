@@ -30,6 +30,7 @@
   python3 tests/stand/run.py lamps             фонарики у дорог: вечер, эхо, точка, волна, удар
   python3 tests/stand/run.py wind              вертушки, флажки и порывы ветра
   python3 tests/stand/run.py shade             тени облаков и гости с неба
+  python3 tests/stand/run.py heaps             кучки у обочин и кто в них прячется
   python3 tests/stand/run.py leak              не копятся ли детали и память при смене карт
   python3 tests/stand/run.py inspect           висящие предметы, мигающие плоскости, видно ли эхо
   python3 tests/stand/run.py weight            сколько у карт деталей и теней
@@ -74,7 +75,7 @@ def run(what, name, folder):
 
 def main():
     what = sys.argv[1] if len(sys.argv) > 1 else "drive"
-    assert what in ("drive", "weight", "boss", "guest", "people", "weather", "wet", "party", "car", "far", "water", "echo", "door", "cell", "scene", "travel", "decor", "wild", "traffic", "pets", "chests", "garage", "menu", "holiday", "chase", "race", "parade", "parcel", "lamps", "wind", "shade", "leak", "inspect"), __doc__
+    assert what in ("drive", "weight", "boss", "guest", "people", "weather", "wet", "party", "car", "far", "water", "echo", "door", "cell", "scene", "travel", "decor", "wild", "traffic", "pets", "chests", "garage", "menu", "holiday", "chase", "race", "parade", "parcel", "lamps", "wind", "shade", "heaps", "leak", "inspect"), __doc__
     names, bad = sys.argv[2:] or (["dock"] if what == "chase" else ids()), 0
     with tempfile.TemporaryDirectory() as folder, ThreadPoolExecutor(min(5, os.cpu_count() or 2)) as pool:
         for name, text in pool.map(lambda n: run(what, n, folder), names):
