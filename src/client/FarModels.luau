@@ -39,7 +39,7 @@ function MODELS.station(k, n)
 	k.g("turn")
 	for j = 0, 9 do
 		local a = j / 10 * pi * 2
-		k.box(cos(a) * 9, 9, sin(a) * 9, 2.6, 2.4, 6.2, if j % 2 == 0 then c else c:Lerp(WHITE, 0.4), turn(0, -a, 0))
+		k.box(cos(a) * 9, 9, sin(a) * 9, 2.6, 2.4 + j % 2 * 0.12, 6.2, if j % 2 == 0 then c else c:Lerp(WHITE, 0.4), turn(0, -a, 0))
 		k.box(cos(a) * 10.4, 9.2, sin(a) * 10.4, 0.2, 0.8, 3.4, if j % 3 == 0 then rgb(130, 230, 255) else LIT, turn(0, -a, 0), M.Neon)
 	end
 	for j = 0, 3 do local a = j * pi / 2 k.box(cos(a) * 5, 9, sin(a) * 5, 7, 0.8, 0.8, WHITE, turn(0, -a, 0)) end

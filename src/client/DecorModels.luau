@@ -124,7 +124,7 @@ function edge.volcano(k, n)
 	else k.egg(0, 0.3, 0, 1.5, 0.8, 1.2, rgb(92, 78, 92)) k.egg(0.2, 0.55, -0.2, 0.7, 0.3, 0.6, rgb(255, 130, 60), nil, NEON) end
 end
 function edge.airport(k, n)
-	if n % 2 == 0 then k.wedge(0, 0.45, 0, 0.9, 0.9, 0.9, rgb(255, 150, 70)) k.box(0, 0.06, 0, 1.3, 0.14, 1.3, rgb(255, 150, 70)) k.box(0, 0.4, 0, 0.95, 0.24, 0.95, WHITE)
+	if n % 2 == 0 then k.wedge(0, 0.45, 0, 0.9, 0.9, 0.9, rgb(255, 150, 70)) k.box(0, 0.08, 0, 1.3, 0.14, 1.3, rgb(255, 150, 70)) k.box(0, 0.4, 0, 0.95, 0.24, 0.95, WHITE)
 	else k.up(0, 0.25, 0, 0.5, 0.6, rgb(90, 104, 140)) k.egg(0, 0.6, 0, 0.5, 0.5, 0.5, if n % 4 == 1 then rgb(110, 180, 255) else rgb(120, 240, 170), nil, NEON) end
 end
 function edge.lunapark(k, n)
@@ -159,7 +159,7 @@ local wall: { [string]: { (any) -> () } } = {
 	},
 	village = {
 		function(k) for i = 0, 8 do k.tube((i % 3 - 1) * 0.9 + (i // 3) % 2 * 0.3, 0.45 + (i // 3) * 0.8, 0.1, 0.9, 0.85, 0.85, if i % 2 == 0 then rgb(176, 122, 76) else rgb(206, 156, 102), turn(0, pi / 2, 0)) end end, -- поленница
-		function(k) k.box(0, 2.4, 0.3, 2.4, 2.4, 0.4, rgb(90, 150, 200)) k.box(0, 2.4, 0.05, 1.5, 1.7, 0.2, rgb(255, 224, 150), nil, NEON) k.both(function(s) k.box(s * 1.5, 2.4, 0.1, 0.7, 2.3, 0.2, WHITE) k.egg(s * 0.6, 3.9, 0.1, 1, 0.6, 0.3, WHITE) end) k.box(0, 1.1, -0.1, 2.6, 0.3, 0.8, WHITE) end, -- наличник
+		function(k) k.box(0, 2.4, 0.3, 2.4, 2.4, 0.4, rgb(90, 150, 200)) k.box(0, 2.4, 0.05, 1.5, 1.7, 0.2, rgb(255, 224, 150), nil, NEON) k.both(function(s) k.box(s * 1.5, 2.4, 0.1, 0.7, 2.3, 0.2, WHITE) k.egg(s * 0.6, 3.9, 0.1, 1, 0.6, 0.3, WHITE) end) k.box(0, 1.1, -0.1, 2.6, 0.3, 0.8, WHITE) k.both(function(s) k.box(s * 1, 0.5, 0.2, 0.24, 1, 0.24, rgb(150, 104, 64)) end) end, -- наличник на столбиках
 		function(k) k.up(0, 0.9, 0, 1.8, 1.6, rgb(150, 104, 64)) k.up(0, 0.6, 0, 0.2, 1.75, rgb(96, 100, 116)) k.up(0, 1.4, 0, 0.2, 1.75, rgb(96, 100, 116)) k.up(0, 1.82, 0, 0.1, 1.4, rgb(110, 190, 230)) k.box(1.4, 1.4, 0.2, 0.14, 2.8, 0.14, rgb(196, 150, 96), turn(0, 0, -0.16)) end, -- бочка с водой
 	},
 	kitchen = {

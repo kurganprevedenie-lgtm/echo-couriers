@@ -54,3 +54,6 @@ jobs:
       - name: Weight of every map
         shell: bash
         run: python3 tests/stand/run.py weight | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Floating and flickering things
+        shell: bash
+        run: python3 tests/stand/run.py inspect | tee -a "$GITHUB_STEP_SUMMARY"
