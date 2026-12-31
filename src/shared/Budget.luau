@@ -8,7 +8,7 @@ local Budget = {}
 Budget.MAP = { part = 7600, moved = 1200, shadow = 1700, glass = 230, light = 26, emit = 26 } :: Weight
 
 -- Доли папок украшений: сколько деталей может быть у каждой.
-Budget.PARTS = { Decor = 1100, Wild = 300, Traffic = 280, Far = 340, Strollers = 1150, Festive = 700, MapWeather = 120, ParcelLife = 80 } :: { [string]: number }
+Budget.PARTS = { Decor = 1100, Wild = 300, Traffic = 280, Far = 340, Strollers = 1150, Festive = 700, MapWeather = 120, ParcelLife = 80, Lamps = 240 } :: { [string]: number }
 
 -- Слабый телефон: сколько ближайших огней, источников частиц и прозрачных деталей оставить.
 Budget.WEAK = { light = 6, emit = 6, glass = 40 }
