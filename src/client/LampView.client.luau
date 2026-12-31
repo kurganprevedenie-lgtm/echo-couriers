@@ -9,6 +9,7 @@ local Daylight = require(Shared:WaitForChild("Daylight"))
 local Lamps = require(Shared:WaitForChild("Lamps"))
 local Pace = require(Shared:WaitForChild("Pace"))
 local PetModel = require(Shared:WaitForChild("PetModel"))
+local SkyShade = require(Shared:WaitForChild("SkyShade"))
 local Copies = require(script.Parent:WaitForChild("Copies"))
 local LampModels = require(script.Parent:WaitForChild("LampModels"))
 local calm = require(script.Parent:WaitForChild("ChaseCalm"))
@@ -191,7 +192,7 @@ RunService.RenderStepped:Connect(function(dt)
 		look = 0.35
 		search(at, FAR * math.clamp(eye.Position.Y / 52, 1, 3))
 	end
-	local power = Lamps.power(dark)
+	local evening = Lamps.power(dark)
 	local soft = calm()
 	local c = Lamps.color[id]
 	local own = rgb(c[1], c[2], c[3])
@@ -207,6 +208,7 @@ RunService.RenderStepped:Connect(function(dt)
 		local x, z = l.spot.x, l.spot.z
 		local gap = math.sqrt((x - px) ^ 2 + (z - pz) ^ 2)
 		local ahead = ((x - px) * fx + (z - pz) * fz) / math.max(gap, 0.1)
+		local power = math.max(evening, SkyShade.over(x, z)) -- под тенью облака или орла фонарик думает, что вечер
 		local other = 1e5
 		if power > 0 then
 			for _, e in echoes do

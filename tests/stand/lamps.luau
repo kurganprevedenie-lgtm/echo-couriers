@@ -4,7 +4,7 @@ W:SetAttribute("Menu",nil) for q=1,260 do boot_frame(1/30) end
 local F=R.workspace:FindFirstChild("Lamps") assert(F,"нет папки") local RS=R.service("RunService")
 local me for _,c in W:GetChildren() do if c.Name=="Robot" and not c:GetAttribute("Echo") then me=c end end
 local spots=Lamps.spots(R.require(Shared.Decor).known[Level.id])
-local dark=1 Day.dark=function() return dark end
+R.require(Shared.SkyShade).over=function() return 0 end local dark=1 Day.dark=function() return dark end
 local eye={} local function run(n) for q=1,n do R.advance(1/30) if eye[1] then R.workspace.CurrentCamera.CFrame=eye[1] end RS.RenderStepped:Fire(1/30) end end
 local function state() local lit,pool,all,parts=0,0,0,0 local tones={} for _,m in F:GetChildren() do if m.Name=="LampPool" then pool+=1 parts+=1 else all+=1 for _,p in m:GetChildren() do parts+=1 assert(p.Anchored and not p.CanCollide and not p.CastShadow) for _,v in p.CFrame.c do assert(v==v and math.abs(v)<3000) end if p.Material==R.Enum.Material.Neon then lit+=1 tones[string.format("%.1f %.1f %.1f",p.Color.R,p.Color.G,p.Color.B)]=true end end end end return lit,pool,all,parts end
 local s=spots[math.floor(#spots/2)] local function stay(x,z) me.CFrame=CF.lookAt(V.new(x,1.5,z),V.new(s.x,1.5,s.z)) eye[1]=CF.lookAt(V.new(s.x,46,s.z+28),V.new(s.x,0,s.z)) R.workspace.CurrentCamera.CFrame=eye[1] end
