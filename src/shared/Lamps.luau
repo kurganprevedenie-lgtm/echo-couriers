@@ -1,11 +1,9 @@
 -- Фонарики у дорог (klarik9107): где стоят и насколько ярко горят. Без Roblox API, тест tests/lamps.luau.
 -- Модели src/client/LampModels.luau, показывает src/client/LampView.client.luau. Не твёрдые и не на пути.
-local Level = require("./Level") :: any
 local Decor = require("./Decor")
-local Doorstep = require("./Doorstep")
-local Festive = require("./Festive")
+local Roadside = require("./Roadside")
 
-export type Spot = { x: number, z: number, yaw: number, n: number }
+export type Spot = Roadside.Spot
 local Lamps = {
 	MAX = 26, -- фонариков на карте
 	POOLS = 8, -- световых пятен на дороге сразу
@@ -24,50 +22,9 @@ local Lamps = {
 	} :: { [string]: { number } },
 }
 
-local function near(list: { any }, x: number, z: number, gap: number): boolean
-	for _, p in list do
-		if (p.x - x) ^ 2 + (p.z - z) ^ 2 < gap * gap then
-			return true
-		end
-	end
-	return false
-end
-
--- known: места мелочей карты (Decor.all), чтобы фонарик не вырос из бочки. Все фонарики раскиданы по карте ровно.
+-- known: места мелочей карты (Decor.all), чтобы фонарик не вырос из бочки.
 function Lamps.spots(known: Decor.Known): { Spot }
-	local keep = {}
-	for i, r in Level.routes do
-		for _, p in { { r.sx, r.sz }, { r.cx, r.cz }, { r.gx, r.gz } } do
-			table.insert(keep, { x = p[1], z = p[2] })
-		end
-		local d = Doorstep.find(Level, i)
-		table.insert(keep, { x = d.doorX, z = d.doorZ })
-		table.insert(keep, { x = d.x, z = d.z })
-	end
-	for _, s in Festive.spots(Level) do
-		table.insert(keep, { x = s.x, z = s.z })
-	end
-	local half = Level.size / 2 - 4
-	local all: { Spot } = {}
-	for i = 2, #known.ways, 2 do
-		local p = known.ways[i]
-		for _, side in { 1, -1 } do
-			local x, z = p.x + math.cos(p.yaw) * 5.6 * side, p.z - math.sin(p.yaw) * 5.6 * side
-			if math.max(math.abs(x), math.abs(z)) < half and not near(all, x, z, 15) and not Level.blocked(x, z, 1.7) and not near(keep, x, z, 6.5)
-				and not near(known.edges, x, z, 4) and not near(known.walls, x, z, 4) and not near(known.ways, x, z, 4.6)
-				and not Decor.moving(x, z) and not Level.floating(x, z) and Level.terrainAt(x, z) ~= "ice" then
-				table.insert(all, { x = x, z = z, yaw = p.yaw, n = 0 })
-			end
-		end
-	end
-	local list = {}
-	local count = math.min(#all, Lamps.MAX)
-	for i = 1, count do
-		local s = all[math.floor((i - 1) * #all / count) + 1]
-		s.n = i
-		table.insert(list, s)
-	end
-	return list
+	return Roadside.pick(known, { max = Lamps.MAX, out = 5.6, gap = 15, body = 1.7, road = 4.6 })
 end
 
 -- Сила фонариков по темноте: днём спят, в сумерках просыпаются.
