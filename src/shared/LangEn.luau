@@ -495,4 +495,8 @@ return {
 	["Разбивай кристаллы рывком!"] = "Smash the crystals with a dash!", ["Встань на барабан и держись, пока он играет!"] = "Get on the drum and hold on while it plays!",
 	["Возьми верёвку у столбика и зацепи ею моржа!"] = "Take the rope from a post and catch the walrus with it!", ["Заткни все кратеры, пока лава не поднялась!"] = "Plug all the craters before the lava rises!",
 	["Догони чемодан, который убегает!"] = "Catch the suitcase that runs away!", ["Следи за шляпой с кроликом и въезжай в неё!"] = "Watch the hat with the rabbit and drive into it!",
+	-- Слова-звёзды при ударе, рывке и трюке: Comics.luau
+	["БАМ!"] = "BAM!", ["БДЫЩ!"] = "KA-POW!", ["БУМ!"] = "BOOM!", ["ДЗЫНЬ!"] = "CLANG!", ["БРЯК!"] = "CLUNK!", ["ШУРХ!"] = "RUSTLE!", ["БУЛЬК!"] = "SPLASH!", ["ШМЯК!"] = "SPLAT!",
+	["ЗВЯК!"] = "CLINK!", ["ПУФ!"] = "POOF!", ["КРАК!"] = "CRACK!", ["ДЗИНЬ!"] = "DING!", ["ХРУСЬ!"] = "CRUNCH!", ["ПЫЩ!"] = "PSHH!", ["ВЖИК!"] = "ZIP!", ["БОИНГ!"] = "BOING!",
+	["БАБАХ!"] = "KABOOM!", ["ВЖУХ!"] = "WHOOSH!", ["ОГО!"] = "WOW!", ["ЛОВКО!"] = "SLICK!", ["КРУТО!"] = "COOL!", ["УЛЁТ!"] = "AWESOME!", ["ЛЕГЕНДА!"] = "LEGEND!",
 } :: { [string]: string }
