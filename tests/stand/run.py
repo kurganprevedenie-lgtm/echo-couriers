@@ -27,6 +27,7 @@
   python3 tests/stand/run.py race              гонка: ворота, трибуны, обгон, лента, пьедестал
   python3 tests/stand/run.py parade            парад и фото: дорожка, оркестр, шары, рамки, задник
   python3 tests/stand/run.py parcel            посылки, открытки, стрелка и чек
+  python3 tests/stand/run.py power             машина прокачивается за смену: прилёт деталей, огонь, крылья, золото
   python3 tests/stand/run.py glow              волна света по кристаллам и окнам после доставки
   python3 tests/stand/run.py lamps             фонарики у дорог: вечер, эхо, точка, волна, удар
   python3 tests/stand/run.py wind              вертушки, флажки и порывы ветра
@@ -79,7 +80,7 @@ def run(what, name, folder):
 
 def main():
     what = sys.argv[1] if len(sys.argv) > 1 else "drive"
-    assert what in ("drive", "weight", "boss", "guest", "people", "weather", "wet", "party", "car", "far", "water", "echo", "door", "cell", "scene", "travel", "decor", "wild", "traffic", "pets", "chests", "garage", "menu", "holiday", "chase", "race", "parade", "parcel", "lamps", "wind", "shade", "heaps", "streak", "guards", "start", "glow", "leak", "inspect"), __doc__
+    assert what in ("drive", "weight", "boss", "guest", "people", "weather", "wet", "party", "car", "far", "water", "echo", "door", "cell", "scene", "travel", "decor", "wild", "traffic", "pets", "chests", "garage", "menu", "holiday", "chase", "race", "parade", "parcel", "lamps", "wind", "shade", "heaps", "streak", "guards", "start", "glow", "power", "leak", "inspect"), __doc__
     names, bad = sys.argv[2:] or (["dock"] if what == "chase" else ids()), 0
     with tempfile.TemporaryDirectory() as folder, ThreadPoolExecutor(int(os.environ.get("STAND_JOBS") or min(5, os.cpu_count() or 2))) as pool:
         for name, text in pool.map(lambda n: run(what, n, folder), names):
