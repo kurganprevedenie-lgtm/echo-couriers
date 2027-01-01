@@ -79,8 +79,12 @@ local function search()
 			found = c
 		end
 	end
-	if found and found ~= me then
-		last, crashes = found.Position, found:GetAttribute("Crashes") or 0
+	if found ~= me then
+		hide() -- не переносим огни прошлой поездки под нового робота
+		row, stem = 0, 0
+		if found then
+			last, crashes = found.Position, found:GetAttribute("Crashes") or 0
+		end
 	end
 	me = found
 end
@@ -129,6 +133,11 @@ RunService.RenderStepped:Connect(function(dt)
 	end
 	local soft = calm()
 	local root = me
+	if not root or not root.Parent or root:GetAttribute("Empty") then
+		hide() -- доставка завершена: след исчезает сразу
+		row, stem = 0, 0
+		return
+	end
 	if root and root.Parent then
 		local p = root.Position
 		local step = V(p.X - last.X, 0, p.Z - last.Z).Magnitude
@@ -162,8 +171,9 @@ RunService.RenderStepped:Connect(function(dt)
 			pad.age += dt
 			local size, y = RoadMagic.pad(pad.age, pad.dash, soft)
 			if size > 0.02 then
-				pad.part.Size = pad.size * size
+				pad.part.Size = pad.size * size * 0.8
 				pad.part.CFrame = pad.at + V(0, y, 0)
+				pad.part.Transparency = 0.35 + 0.45 * math.clamp(pad.age / RoadMagic.LIFE, 0, 1)
 				pad.part.Parent = folder
 			else
 				pad.part.Parent = nil
