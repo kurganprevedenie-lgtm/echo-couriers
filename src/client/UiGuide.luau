@@ -1,5 +1,6 @@
 -- Памятка «Как играть»: клавиши, телефон, геймпад и цель смены. Файл интерфейса (WhoisGregory).
 local Players = game:GetService("Players")
+local UserInputService = game:GetService("UserInputService")
 local PetData = require(script.Parent:WaitForChild("PetData"))
 
 local Guide = {}
@@ -121,7 +122,31 @@ function Guide.create(gui: ScreenGui, onBack: () -> ()): Frame
 	layout.SortOrder = Enum.SortOrder.LayoutOrder -- иначе карточки встают по имени
 	layout.Parent = scroll
 
-	local keyboard = card(scroll, "Keyboard", 181, 1)
+	if UserInputService.MouseEnabled then
+		local mouse = card(scroll, "Mouse", 114, 1)
+		label(mouse, "УПРАВЛЕНИЕ", 12, 7, 250, 23, 17, true).TextColor3 = mint
+		label(mouse, "Веди курсор — робот сам едет к нему.", 12, 31, 298, 20, 12)
+		local mode = Instance.new("TextButton")
+		mode.Name = "DriveMode"
+		mode.Position, mode.Size = UDim2.fromOffset(12, 58), UDim2.fromOffset(302, 43)
+		mode.BackgroundColor3, mode.TextColor3 = gold, ink
+		mode.Font, mode.TextSize = Enum.Font.GothamBold, 14
+		round(mode, 9)
+		mode.Parent = mouse
+		local function drawMode()
+			mode.Text = if Players.LocalPlayer:GetAttribute("MouseDrive") == false then "Режим: клавиши  ·  M — сменить" else "Режим: мышь  ·  M — сменить"
+		end
+		drawMode()
+		mode.Activated:Connect(function()
+			Players.LocalPlayer:SetAttribute("MouseDrive", Players.LocalPlayer:GetAttribute("MouseDrive") == false)
+		end)
+		local modeChanged = Players.LocalPlayer:GetAttributeChangedSignal("MouseDrive"):Connect(drawMode)
+		frame.Destroying:Connect(function()
+			modeChanged:Disconnect()
+		end)
+	end
+
+	local keyboard = card(scroll, "Keyboard", 181, 2)
 	label(keyboard, "КЛАВИАТУРА", 12, 8, 250, 23, 17, true).TextColor3 = mint
 	key(keyboard, "W", 16, 38, 35)
 	label(keyboard, "газ", 65, 39, 90, 26, 14)
@@ -137,7 +162,7 @@ function Guide.create(gui: ScreenGui, onBack: () -> ()): Frame
 	label(keyboard, "два нажатия — рывок", 105, 113, 205, 25, 13)
 	label(keyboard, "Стрелки ↑ ← ↓ → тоже работают.", 16, 149, 290, 23, 12).TextColor3 = gold
 
-	local phone = card(scroll, "Phone", 145, 2)
+	local phone = card(scroll, "Phone", 145, 3)
 	label(phone, "ТЕЛЕФОН", 12, 7, 250, 23, 17, true).TextColor3 = mint
 	local display = Instance.new("Frame")
 	display.Position, display.Size = UDim2.fromOffset(15, 39), UDim2.fromOffset(290, 60)
@@ -153,7 +178,7 @@ function Guide.create(gui: ScreenGui, onBack: () -> ()): Frame
 	label(phone, "Робот едет сам. Зажми левую или правую половину.", 13, 102, 296, 18, 11)
 	label(phone, "Обе половины сразу — тормоз.", 13, 121, 296, 18, 12, true).TextColor3 = gold
 
-	local gamepad = card(scroll, "Gamepad", 133, 3)
+	local gamepad = card(scroll, "Gamepad", 133, 4)
 	label(gamepad, "ГЕЙМПАД", 12, 7, 250, 23, 17, true).TextColor3 = mint
 	key(gamepad, "◉", 16, 36, 35)
 	label(gamepad, "поворот", 64, 38, 90, 24, 13)
@@ -166,7 +191,7 @@ function Guide.create(gui: ScreenGui, onBack: () -> ()): Frame
 	key(gamepad, "Y", 16, 105, 35)
 	label(gamepad, "заново", 63, 107, 95, 22, 13)
 
-	local rules = card(scroll, "Goal", 136, 4)
+	local rules = card(scroll, "Goal", 136, 5)
 	label(rules, "ЦЕЛЬ СМЕНЫ", 12, 7, 260, 23, 17, true).TextColor3 = mint
 	local info = label(rules, "Вези посылку по зелёной стрелке. Прошлые поездки становятся эхо и мешают. Кружки на полу добавляют секунды. Пять ударов, и машина взорвётся. Проехал рядом с эхо без удара — получил монеты.", 12, 32, 295, 94, 12)
 	info.TextWrapped = true

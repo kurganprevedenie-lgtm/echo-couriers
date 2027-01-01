@@ -23,6 +23,7 @@ export type View = {
 	crashes: number,
 	race: boolean, -- идёт гонка
 	hint: boolean?, -- на экране подсказка новичка, управление объясняет она
+	mouse: boolean?, -- робот сам едет к курсору
 	surface: string?,
 	shift: { map: string, time: number, crashes: number }?, -- как идёт смена: для звёзд у таймера. nil: звёзд не будет
 }
@@ -375,7 +376,7 @@ function Ui.update(view: View)
 			words ..= `\nУдары: {view.crashes}/{Config.MaxCrashes}`
 		end
 		if view.state == "ready" and not view.hint then
-			words ..= if touch then "\nКоснись: поехали" elseif Pad.using then "\nA: газ · B: тормоз · X: рывок" else "\nW: газ · A/D: поворот · S: тормоз"
+			words ..= if touch then "\nКоснись: поехали" elseif Pad.using then "\nA: газ · B: тормоз · X: рывок" elseif view.mouse then "\nВеди курсор · M: клавиши" else "\nW: газ · A/D: поворот · S: тормоз"
 		end
 	end
 	setText(label, words)
