@@ -257,6 +257,13 @@ local function again()
 	restartShift()
 end
 
+local usesTouch = UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
+
+local function mouseMode(): boolean
+	return UserInputService.MouseEnabled and not usesTouch and not Pad.using
+		and Players.LocalPlayer:GetAttribute("MouseDrive") ~= false
+end
+
 local function gas(): boolean
 	return UserInputService:IsKeyDown(Enum.KeyCode.W) or UserInputService:IsKeyDown(Enum.KeyCode.Up) or Pad.gas()
 end
@@ -272,9 +279,33 @@ local function steering(): number
 	return turn
 end
 
+-- Курсор задаёт точку на полу. Руль доворачивает к ней, рядом робот тормозит.
+local function mouseSteering(): (number, boolean)
+	local camera = workspace.CurrentCamera
+	if not camera then
+		return 0, true
+	end
+	local pointer = UserInputService:GetMouseLocation()
+	if pointer.X < 0 or pointer.Y < 0 or pointer.X > camera.ViewportSize.X or pointer.Y > camera.ViewportSize.Y then
+		return 0, true
+	end
+	local ray = camera:ViewportPointToRay(pointer.X, pointer.Y)
+	if ray.Direction.Y >= -0.01 then
+		return 0, true
+	end
+	local target = ray.Origin + ray.Direction * (-ray.Origin.Y / ray.Direction.Y)
+	local dx, dz = target.X - body.x, target.Z - body.z
+	local distance = math.sqrt(dx * dx + dz * dz)
+	if distance < 5 then
+		return 0, true
+	end
+	local wanted = math.atan2(-dx, -dz)
+	local error = (wanted - body.yaw + math.pi) % (2 * math.pi) - math.pi
+	return math.clamp(error * 1.7, -1, 1), math.abs(error) > 1.8
+end
+
 -- На телефоне робот едет сам: палец слева поворачивает влево, справа вправо, оба сразу тормозят.
 local touches: { [InputObject]: number } = {}
-local usesTouch = UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
 local wHeld = false
 local dashDust = { Color = Color3.fromRGB(239, 193, 139), Material = Enum.Material.SmoothPlastic }
 UserInputService.InputBegan:Connect(function(input, processed)
@@ -288,6 +319,10 @@ UserInputService.InputBegan:Connect(function(input, processed)
 		return
 	end
 	usesTouch = input.UserInputType == Enum.UserInputType.Touch
+	if input.KeyCode == Enum.KeyCode.M and UserInputService.MouseEnabled then
+		Players.LocalPlayer:SetAttribute("MouseDrive", Players.LocalPlayer:GetAttribute("MouseDrive") == false)
+		return
+	end
 	if state == "cheer" and not Race.active and routeIndex < #Level.routes and cheerTime > 0.5 and (not Pad.is(input) or Pad.isSkip(input)) then
 		cheerTime = Config.TripPause -- короткую паузу тоже можно пропустить
 	end
@@ -418,20 +453,25 @@ local function drive(dt: number)
 		battery -= dt
 	end
 
-	local turn = steering()
+	local mouse = mouseMode()
+	local mouseTurn, mouseBrake = 0, false
+	if mouse then
+		mouseTurn, mouseBrake = mouseSteering()
+	end
+	local turn = if mouse then mouseTurn else steering()
 	local left, right = false, false
 	for _, side in touches do
 		turn += side
 		left = left or side > 0
 		right = right or side < 0
 	end
-	local brake = (left and right)
+	local brake = mouseBrake or (left and right)
 		or UserInputService:IsKeyDown(Enum.KeyCode.S)
 		or UserInputService:IsKeyDown(Enum.KeyCode.Down)
 		or Pad.brake()
 	turn, brake = Items.controls(effects, clock, turn, brake)
 	body.power = Items.power(effects, clock)
-	if Driving.step(body, turn, brake, dt, not usesTouch and not gas()) then
+	if Driving.step(body, turn, brake, dt, not usesTouch and not mouse and not gas()) then
 		-- Куски стены летят от носа робота.
 		Effects.burst(world, Vector3.new(body.x - math.sin(body.yaw) * 3, 2, body.z - math.cos(body.yaw) * 3), Theme.Wall, 10)
 		Sounds.crash()
@@ -946,7 +986,7 @@ RunService.RenderStepped:Connect(function(dt)
 		state = "ready"
 	end
 	-- В гонке время идёт сразу, иначе один стоящий игрок задержит всех.
-	if state == "ready" and Race.active then
+	if state == "ready" and (Race.active or (mouseMode() and not UiInvite.open)) then
 		state = "drive"
 	end
 	if state == "drive" then
@@ -995,9 +1035,9 @@ RunService.RenderStepped:Connect(function(dt)
 	local route = Level.routes[routeIndex]
 	local hint = if UiInvite.open then nil else Lesson.update(lesson, {
 		state = state, route = routeIndex, race = Race.active, touch = usesTouch,
-		turning = steering() ~= 0 or next(touches) ~= nil, dashing = (body.dashRemaining or 0) > 0, hit = clock < hitUntil,
+		turning = steering() ~= 0 or next(touches) ~= nil or (mouseMode() and math.abs(select(1, mouseSteering())) > 0.1), dashing = (body.dashRemaining or 0) > 0, hit = clock < hitUntil,
 	}, dt)
-	UiHint.update(hint, usesTouch, os.clock(), Pad.using)
+	UiHint.update(hint, usesTouch, os.clock(), Pad.using, mouseMode())
 	local surface = Level.terrainAt(body.x, body.z)
 	Ui.update({
 		surface = surface,
@@ -1012,6 +1052,7 @@ RunService.RenderStepped:Connect(function(dt)
 		size = if body.ride then body.ride.size else 1,
 		race = Race.active,
 		hint = hint ~= nil,
+		mouse = mouseMode(),
 		shift = if Race.active or raced or continued then nil else { map = Level.id, time = shiftTime + legTime, crashes = shiftCrashes + legCrashes },
 	})
 	if PostcardView.update(dt, body.x, body.z, state == "drive" and not Race.active) then
