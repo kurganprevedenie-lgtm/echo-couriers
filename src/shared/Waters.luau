@@ -3,12 +3,12 @@
 local Level = require("./Level")
 local Garden = require("./Garden")
 
-export type Body = { kind: string, x: number, z: number, w: number, d: number, y: number, round: boolean?, core: number? } -- y: высота поверхности, core: посередине что-то стоит
+export type Body = { kind: string, x: number, z: number, w: number, d: number, y: number, round: boolean? } -- y: высота поверхности
 local Waters = { REST = 3.4 } -- раз в сколько секунд где-то рядом прыгает рыба
 
 -- Море вокруг острова: высота воды и сколько studs от края карты до берега.
 Waters.sea = { iceport = { y = -1.1, shore = 11 }, volcano = { y = -0.75, shore = 11 } } :: { [string]: { y: number, shore: number } }
--- У какой карты кто плавает: уточки (первая селезень, вторая уточка с утятами) и кораблики.
+-- У какой карты кто плавает: уточки и кораблики.
 Waters.swim = { village = { "duck", "duck", "duck", "boat" }, garden = { "duck", "duck", "boat" }, iceport = { "boat", "boat" }, mine = { "boat" } } :: { [string]: { string } }
 
 local function river(z: number): number -- горная речка в «Ауле», как в AulLife.luau
@@ -18,7 +18,7 @@ end
 function Waters.of(id: string): { Body }
 	local list: { Body } = {}
 	local function add(kind: string, x: number, z: number, w: number, d: number, y: number, round: boolean?)
-		table.insert(list, { kind = kind, x = x, z = z, w = w, d = d, y = y, round = round, core = nil :: number? })
+		table.insert(list, { kind = kind, x = x, z = z, w = w, d = d, y = y, round = round })
 	end
 	if id == "village" then
 		for _, wall in Level.walls :: { any } do
@@ -31,7 +31,6 @@ function Waters.of(id: string): { Body }
 			if thing.kind == "pond" then
 				local a = math.rad(thing.a)
 				add("water", math.cos(a) * thing.r, math.sin(a) * thing.r, thing.t * 2 - 3, thing.t * 2 - 3, 0.78, true)
-				list[#list].core = 2.9 -- посередине лягушка-фонтан: уточки её обходят
 			end
 		end
 	elseif id == "iceport" then

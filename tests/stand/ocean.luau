@@ -23,11 +23,9 @@ local a=assert(R.workspace:FindFirstChild("AirView"),"нет частиц") asse
 local haze=R.service("Lighting"):FindFirstChild("MapHaze") if haze then assert(haze.Haze>=0.4 and haze.Glare>=0 and haze.Glare<0.6) end
 -- меню прячет всё
 W:SetAttribute("Menu",true) for q=1,20 do boot_frame(1/30) end assert(not R.workspace:FindFirstChild("OceanView") and not R.workspace:FindFirstChild("AirView") and next(R.land.__vox)==nil,"осталось в меню")
-W:SetAttribute("Menu",nil) for q=1,60 do boot_frame(1/30) end
--- сетки воды помним поимённо: R.meshes считает ещё и деревья со зверями (MeshForge)
-local wet={} f=R.workspace:FindFirstChild("OceanView") assert((f~=nil)==(want>0),"вода после меню") if f then for _,m in f:GetChildren() do table.insert(wet,(assert(m.__mesh,"без сетки"))) end assert(#wet==want) end
+W:SetAttribute("Menu",nil)
 -- сетки запрещены: море из плиток. Карту меняем туда и обратно
-local was=Level.id local other=was=="dock" and "moscow" or "dock" R.nomesh=true Level.select(other) for q=1,20 do boot_frame(1/30) end for _,g in wet do assert(g.dead,"сетка воды не убрана") end
+local was=Level.id local other=was=="dock" and "moscow" or "dock" R.nomesh=true Level.select(other) for q=1,20 do boot_frame(1/30) end assert(R.meshes==0,"сетки не убраны "..R.meshes)
 Level.select(was) for q=1,20 do boot_frame(1/30) end f=R.workspace:FindFirstChild("OceanView") assert((f~=nil)==(sea~=nil),"плитки") assert(W:GetAttribute("Waves")==nil)
 if sea then see(0,-h+10) look("tiles",0,-h+10) assert(#f:GetChildren()==96) end
 print("OCEAN DONE","клеток рельефа",cells,"верх",math.floor(top*10)/10,"сеток",want,string.format("волны %.2f..%.2f",low,high))

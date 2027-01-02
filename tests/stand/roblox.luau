@@ -94,7 +94,7 @@ local ISA={JointInstance={Weld=1,Motor6D=1,ManualWeld=1},LuaSourceContainer={Mod
 local EVENTS={OnClientEvent=1,PlayerRemoving=1,ChatMakeSystemMessage=1,Touched=1,TouchEnded=1,Idled=1,FocusLost=1,Focused=1,Stopped=1,DidLoop=1,Destroying=1,PromptProductPurchaseFinished=1,PromptGamePassPurchaseFinished=1,PromptPurchaseFinished=1,Stepped=1,PreSimulation=1,PreAnimation=1,MenuClosed=1,DescendantRemoving=1,WindowFocused=1,TouchEnded=1,TouchMoved=1,TouchStarted=1,SelectionGained=1,SelectionLost=1,Activated=1,WindowFocusReleased=1,MenuOpened=1,Changed=1,ChildAdded=1,ChildRemoved=1,DescendantAdded=1,Destroying=1,RenderStepped=1,Heartbeat=1,PreRender=1,PostSimulation=1,InputBegan=1,InputEnded=1,InputChanged=1,Ended=1,Completed=1,MouseEnter=1,MouseLeave=1,MouseButton1Down=1,MouseButton1Up=1,PlayerAdded=1,AncestryChanged=1,CharacterAdded=1,Event=1,OnClientEvent=1,TouchTap=1,GamepadConnected=1,GamepadDisconnected=1,LastInputTypeChanged=1}
 local function inst(class)
  local s={__class=class,__p={Name=class},__k={},__e={},__a={},__s={}} R.count+=1
- if PART[class] then s.__p.CastShadow=true s.__p.CFrame=R.CFrame.new() s.__p.Size=v3(4,1,2) s.__p.Transparency=0 s.__p.Color=c3(.6,.6,.6) s.__p.Material=R.Enum.Material.Plastic s.__p.PivotOffset=R.CFrame.new() end
+ if PART[class] then s.__p.CastShadow=true s.__p.CFrame=R.CFrame.new() s.__p.Size=v3(4,1,2) s.__p.Transparency=0 s.__p.Color=c3(.6,.6,.6) s.__p.PivotOffset=R.CFrame.new() end
  if class=="Model" then s.__p.WorldPivot=R.CFrame.new() end
  if GUI[class] then s.__p.Position=u2(0,0,0,0) s.__p.Size=u2(0,0,0,0) s.__p.AbsoluteSize=v2(1280,720) s.__p.AbsolutePosition=v2() s.__p.Visible=true s.__p.Text="" s.__p.BackgroundTransparency=0 end
  if class=="Sound" then s.__p.Volume=.5 s.__p.TimeLength=1 s.__p.IsLoaded=true s.__p.IsPlaying=false end
@@ -131,7 +131,6 @@ function M.Stop(s) s.__p.IsPlaying=false end M.Pause=M.Stop M.Cancel=M.Stop func
 function M.Emit(s,n) end function M.Clear() end
 function M.Fire(s,...) if s.__e.Event then s.__e.Event:Fire(...) end end
 function M.FireServer(s,...) end function M.InvokeServer(s,...) return nil end
-function M.Raycast(s,at,way) assert(isv(at) and isv(way)) if at.Y>=0 and at.Y+way.Y<=0 then return {Position=v3(at.X,0,at.Z),Instance=R.workspace} end return nil end
 function M.BulkMoveTo(s,ps,cs) assert(#ps==#cs) for i,p in ps do p.__p.CFrame=cs[i] end end
 function M.WorldToViewportPoint(s,v) return v3(640+v.X,360+v.Z,50),true end M.WorldToScreenPoint=M.WorldToViewportPoint
 I.__index=function(s,k)
@@ -181,9 +180,8 @@ do local land=inst("Terrain") land.__p.Name="Terrain" land.Parent=R.workspace la
  function EM.SetPosition(s,i,p) assert(s.v[i] and p.X==p.X and p.Y==p.Y and p.Z==p.Z) s.v[i]=p s.moved=(s.moved or 0)+1 end function EM.SetNormal(s,i,p) assert(s.n[i] and p.X==p.X) s.n[i]=p end
  function EM.SetColor(s,i,c) assert(s.c[i] and c.R>=0 and c.R<=1 and c.G>=0 and c.G<=1 and c.B>=0 and c.B<=1,"цвет точки") s.c[i]=c end function EM.Destroy(s) s.dead=true R.meshes-=1 end
  R.meshes=0
- R.service("AssetService").__svc={CreateEditableImage=function() if R.nomesh then return nil end return {WritePixelsBuffer=function(_,_,size,b) assert(buffer.len(b)==size.X*size.Y*4) end,Destroy=function() end} end,CreateEditableMesh=function() if R.nomesh then error("EditableMesh is not enabled") end R.meshes+=1 return setmetatable({v={},n={},c={},f={}},EM) end,
-  CreateEditableMeshAsync=function(_,c,o) assert(c.obj.v and o.FixedSize) R.meshes+=1 return setmetatable({v=c.obj.v,n=c.obj.n,c=c.obj.c,f=c.obj.f},EM) end,
-  CreateMeshPartAsync=function(_,c) local p=inst("MeshPart") p.__mesh=c.obj local a,b=v3(1e9,1e9,1e9),v3(-1e9,-1e9,-1e9) for _,q in c.obj.v do a,b=a:Min(q),b:Max(q) end p.Size=b-a return p end} end
+ R.service("AssetService").__svc={CreateEditableMesh=function() if R.nomesh then error("EditableMesh is not enabled") end R.meshes+=1 return setmetatable({v={},n={},c={},f={}},EM) end,
+  CreateMeshPartAsync=function(_,c) local p=inst("MeshPart") p.__mesh=c.obj return p end} end
 local cam=inst("Camera") cam.__p.ViewportSize=v2(1280,720) cam.__p.CFrame=R.CFrame.new() cam.__p.FieldOfView=70 cam.Parent=R.workspace R.workspace.__p.CurrentCamera=cam
 R.keys={} local uis=R.service("UserInputService") uis.__p.TouchEnabled=false uis.__p.KeyboardEnabled=true uis.__p.GamepadEnabled=false
 uis.__svc={IsKeyDown=function(_,k) return R.keys[k.Name]==true end,GetConnectedGamepads=function() return {} end,GetGamepadState=function() return {} end,GetLastInputType=function() return R.Enum.UserInputType.Keyboard end,IsGamepadButtonDown=function() return false end}

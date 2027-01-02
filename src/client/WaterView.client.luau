@@ -7,16 +7,11 @@ local Waters = require(Shared:WaitForChild("Waters"))
 local Ocean = require(Shared:WaitForChild("Ocean"))
 local PetModel = require(Shared:WaitForChild("PetModel"))
 local Pace = require(Shared:WaitForChild("Pace"))
-local Config = require(Shared:WaitForChild("EnvironmentConfig"))
-local Flora = require(Shared:WaitForChild("Flora"))
-local Ducks = require(Shared:WaitForChild("Ducks"))
-local Forge = require(script.Parent:WaitForChild("MeshForge"))
-local Beasts = require(script.Parent:WaitForChild("Beasts"))
 local calm = require(script.Parent:WaitForChild("ChaseCalm"))
 
 local world = workspace:WaitForChild("EchoCouriersWorld", math.huge)
 local V, move, turn, rgb = Vector3.new, CFrame.new, CFrame.Angles, Color3.fromRGB
-local sin, cos, pi, min = math.sin, math.cos, math.pi, math.min
+local sin, cos, pi = math.sin, math.cos, math.pi
 local NEON, SMOOTH = Enum.Material.Neon, Enum.Material.SmoothPlastic
 local NEAR = 75
 local RINGS, WAVES, CRUSTS, CRACKS, FOAM = 14, 18, 14, 14, 12
@@ -31,7 +26,7 @@ local driver: BasePart? = nil
 local last, cracked = Vector3.zero, Vector3.zero
 local pace, weak = Pace.new(), false
 
-type Ring = { part: BasePart, age: number, long: number, wide: number }
+type Ring = { part: Part, age: number, long: number, wide: number }
 local rings: { Ring } = {}
 local ringAt = 1
 local waves: { Part } = {}
@@ -42,7 +37,7 @@ local cracks: { { parts: { Part }, age: number } } = {}
 local crackAt = 1
 local foam: { { part: Part, age: number, at: Vector3 } } = {}
 local foamAt, foamWait, shipX = 1, 0, 0
-local swimmers: { { body: PetModel.Body, home: Waters.Body, n: number, x: number, z: number, yaw: number, duck: Ducks.Duck?, size: number, wake: BasePart?, drip: number } } = {}
+local swimmers: { { body: PetModel.Body, home: Waters.Body, n: number, x: number, z: number, yaw: number } } = {}
 local fish: { body: PetModel.Body, age: number, x: number, z: number, y: number, yaw: number }? = nil
 
 local function part(egg: boolean, size: Vector3, color: Color3, alpha: number, material: Enum.Material): Part
@@ -66,63 +61,11 @@ local function creature(name: string, scale: number, build: (k: any) -> ()): Pet
 	return body
 end
 
--- Кольцо ряби: гребень посередине, края сходят на нет. Сетка одна на всю игру.
-local function rippleMesh(): any
-	local m = Flora.mesh()
-	local n = 28
-	for i = 0, n - 1 do
-		local a = i / n * 2 * pi
-		for q, r in { 0.41, 0.46, 0.5 } do
-			Flora.put(m, cos(a) * r, if q == 2 then 0.02 else 0, sin(a) * r, 0, 1, 0, 1, 1, 1)
-		end
-	end
-	for i = 0, n - 1 do
-		local a, b = i * 3, (i + 1) % n * 3
-		for q = 1, 2 do
-			Flora.tri(m, a + q, b + q, a + q + 1)
-			Flora.tri(m, b + q, b + q + 1, a + q + 1)
-		end
-	end
-	return m
-end
--- След за уткой: две расходящиеся волны, утка в начале, след уходит в -X.
-local function wakeMesh(): any
-	local m = Flora.mesh()
-	for s = -1, 1, 2 do
-		local before = nil
-		for i = 0, 9 do
-			local t = i / 9
-			local x, z = 0.5 - t * 3, s * (0.25 + t * 1.15 + sin(t * 9) * 0.03)
-			local w = 0.16 * sin(min(t * 1.2 + 0.1, 1) * pi) + 0.01
-			local a = Flora.put(m, x, 0, z - w, 0, 1, 0, 1, 1, 1)
-			Flora.put(m, x, 0.02, z + w, 0, 1, 0, 1, 1, 1)
-			if before then
-				Flora.tri(m, before, before + 1, a)
-				Flora.tri(m, before + 1, a + 1, a)
-			end
-			before = a
-		end
-	end
-	return m
-end
-local function film(key: string, make: any): BasePart?
-	if not Config.Nature or Forge.off then
-		return nil
-	end
-	local p = Forge.take(key, make, function(q)
-		q.Name, q.DoubleSided, q.CastShadow, q.Material, q.Color, q.Transparency = key, true, false, SMOOTH, rgb(232, 246, 252), 1
-	end, true)
-	if p then
-		p.Parent = folder
-	end
-	return p
-end
-
 -- Круг на воде: растёт и тает.
 local function ring(x: number, y: number, z: number, wide: number, long: number)
 	local r = rings[ringAt]
 	if not r then
-		r = { part = film("ripple", rippleMesh) or part(true, V(1, 0.05, 1), rgb(226, 244, 255), 1, NEON), age = 0, long = 1, wide = 1 }
+		r = { part = part(true, V(1, 0.05, 1), rgb(226, 244, 255), 1, NEON), age = 0, long = 1, wide = 1 }
 		rings[ringAt] = r
 	end
 	ringAt = ringAt % RINGS + 1
@@ -182,18 +125,7 @@ local function build()
 			end
 			local body = creature("Swimmer", if id == "garden" then 0.8 else 1.1, if kind == "duck" then duck else paper)
 			body.model.Parent = folder
-			local size = if id == "garden" then 0.8 else 1.1
-			local bird = if kind == "duck" then Ducks.new(n, home) else nil
-			table.insert(swimmers, { body = body, home = home, n = n, x = home.x, z = home.z, yaw = 0, duck = bird, size = size, drip = 0 })
-			if bird then
-				Beasts.dress(body, "duck", (n - 1) % 2 + 1)
-				for k = 1, if n % 2 == 0 and not weak then 3 else 0 do -- утята за мамой
-					local baby = creature("Swimmer", size * 0.45, duck)
-					baby.model.Parent = folder
-					Beasts.dress(baby, "duck", 3)
-					table.insert(swimmers, { body = baby, home = home, n = n * 10 + k, x = home.x, z = home.z, yaw = 0, duck = Ducks.new(n * 10 + k, home, bird, (0.9 + k * 1.05) * size), size = size * 0.45, drip = 0 })
-				end
-			end
+			table.insert(swimmers, { body = body, home = home, n = n, x = home.x, z = home.z, yaw = 0 })
 		end
 	end
 	if id == "aul" then -- радужная пыль у верхнего водопада
@@ -261,7 +193,7 @@ local function step(dt: number, at: Vector3)
 			r.age += dt
 			local k = math.min(r.age / r.long, 1)
 			r.part.Size = V(r.wide * (0.2 + k * 0.8), 0.05, r.wide * (0.2 + k * 0.8))
-			r.part.Transparency = 0.5 + k * 0.5 + math.max(0.12 - k, 0) * 4
+			r.part.Transparency = 0.45 + k * 0.55
 		end
 	end
 	shore(at)
@@ -292,8 +224,7 @@ local function step(dt: number, at: Vector3)
 			ring(place.X, f.y, place.Z, 4.4, 1.1)
 		end
 		if f.age >= 1 then
-			f.body.model:Destroy();
-			(f.body :: any).gone = true
+			f.body.model:Destroy()
 			fish = nil
 		end
 	elseif #water > 0 and id ~= "aul" then
@@ -304,7 +235,6 @@ local function step(dt: number, at: Vector3)
 			local b = water[seed % #water + 1]
 			local x, z = Waters.point(b, seed)
 			local body = creature("Fish", if id == "garden" then 0.7 else 1, jumper)
-			Beasts.dress(body, "fish", if id == "iceport" then 2 elseif id == "mine" then 3 else 1)
 			body.model.Parent = folder
 			fish = { body = body, age = 0, x = x, z = z, y = level(b, x, z), yaw = if b.w > b.d or id == "village" then seed % 2 * pi else pi / 2 + seed % 2 * pi }
 		end
@@ -312,40 +242,7 @@ local function step(dt: number, at: Vector3)
 	-- Уточки и кораблики медленно кружат и качаются.
 	for _, s in swimmers do
 		local b = s.home
-		local d = s.duck
 		if math.abs(b.x - at.X) > NEAR + b.w / 2 or math.abs(b.z - at.Z) > NEAR + b.d / 2 then
-			continue
-		end
-		if d then
-			local car = if driver and driver.Parent then driver.Position else nil
-			local fear = if car then math.clamp(1 - ((car - V(d.x, car.Y, d.z)).Magnitude - 7) / 8, 0, 1) else 0
-			Ducks.step(d, b, dt, fear)
-			local p = Ducks.pose(d)
-			local y = level(b, d.x, d.z)
-			local flap = p.wing
-			local shut = if p.blink then CFrame.identity else move(-0.02, -0.02, 0)
-			local head = turn(0, p.headYaw, 0) * turn(p.headRoll, 0, p.headPitch)
-			local real = (s.body :: any).real
-			PetModel.place(s.body, move(d.x, y + (if real then -0.3 else -0.15) * s.size + p.bob * s.size, d.z) * turn(0, d.yaw, 0) * turn(p.roll, 0, p.pitch), {
-				sway = CFrame.identity, head = head, tail = turn(0, p.tail, 0), legA = turn(0, 0, p.legA), legB = turn(0, 0, p.legB),
-				lidL = head * shut * (if p.blink then CFrame.identity else move(0, 0, 0.05)), lidR = head * shut * (if p.blink then CFrame.identity else move(0, 0, -0.05)),
-				wingL = turn(flap * 1.25, 0, 0) * turn(0, flap * 0.3, 0), wingR = turn(-flap * 1.25, 0, 0) * turn(0, -flap * 0.3, 0),
-			})
-			-- Рябь: чем быстрее плывёт, тем чаще круги. За хвостом расходится след.
-			s.drip -= dt * (0.35 + p.ripple)
-			if s.drip <= 0 then
-				s.drip = if s.size < 0.6 then 2.6 else 1.5
-				ring(d.x, y, d.z, (if p.ripple > 1.55 then 4.6 else 3.2) * s.size, 1.5)
-			end
-			if not s.wake and real then
-				s.wake = film("wake", wakeMesh)
-			end
-			local w = s.wake
-			if w then
-				w.Size = V(3.02 * (0.5 + min(d.speed, 2) * 0.35), 0.03, 2.84 * 0.8) * s.size
-				w.CFrame = move(d.x, y + 0.035, d.z) * turn(0, d.yaw, 0) * move(-w.Size.X * 0.34, 0, 0)
-				w.Transparency = 1 - math.clamp(d.speed * 0.3, 0, 0.42)
-			end
 			continue
 		end
 		local a = clock * 0.22 + s.n * 2.3
