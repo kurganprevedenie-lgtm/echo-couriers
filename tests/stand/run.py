@@ -11,6 +11,7 @@
   python3 tests/stand/run.py far               что видно за краем карты
   python3 tests/stand/run.py water             рыбы, волны, круги, уточки, лава, трещины на льду
   python3 tests/stand/run.py ocean             рельеф за краем, волны, частицы в воздухе
+  python3 tests/stand/run.py nature            деревья, трава и звери из сеток: нет копий, прежнее возвращается
   python3 tests/stand/run.py surface           материалы деталей, износ земли, мелочи у стен, тени
   python3 tests/stand/run.py echo              флажки, поклон, обводка и рябь у эхо
   python3 tests/stand/run.py door              крыльцо, сосед в окне, ящик, питомец, радость
@@ -89,7 +90,7 @@ def run(what, name, folder):
 
 def main():
     what = sys.argv[1] if len(sys.argv) > 1 else "drive"
-    assert what in ("drive", "weight", "boss", "guest", "people", "weather", "wet", "party", "car", "far", "water", "echo", "door", "cell", "scene", "travel", "decor", "wild", "traffic", "pets", "chests", "garage", "menu", "holiday", "chase", "race", "parade", "parcel", "lamps", "wind", "shade", "heaps", "streak", "guards", "start", "glow", "power", "giants", "road", "comics", "last", "eyes", "dash", "monuments", "ocean", "surface", "leak", "inspect"), __doc__
+    assert what in ("drive", "weight", "boss", "guest", "people", "weather", "wet", "party", "car", "far", "water", "echo", "door", "cell", "scene", "travel", "decor", "wild", "traffic", "pets", "chests", "garage", "menu", "holiday", "chase", "race", "parade", "parcel", "lamps", "wind", "shade", "heaps", "streak", "guards", "start", "glow", "power", "giants", "road", "comics", "last", "eyes", "dash", "monuments", "ocean", "surface", "nature", "leak", "inspect"), __doc__
     names, bad = sys.argv[2:] or (["dock"] if what == "chase" else ids()), 0
     with tempfile.TemporaryDirectory() as folder, ThreadPoolExecutor(int(os.environ.get("STAND_JOBS") or min(5, os.cpu_count() or 2))) as pool:
         for name, text in pool.map(lambda n: run(what, n, folder), names):

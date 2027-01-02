@@ -14,5 +14,5 @@ for i=1,#Level.routes-1 do local p=R.inst("Part") p.Name="Robot" p.Size=R.Vector
 for _,a in list do if not seen[a.kind] then seen[a.kind]=true see(a.x,a.z) run(50) most=math.max(most,count(f))
  look(a.kind.."1",a.x,a.y,a.z) see(a.x,a.z) for q=1,14 do car.CFrame=R.CFrame.new(a.x+4-q*0.2,1.5,a.z+5) boot_frame(1/30) end count(f) look(a.kind.."2",a.x,a.y,a.z) see(a.x,a.z) end end
 see(3000,3000) run(20) assert(#f:GetChildren()==0,"далёкие не убраны")
-W:SetAttribute("Menu",true) boot_frame(1/30) assert(not R.workspace:FindFirstChild("Wild")) assert(most>20 and most<900,"деталей рядом "..most)
+W:SetAttribute("Menu",true) boot_frame(1/30) assert(not R.workspace:FindFirstChild("Wild")) assert(most>8 and most<900,"деталей рядом "..most)
 print("WILD DONE","зверей",#list,"рядом деталей",most)

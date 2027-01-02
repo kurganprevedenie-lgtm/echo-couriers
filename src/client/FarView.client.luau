@@ -20,6 +20,7 @@ folder.Name = "Far"
 local things: { Thing } = {}
 local ground, half, built, clock, turnOf = 0, 102, "", 0, 0
 local pace, weak = Pace.new(), false
+local seenX, seenZ = 0, 0 -- куда смотрит камера
 
 local function draw(thing: Thing, t: number, fx: number, fz: number)
 	local item = thing.item
@@ -71,6 +72,9 @@ local function build()
 		draw(thing, clock, 0, 0)
 		body.model.Parent = folder
 		table.insert(things, thing)
+		FarModels.grow(body, function()
+			draw(thing, clock, seenX, seenZ)
+		end)
 		if n % 2 == 0 and late() then
 			return
 		end
@@ -99,6 +103,7 @@ RunService.RenderStepped:Connect(function(dt)
 	if math.abs(at.X) > half + 60 or math.abs(at.Z) > half + 60 then
 		return -- сцена с персонажем далеко от карты
 	end
+	seenX, seenZ = at.X, at.Z
 	local high = math.clamp(eye.Position.Y / 52, 1, 4) -- общий план карты: камера высоко, видно всё сразу
 	for n, thing in things do
 		-- На слабом телефоне каждый предмет двигается через два кадра на третий.

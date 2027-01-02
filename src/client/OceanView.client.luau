@@ -51,6 +51,10 @@ local function make(patch: Ocean.Patch, sea: boolean): View?
 			local x, z = patch.w / 2 * side, patch.d / 2 * side
 			mesh:AddTriangle(mesh:AddVertex(V(x, HIGH * side, z)), mesh:AddVertex(V(x, HIGH * side, z - 0.01 * side)), mesh:AddVertex(V(x - 0.01 * side, HIGH * side, z)))
 		end
+		-- Обычная сетка занимает место как самая большая, «постоянного размера» ровно своё: остаётся деревьям (MeshForge).
+		local small = assert(AssetService:CreateEditableMeshAsync((Content :: any).fromObject(mesh), { FixedSize = true }), "no mesh memory")
+		mesh:Destroy()
+		mesh, view.mesh = small, small
 		local part = AssetService:CreateMeshPartAsync((Content :: any).fromObject(mesh), { CollisionFidelity = Enum.CollisionFidelity.Box })
 		part.Anchored, part.CanCollide, part.CanQuery, part.CanTouch, part.CastShadow = true, false, false, false, false
 		part.Material, part.Reflectance = Enum.Material.SmoothPlastic, 0.06

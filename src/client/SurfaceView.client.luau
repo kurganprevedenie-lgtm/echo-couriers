@@ -48,7 +48,7 @@ local function dress(p: BasePart, toy: boolean)
 		c = Color3.new(math.min(c.R * lift + 0.03, 1), math.min(c.G * lift + 0.03, 1), math.min(c.B * lift, 1))
 		p.Color = c
 	end
-	if not toy and not (s.Y < 2.2 and s.X > 3 and s.Z > 3) then -- землю не красим: она из кусков, вышли бы лоскуты
+	if not toy and round and not (s.Y < 2.2 and s.X > 3 and s.Z > 3) then -- только круглое: у стен и плит на стыках разный тон мигал бы
 		local at = p.Position
 		local r, g, b = Surface.tint(c.R, c.G, c.B, at.X, at.Z, 0)
 		p.Color = Color3.new(r, g, b)

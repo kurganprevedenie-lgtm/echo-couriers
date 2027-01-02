@@ -161,7 +161,14 @@ function Relief.height(land: Land, half: number, x: number, z: number, gap: numb
 end
 
 -- Из чего сделано место: slope, подъём на stud, high 0..1 от самой высокой точки.
-function Relief.material(land: Land, slope: number, high: number): string
+-- На выпасе трава объедена: высокие травинки Roblox не закрывают коров. x, z, радиус.
+Relief.pasture = { village = { { -125, 5, 10 }, { -117, 18, 10 }, { -126, 28, 10 } } } :: { [string]: { { number } } }
+function Relief.material(land: Land, slope: number, high: number, map: string?, x: number?, z: number?): string
+	for _, p in map and Relief.pasture[map] or {} do
+		if ((x :: number) - p[1]) ^ 2 + ((z :: number) - p[2]) ^ 2 < p[3] ^ 2 then
+			return "LeafyGrass"
+		end
+	end
 	return if slope > 0.62 then land.steep elseif high > 0.62 then land.top else land.flat
 end
 

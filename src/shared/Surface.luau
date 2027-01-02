@@ -28,7 +28,7 @@ local SAME: { [string]: string } = {
 	Sand = "sand", Snow = "snow", Fabric = "fabric", Plaster = "plaster",
 }
 -- Во сколько раз осветлить краску: картинка самого материала тёмная.
-Surface.LIFT = { foliage = 1.3, soil = 1.4, grass = 1.12, rock = 1.18, wood = 1.12 } :: { [string]: number }
+Surface.LIFT = { foliage = 1.3, soil = 1.15, grass = 1.12, rock = 1.18, wood = 1.12 } :: { [string]: number }
 local SMOOTH = { SmoothPlastic = true, Plastic = true }
 
 local function hsv(r: number, g: number, b: number): (number, number, number)

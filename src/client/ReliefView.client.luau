@@ -115,7 +115,7 @@ local function build(land: any, id: string)
 				local h = high[at]
 				local east, next = high[math.min(a + 1, n - 1) * n + j + 1], high[a * n + math.min(j + 1, n - 1) + 1]
 				local slope = math.sqrt((east - h) ^ 2 + (next - h) ^ 2) / C
-				local what = (Enum.Material :: any)[Relief.material(kind, slope, h / kind.high)]
+				local what = (Enum.Material :: any)[Relief.material(kind, slope, h / kind.high, Level.id, a * C - reach, j * C - reach)]
 				local top = kind.ground - Relief.SKIRT + h * (1 + Relief.SKIRT / kind.high)
 				for y = 1, tall do
 					local k = math.clamp((top - (low + (y - 1) * C)) / C, 0, 1)

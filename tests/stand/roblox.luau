@@ -131,6 +131,7 @@ function M.Stop(s) s.__p.IsPlaying=false end M.Pause=M.Stop M.Cancel=M.Stop func
 function M.Emit(s,n) end function M.Clear() end
 function M.Fire(s,...) if s.__e.Event then s.__e.Event:Fire(...) end end
 function M.FireServer(s,...) end function M.InvokeServer(s,...) return nil end
+function M.Raycast(s,at,way) assert(isv(at) and isv(way)) if at.Y>=0 and at.Y+way.Y<=0 then return {Position=v3(at.X,0,at.Z),Instance=R.workspace} end return nil end
 function M.BulkMoveTo(s,ps,cs) assert(#ps==#cs) for i,p in ps do p.__p.CFrame=cs[i] end end
 function M.WorldToViewportPoint(s,v) return v3(640+v.X,360+v.Z,50),true end M.WorldToScreenPoint=M.WorldToViewportPoint
 I.__index=function(s,k)
@@ -181,7 +182,8 @@ do local land=inst("Terrain") land.__p.Name="Terrain" land.Parent=R.workspace la
  function EM.SetColor(s,i,c) assert(s.c[i] and c.R>=0 and c.R<=1 and c.G>=0 and c.G<=1 and c.B>=0 and c.B<=1,"цвет точки") s.c[i]=c end function EM.Destroy(s) s.dead=true R.meshes-=1 end
  R.meshes=0
  R.service("AssetService").__svc={CreateEditableImage=function() if R.nomesh then return nil end return {WritePixelsBuffer=function(_,_,size,b) assert(buffer.len(b)==size.X*size.Y*4) end,Destroy=function() end} end,CreateEditableMesh=function() if R.nomesh then error("EditableMesh is not enabled") end R.meshes+=1 return setmetatable({v={},n={},c={},f={}},EM) end,
-  CreateMeshPartAsync=function(_,c) local p=inst("MeshPart") p.__mesh=c.obj return p end} end
+  CreateEditableMeshAsync=function(_,c,o) assert(c.obj.v and o.FixedSize) R.meshes+=1 return setmetatable({v=c.obj.v,n=c.obj.n,c=c.obj.c,f=c.obj.f},EM) end,
+  CreateMeshPartAsync=function(_,c) local p=inst("MeshPart") p.__mesh=c.obj local a,b=v3(1e9,1e9,1e9),v3(-1e9,-1e9,-1e9) for _,q in c.obj.v do a,b=a:Min(q),b:Max(q) end p.Size=b-a return p end} end
 local cam=inst("Camera") cam.__p.ViewportSize=v2(1280,720) cam.__p.CFrame=R.CFrame.new() cam.__p.FieldOfView=70 cam.Parent=R.workspace R.workspace.__p.CurrentCamera=cam
 R.keys={} local uis=R.service("UserInputService") uis.__p.TouchEnabled=false uis.__p.KeyboardEnabled=true uis.__p.GamepadEnabled=false
 uis.__svc={IsKeyDown=function(_,k) return R.keys[k.Name]==true end,GetConnectedGamepads=function() return {} end,GetGamepadState=function() return {} end,GetLastInputType=function() return R.Enum.UserInputType.Keyboard end,IsGamepadButtonDown=function() return false end}

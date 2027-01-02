@@ -3,6 +3,8 @@
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local Aul = require(Shared:WaitForChild("Aul")) :: any
 local Level = require(Shared:WaitForChild("Level")) :: any
+local PetModel = require(Shared:WaitForChild("PetModel"))
+local Beasts = require(script.Parent:WaitForChild("Beasts"))
 local MapKit = require(script.Parent:WaitForChild("MapKit"))
 
 local rgb = Color3.fromRGB
@@ -127,6 +129,13 @@ local function sheep(kit: MapKit.Kit)
 		part("Egg", V(0.9, 0.9, 1.2), at(0, 1.9, -1.6), face, true)
 		part("Ball", V(0.9, 0.9, 0.9), at(0, 2.4, -1.3), wool, true)
 
+		local skin: any = PetModel.make("Sheep", function() end, 1) -- руно и копыта из Fauna, как будут готовы
+		skin.model.Parent = parts[1][1].Parent
+		Beasts.dress(skin, "sheep", if n % 5 == 0 then 2 else 1, function()
+			for _, p in parts do p[1]:Destroy() end
+			table.clear(parts)
+		end)
+
 		local spot, look, fear = V(home[1], 0, home[2]), n * 1.7, 0
 		local base = spot
 		kit.live(function(t, dt, robots)
@@ -160,6 +169,9 @@ local function sheep(kit: MapKit.Kit)
 			local jump = math.abs(math.sin(t * 12 + n)) * 0.7 * run
 			local eat = if run > 0 then 0 else math.max(0, math.sin(t * 0.7 + n * 2)) * 0.5
 			local body = at(spot.X, jump, spot.Z) * turn(0, look, 0) * turn(math.sin(t * 12 + n) * 0.14 * run, 0, 0)
+			if skin.real then
+				PetModel.place(skin, body, { head = turn(-eat * 2.1 + math.sin(t * 5) * 0.03 * eat, math.sin(t * 0.6 + n) * 0.4 * (1 - eat * 2), 0) })
+			end
 			for _, p in parts do
 				p[1].CFrame = body * (if p[3] then at(0, 1.6, -1) * turn(-eat, 0, 0) * at(0, -1.6, 1) else CFrame.identity) * p[2]
 			end
@@ -185,11 +197,20 @@ local function eagle(kit: MapKit.Kit)
 			part("Block", V(1.2, 0.12, 0.34), at(s * 5.7, 0.2, -0.2 + k * 0.45) * turn(0, -s * (k - 1) * 0.2, 0), dark, s)
 		end
 	end
+	local skin: any = PetModel.make("Eagle", function() end, 1)
+	skin.model.Parent = parts[1][1].Parent
+	Beasts.dress(skin, "flyer", 5, function()
+		for _, p in parts do p[1]:Destroy() end
+		table.clear(parts)
+	end)
 	local center = Aul.round[1]
 	kit.live(function(t)
 		local a = t * 0.34
 		local flap = math.max(0, math.sin(t * 0.5)) * math.sin(t * 7) * 0.5 + 0.12
 		local place = at(center.x + math.cos(a) * 22, 25 + math.sin(t * 0.6) * 2, center.z - 4 + math.sin(a) * 15) * turn(0, -a + PI, 0) * turn(0, 0, 0.3)
+		if skin.real then
+			PetModel.place(skin, place, { wingL = turn(0, 0, -flap), wingR = turn(0, 0, flap) })
+		end
 		for _, p in parts do
 			p[1].CFrame = place * turn(0, 0, p[3] * flap) * p[2]
 		end

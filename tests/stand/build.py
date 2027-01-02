@@ -2,7 +2,7 @@ import sys,os,re
 root,driver,out=sys.argv[1:4]
 o=[open(os.path.join(os.path.dirname(__file__),'roblox.luau')).read()]
 b=["local R=(function()\n"+o[0]+"\nend)()"]
-G="game workspace Instance Vector3 Vector2 CFrame Color3 UDim2 UDim Enum Random NumberRange NumberSequence ColorSequence NumberSequenceKeypoint ColorSequenceKeypoint TweenInfo Font Region3 Content task os typeof tick time warn".split()
+G="game workspace RaycastParams Instance Vector3 Vector2 CFrame Color3 UDim2 UDim Enum Random NumberRange NumberSequence ColorSequence NumberSequenceKeypoint ColorSequenceKeypoint TweenInfo Font Region3 Content task os typeof tick time warn".split()
 b.append("local SRC={}")
 for d,_,fs in os.walk(os.path.join(root,'src')):
     for f in sorted(fs):

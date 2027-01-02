@@ -2,6 +2,9 @@
 -- Модель возвращает точки вращения групп: spin крутится вокруг Z, turn вокруг Y, sway качается, bob поднимается и опускается.
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local PetModel = require(Shared:WaitForChild("PetModel"))
+local Config = require(Shared:WaitForChild("EnvironmentConfig"))
+local Flora = require(Shared:WaitForChild("Flora"))
+local Forge = require(script.Parent:WaitForChild("MeshForge"))
 local M, V = Enum.Material, Vector3.new
 local rgb, turn = Color3.fromRGB, CFrame.Angles
 local sin, cos, pi = math.sin, math.cos, math.pi
@@ -10,6 +13,13 @@ local RED, SNOW, STONE, LIT = rgb(232, 88, 80), rgb(240, 247, 255), rgb(120, 118
 local SMOKE = "rbxasset://textures/particles/smoke_main.dds"
 
 local MODELS: { [string]: (k: any, n: number) -> { [string]: Vector3 }? } = {}
+-- Дальние деревья: шарики и палочки группы wood потом сменит настоящее дерево (FarModels.grow).
+type Tree = { species: string, at: Vector3, high: number, wide: number, color: Color3 }
+local trees: { Tree } = {}
+local function tree(k, species: string, x: number, y: number, z: number, high: number, wide: number, color: Color3)
+	k.g("wood")
+	table.insert(trees, { species = species, at = V(x, y, z), high = high, wide = wide, color = color })
+end
 -- Окна рядами на стене, смотрящей на камеру: горят не все.
 local function windows(k, x, y, z, across, rows, stepX, stepY, size, n)
 	for r = 0, rows - 1 do
@@ -113,8 +123,10 @@ function MODELS.hill(k, n)
 	for j = 0, 4 do -- деревца на гребне
 		local x = (j - 2) * 4.4
 		local y = 7.2 * math.sqrt(math.max(1 - (x / 15) ^ 2, 0))
+		tree(k, if j % 2 == 0 then "apple" else "oak", x, y - 0.3, 0, 4.9, 3.4, if j % 2 == 0 then rgb(236, 150, 180) else rgb(104, 142, 66))
 		k.up(x, y + 0.8, 0, 2, 0.5, WOOD)
 		k.egg(x, y + 2.8, 0, 2.6, 3, 2.6, if j % 2 == 0 then rgb(236, 140, 170) else rgb(72, 148, 84))
+		k.g("body")
 	end
 	for j = 0, 2 do k.box((j - 1) * 3, 4.4 - math.abs(j - 1), 8.2, 0.8, 0.6, 3.4, rgb(226, 206, 160), turn(-0.6, 0, 0)) end
 	return nil
@@ -155,6 +167,7 @@ function MODELS.grove(k, n)
 	for j = 0, 7 do
 		local x, z = sin(j * 2.4 + n) * 6.6, cos(j * 2.4 + n) * 4.6
 		local h = 5 + (j * 3 + n) % 4
+		tree(k, if j % 3 == 0 then "spruce" elseif j % 3 == 1 then "birch" else "oak", x, 0, z, h * 1.2, if j % 3 == 0 then 4 else 4.6, if j % 3 == 0 then rgb(70, 104, 66) else ({ rgb(108, 148, 66), rgb(138, 164, 72), rgb(220, 164, 70) })[(j + n) % 3 + 1])
 		if j % 3 == 0 then
 			for l = 0, 2 do k.egg(x, h * (0.35 + l * 0.28), z, 4.4 - l * 1.1, h * 0.45, 4.4 - l * 1.1, rgb(44, 116 + l * 14, 84)) end
 		else
@@ -162,6 +175,7 @@ function MODELS.grove(k, n)
 			k.egg(x, h * 0.75, z, 4, h * 0.8, 4, ({ rgb(94, 164, 76), rgb(126, 184, 82), rgb(232, 170, 70) })[(j + n) % 3 + 1])
 		end
 	end
+	k.g("body")
 	return nil
 end
 function MODELS.chapel(k) -- часовня с колокольней
@@ -419,8 +433,10 @@ end
 
 -- «Остров Вулкан»
 local function palm(k, x, z, h)
+	tree(k, "palm", x, 0, z, h * 1.1, 6, rgb(96, 148, 70))
 	k.up(x, h / 2, z, h, 0.7, WOOD)
 	for j = 0, 5 do local a = j * pi / 3 k.egg(x + cos(a) * 1.7, h, z + sin(a) * 1.7, 3.6, 0.5, 1.1, rgb(70, 160, 86), turn(0, -a, -0.35)) end
+	k.g("body")
 end
 function MODELS.isle(k, n)
 	k.egg(0, 0, 0, 19, 3, 14, rgb(240, 220, 160))
@@ -541,7 +557,8 @@ end
 local FarModels = { MODELS = MODELS }
 function FarModels.new(kind: string, index: number, size: number): PetModel.Body
 	local pivots: { [string]: Vector3 }? = nil
-	local body = PetModel.make("Far_" .. kind, function(k)
+	trees = {}
+	local body: any = PetModel.make("Far_" .. kind, function(k)
 		pivots = MODELS[kind](k, index)
 	end, size)
 	body.pivots = pivots or {}
@@ -549,6 +566,74 @@ function FarModels.new(kind: string, index: number, size: number): PetModel.Body
 	for _, piece in body.pieces do
 		piece.part.CastShadow = false
 	end
+	body.trees = trees
 	return body
+end
+
+-- Меняет дальние шарики-деревья на настоящие, когда сетки готовы. done: надо поставить модель заново.
+function FarModels.grow(body: any, done: () -> ())
+	if #body.trees == 0 or not Config.Nature or not Config.Enabled then
+		return
+	end
+	task.spawn(function()
+		local got = {}
+		local function need(key: string, make: any, wood: boolean): MeshPart?
+			for _ = 1, 300 do
+				local part, mid = Forge.take(key, make, function(p: MeshPart)
+					p.Name, p.DoubleSided, p.CastShadow = key, not wood, false
+					p.Material = if wood then M.Wood else M.SmoothPlastic
+				end)
+				if part and mid then
+					part:SetAttribute("Mid", mid)
+					table.insert(got, part)
+					return part
+				elseif Forge.failed(key) or not body.model.Parent then
+					return nil
+				end
+				task.wait(0.1)
+			end
+			return nil
+		end
+		local new = {}
+		local full = true
+		for n, t: Tree in body.trees do
+			local kind = Flora.kinds[t.species]
+			local k = V(t.wide / kind.wide / 2, t.high / kind.high, t.wide / kind.wide / 2)
+			local spin = turn(0, n * 1.9, 0)
+			for _, wood in { true, false } do
+				local key = `far_{t.species}{if wood then "w" else "l"}`
+				local part = need(key, function(rest)
+					local made = Flora.tree(t.species, 2, 3, rest)
+					return if wood then made.wood else made.leaf
+				end, wood)
+				if not part then
+					full = false
+					break
+				end
+				if not wood then
+					part.Color = t.color
+				end
+				local mid = part:GetAttribute("Mid") :: Vector3
+				table.insert(new, { part = part, rest = CFrame.new(t.at) * spin * CFrame.new(mid * k), size = part.Size * k, group = "wood" })
+			end
+			if not full then break end
+		end
+		if not full or not body.model.Parent then
+			for _, p in got do p:Destroy() end
+			return
+		end
+		for i = #body.pieces, 1, -1 do
+			if body.pieces[i].group == "wood" then
+				body.pieces[i].part:Destroy()
+				table.remove(body.pieces, i)
+			end
+		end
+		for _, piece in new do
+			piece.part.Size = piece.size * body.scale * body.shown
+			piece.part.Parent = body.model
+			table.insert(body.pieces, piece)
+		end
+		done()
+	end)
 end
 return FarModels

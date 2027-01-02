@@ -10,6 +10,7 @@ local PetModel = require(Shared:WaitForChild("PetModel"))
 local Pace = require(Shared:WaitForChild("Pace"))
 local DecorModels = require(script.Parent:WaitForChild("DecorModels"))
 local Eye = require(script.Parent:WaitForChild("Eye"))
+local Beasts = require(script.Parent:WaitForChild("Beasts"))
 
 local world = workspace:WaitForChild("EchoCouriersWorld", math.huge)
 local V, move, turn, rgb = Vector3.new, CFrame.new, CFrame.Angles, Color3.fromRGB
@@ -20,6 +21,7 @@ local INK, WHITE = rgb(42, 40, 56), rgb(250, 250, 255)
 local folder = Instance.new("Folder")
 folder.Name = "Wild"
 local lastAt, speed, ticks = Vector3.zero, 0, 0
+local clock = 0
 -- Каждую зверушку двигаем, только пока её видно.
 local serial, turns = 0, setmetatable({}, { __mode = "k" }) :: any
 local function place(body: PetModel.Body, at: CFrame, groups: { [string]: CFrame }, grow: number?)
@@ -29,13 +31,16 @@ local function place(body: PetModel.Body, at: CFrame, groups: { [string]: CFrame
 		turns[body] = serial
 	end
 	if not n or grow and math.abs(grow - body.shown) > 0.3 or Eye.due(ticks + n, at.X, at.Y, at.Z, 3 * body.scale, Eye.slow(at.X, at.Z, lastAt.X, lastAt.Z)) then
+		if (body :: any).real then -- дышит: еле заметно покачивается, каждый в свой такт
+			at *= turn(sin(clock * 1.9 + turns[body] * 2.3) * 0.012, 0, sin(clock * 0.9 + turns[body]) * 0.01)
+		end
 		PetModel.place(body, at, groups, grow)
 	end
 end
 
 type Beast = { a: Wild.Animal, bodies: { PetModel.Body }, mood: Wild.Mood, at: number, run: number, look: number, grow: number }
 local beasts: { Beast } = {}
-local id, ticket, clock, check, dark = "", 0, 0, 0, 0
+local id, ticket, check, dark = "", 0, 0, 0
 local pace, weak = Pace.new(), false
 local driver: BasePart? = nil
 
@@ -125,7 +130,8 @@ end
 local function build()
 	for _, b in beasts do
 		for _, body in b.bodies do
-			body.model:Destroy()
+			body.model:Destroy();
+			(body :: any).gone = true
 		end
 	end
 	table.clear(beasts)
@@ -150,6 +156,7 @@ local function build()
 				pivots = MODELS[a.kind](k, a.n + i - 1, name)
 			end, if a.kind == "deer" then 1.15 elseif a.kind == "ladybird" or a.kind == "beetle" then 1.15 else 1)
 			body.pivots = pivots
+			Beasts.dress(body, a.kind, if a.kind == "bird" then ({ village = 1, iceport = 3, volcano = 4, garden = 2, airport = 2, dock = 3 })[name] or 1 elseif a.kind == "crab" then (if name == "iceport" then 2 elseif name == "abyss" then 3 else 1) else a.n + i)
 			for _, piece in body.pieces do
 				piece.part.CastShadow = false
 			end
@@ -206,7 +213,7 @@ function MOVES.bird(b, t, _, _, fear)
 			place(body, move(a.x + cos(w + (s - w) * up) * r, up * (8 + i * 0.7), a.z + sin(w + (s - w) * up) * r) * turn(up * 0.2, -(w + (s - w) * up) - pi, 0), { wingL = turn(0, 0, -flap), wingR = turn(0, 0, flap) })
 		else
 			local peck = math.max(sin(t * 1.3 + i * 2.1), 0) ^ 4
-			place(body, move(x, math.max(sin(t * 2.3 + i), 0) ^ 8 * 0.3, z) * turn(0, w * 2 + sin(t * 0.4 + i) * 0.5, 0), { head = turn(-peck * 0.9, 0, 0), wingL = turn(0, 0, 1.2), wingR = turn(0, 0, -1.2) })
+			place(body, move(x, math.max(sin(t * 2.3 + i), 0) ^ 8 * 0.3, z) * turn(0, w * 2 + sin(t * 0.4 + i) * 0.5, 0), { head = turn(-peck * 0.9, sin(t * 0.9 + i * 1.7) ^ 3 * 0.9 * (1 - peck), 0), wingL = if (body :: any).real then turn(0, 1.28, 0) * turn(0, 0, 1.15) else turn(0, 0, 1.2), wingR = if (body :: any).real then turn(0, -1.28, 0) * turn(0, 0, -1.15) else turn(0, 0, -1.2) })
 		end
 	end
 end
