@@ -22,15 +22,14 @@ end
 -- Дым из трубы: три клуба по очереди поднимаются и тают.
 function AulLife.smoke(kit: MapKit.Kit, place: CFrame, n: number)
 	for k = 0, 2 do
-		local puff = kit.make("Egg", V(1, 1, 1), place, rgb(236, 232, 238), M.SmoothPlastic, 0.4)
+		local puff = kit.make("Egg", V(1, 1, 1), place, rgb(236, 232, 238))
 		puff.CastShadow = false
 		kit.live(function(t)
 			local a = (t * 0.22 + k / 3 + n * 0.17) % 1
-			local size = 0.9 + a * 2.4
+			local size = (0.9 + a * 2.4) * (1 - a ^ 5) -- тает, уменьшаясь: прозрачный дым телефону дорог
 			puff.Size = V(size, size * 0.8, size)
 			puff.CFrame = place * at(a * a * 4 + math.sin(t + k) * 0.2, a * 7, 0)
-			puff.Transparency = 0.3 + a * 0.7
-		end, 2)
+		end, 2, place.Position, 5)
 	end
 end
 
@@ -49,7 +48,7 @@ function AulLife.flag(kit: MapKit.Kit, place: CFrame, seed: number)
 			part.CFrame = joint * at(0.6, 0, 0)
 			joint *= at(1.15, 0, 0)
 		end
-	end)
+	end, 1, place.Position, 5)
 end
 
 -- Облака ниже аула: медленно плывут и возвращаются с другой стороны.
@@ -99,7 +98,7 @@ local function rugs(kit: MapKit.Kit)
 				for _, p in parts do
 					p[3].CFrame = (if p[1] == 0 then top else low) * p[2]
 				end
-			end)
+			end, 1, place.Position, 4)
 		end
 	end
 end
@@ -211,29 +210,29 @@ local function river(kit: MapKit.Kit)
 		end
 	end
 	for n = 0, 13 do -- гребешки
-		local foam = kit.make("Egg", V(1.8, 0.24, 0.6), at(0, -11, 0), FOAM, M.Neon, 0.2)
+		local foam = kit.make("Egg", V(1.8, 0.24, 0.6), at(0, -11, 0), FOAM, M.Neon)
 		kit.live(function(t)
 			local z = -86 + (t * 9 + n * 5) % 70
 			foam.CFrame = at(middle(z) + math.sin(n * 2.3) * 3, -10.98, z) * turn(0, math.cos(z * 0.085) * 0.6, 0)
-		end)
+		end, 1, V(0, -11, -51), 36)
 	end
 	-- Водопады: сверху в ущелье и дальше вниз, в облака
 	for n, fall in { { middle(-85), -86, -11, 30 }, { middle(-13), -13.4, -40, 29 } } do
 		kit.make("Block", V(8, fall[4], 0.8), at(fall[1], fall[3] + fall[4] / 2, fall[2]), WATER, M.Glass, 0.1)
 		for k = 0, 5 do
-			local drop = kit.make("Block", V(0.8, 5, 0.3), at(0, 0, 0), FOAM, M.Neon, 0.25)
+			local drop = kit.make("Block", V(0.8, 5, 0.3), at(0, 0, 0), FOAM, M.Neon)
 			kit.live(function(t)
 				local a = (t * 0.9 + k * 0.37) % 1
 				drop.CFrame = at(fall[1] - 3 + k * 1.2, fall[3] + fall[4] * (1 - a), fall[2] + 0.5)
-				drop.Transparency = 0.2 + math.abs(a - 0.5) * 1.4
-			end)
+				drop.Color = FOAM:Lerp(WATER, math.abs(a - 0.5) * 1.8) -- у краёв сливается с водой
+			end, 1, V(fall[1], fall[3] + fall[4] / 2, fall[2]), 16)
 		end
 		for k = 0, 3 do
-			local mist = kit.make("Egg", V(5, 2.4, 3), at(fall[1] - 4 + k * 2.6, fall[3] + 0.6, fall[2] + 1.6), WHITE, M.SmoothPlastic, 0.45)
+			local mist = kit.make("Egg", V(5, 2.4, 3), at(fall[1] - 4 + k * 2.6, fall[3] + 0.6, fall[2] + 1.6), rgb(226, 242, 250))
 			mist.CastShadow = false
 			kit.live(function(t)
 				mist.Size = V(5, 2.4, 3) * (1 + math.sin(t * 2.2 + k * 1.7 + n) * 0.16)
-			end)
+			end, 2, mist.Position, 4)
 		end
 	end
 	-- Скала, с которой льётся верхний водопад

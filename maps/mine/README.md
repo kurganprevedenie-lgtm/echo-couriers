@@ -13,6 +13,6 @@
 Своих питомцев у шахты нет, в меню временно стоит питомец «Дока 7».
 
 ## Откуда что берётся
-- Детали карты: `python3 maps/mine/convert.py <Gemstone_Mine_Textured.rbxlx>` пишет `src/shared/MineData.luau` и `src/shared/MineParts/`.
+- Детали карты: `python3 maps/mine/convert.py <Gemstone_Mine_Textured.rbxlx>` пишет `src/shared/MineData.luau` и `src/shared/MineParts/`. Потом `python3 maps/slim.py Mine`: убирает невидимое.
 - Персонажи: `maps/characters/m_*.py`, `build.py` пишет `src/shared/MineCast/`.
 - Стены и маршруты: `src/shared/Mine.luau`, жизнь карты: `src/client/MineLife.luau`.

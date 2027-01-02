@@ -10,6 +10,7 @@ local Strolls = require(Shared:WaitForChild("Strolls"))
 local Daylight = require(Shared:WaitForChild("Daylight"))
 local Gait = require(Shared:WaitForChild("Gait"))
 local Chores = require(Shared:WaitForChild("Chores"))
+local MapEase = require(Shared:WaitForChild("MapEase"))
 local PetModel = require(Shared:WaitForChild("PetModel"))
 local Pace = require(Shared:WaitForChild("Pace"))
 local Holiday = require(Shared:WaitForChild("Holiday"))
@@ -37,7 +38,8 @@ local gear = Instance.new("Folder") -- вещи в руках и значки
 gear.Name = "Gear"
 gear.Parent = folder
 
-local pace, weak, odd = Pace.new(), false, false
+local pace, weak, odd, ticks = Pace.new(), false, false, 0
+local lags: { number } = {}
 local clock, check = 0, 0
 local party, done = 0, 0 -- сколько ещё радоваться доставке и сколько поездок уже сделано
 local SHADES = { { 236, 84, 92 }, { 80, 160, 240 }, { 250, 196, 70 }, { 110, 200, 130 } }
@@ -263,6 +265,30 @@ local function clear()
 	end
 end
 
+-- Пуговицы и блёстки прохожего из машины не видно: убираем. Глаза, рот, веки, макушку и детали с огоньком не трогаем.
+local function plain(model: Model, face: FaceRig.Rig, crown: BasePart?)
+	local keep: { [Instance]: boolean } = {}
+	if crown then
+		keep[crown] = true
+	end
+	for _, eye in face.eyes do
+		keep[eye.lid] = true
+		for _, piece in eye.pieces do
+			keep[piece.part] = true
+		end
+	end
+	for _, list in { face.mouth, face.meshes } do
+		for _, piece in list do
+			keep[piece.part] = true
+		end
+	end
+	for _, d in model:GetDescendants() do
+		if d:IsA("BasePart") and not keep[d] and d.Name ~= "Eye_Neon" and MapEase.speck(math.max(d.Size.X, d.Size.Y, d.Size.Z)) and not d:FindFirstChildWhichIsA("PointLight") and not d:FindFirstChildWhichIsA("Attachment") then
+			d:Destroy()
+		end
+	end
+end
+
 local function arrive(id: string, home: number)
 	local size = Riders.get(id).size
 	local model = Cutscene.actor(id, home, HEIGHT * size, HEIGHT * size)
@@ -307,6 +333,7 @@ local function arrive(id: string, home: number)
 	local act = Chores.of(map, table.find(Level.ids, map) or 1, home)
 	local walker = Strolls.new(homes[home], home, 1 / math.max(size, 0.5) ^ 0.4)
 	local face = FaceRig.new(model)
+	plain(model, face, crown)
 	local person: Person
 	local show: any = { beat = 1, sounds = {}, colors = {}, groups = Dances.get(id).groups, dance = function(t: number)
 		return posture(person, t)
@@ -419,6 +446,7 @@ RunService.RenderStepped:Connect(function(dt)
 	if weak and odd then
 		return
 	end
+	ticks += 1
 	local step = if weak then dt * 2 else dt
 	local eye = workspace.CurrentCamera.CFrame
 	local focus = eye.Position
@@ -444,15 +472,18 @@ RunService.RenderStepped:Connect(function(dt)
 		local w = p.walker
 		Strolls.step(w, step, car, random)
 		local near = (w.x - focus.X) ^ 2 + (w.z - focus.Z) ^ 2 < SEEN * SEEN
-		if (near or focus.Y > 90) and Eye.wants(n, w.x, 3, w.z, 7) then
-			p.hello += ((if w.mode == "wave" then 1 else 0) - p.hello) * (1 - math.exp(-7 * step))
+		lags[n] = math.min((lags[n] or 0) + step, 0.3) -- сколько времени прошло, пока его не двигали
+		if (near or focus.Y > 90) and Eye.due(ticks + n, w.x, 3, w.z, 7, if weak or not car then 1 else Eye.slow(w.x, w.z, car.x, car.z)) then
+			local gone = lags[n]
+			lags[n] = 0
+			p.hello += ((if w.mode == "wave" then 1 else 0) - p.hello) * (1 - math.exp(-7 * gone))
 			p.pose(clock)
-			shelter(p, step)
-			snowcap(p, step)
+			shelter(p, gone)
+			snowcap(p, gone)
 			if p.hat and p.crown then
 				PetModel.place(p.hat, p.crown.CFrame * move(p.top), {})
 			end
-			things(p, step)
+			things(p, gone)
 			FaceRig.update(p.face, clock + w.seed, 1, if w.mode == "scare" or party > 0 then 1 else 0)
 		elseif not near and p.shade and world:GetAttribute("Rain") ~= true then
 			shelter(p, 1) -- далеко от камеры: просто убираем

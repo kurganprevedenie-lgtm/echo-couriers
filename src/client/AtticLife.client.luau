@@ -118,14 +118,15 @@ MapKit.map("attic", "AtticLife", function(kit)
 	local random = Random.new(8)
 	for n = 1, 26 do
 		local wide = 1.2 * random:NextNumber(0.5, 1)
-		local mote = kit.make("Ball", V(wide, wide, wide), beam, rgb(226, 234, 255), M.Neon, 0.3)
+		local mote = kit.make("Ball", V(wide, wide, wide), beam, rgb(226, 234, 255), M.Neon)
 		local along, a, far = random:NextNumber(), random:NextNumber(0, 6.28), random:NextNumber(4, 30)
 		kit.live(function(t)
 			local k = (along + t * 0.02) % 1
 			local spin = a + t * 0.12
 			mote.CFrame = beam * at((k - 0.5) * long, math.cos(spin) * far + math.sin(t * 0.7 + n), math.sin(spin) * far)
-			mote.Transparency = 1 - math.sin(k * math.pi) * 0.75
-		end)
+			local size = wide * math.max(math.sin(k * math.pi), 0.05) -- у краёв луча пылинка мельчает, а не прозрачнеет
+			mote.Size = V(size, size, size)
+		end, 2)
 	end
 
 	-- Игрушки не шевелятся, но зрачки поворачиваются за машиной. Отвернулся, и они уже смотрят в другую сторону.
@@ -172,7 +173,7 @@ MapKit.map("attic", "AtticLife", function(kit)
 				local star = face * at(math.sin(n * 2.3) * 1.8, -34 + i * 26 + math.sin(n * 1.7) * 7, 0) * turn(0, 0, n)
 				local rays = {}
 				for r = 0, 2 do
-					rays[r + 1] = kit.make("Block", V(1.3, 6, 0.3 + r * 0.02), star * turn(0, 0, r * math.pi / 3), COLORS[n % 3 + 1], M.Neon, 0.3)
+					rays[r + 1] = kit.make("Block", V(1.3, 6, 0.3 + r * 0.02), star * turn(0, 0, r * math.pi / 3), COLORS[n % 3 + 1], M.Neon)
 				end
 				local before = -1
 				kit.live(function(t)
@@ -180,10 +181,10 @@ MapKit.map("attic", "AtticLife", function(kit)
 					if math.abs(glow - before) > 0.02 then
 						before = glow
 						for _, ray in rays do
-							ray.Transparency = glow
+							ray.Color = COLORS[n % 3 + 1]:Lerp(rgb(72, 60, 84), glow) -- гаснет в цвет дерева: сто прозрачных лучей телефону тяжело
 						end
 					end
-				end)
+				end, 2)
 			end
 		end
 	end

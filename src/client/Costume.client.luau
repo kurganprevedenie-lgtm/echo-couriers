@@ -296,7 +296,7 @@ local function animate(rider: Rider, dt: number)
 	if rider.seat > 0 then -- на машине не шагает, а кренится вместе с ней и немного пружинит
 		power *= 0.35
 	end
-	costume.walk.C0 = FEET * CarLook.tilt(rider.root) * CFrame.new(0, rider.seat + CarLook.lift(rider.root) * 1.3 + math.abs(swing) * BOB * power, 0) * CFrame.Angles(CarLook.bow(rider.root), 0, swing * SWAY * power)
+	costume.walk.C0 = FEET * CarLook.stunt(rider.root) * CarLook.tilt(rider.root) * CFrame.new(0, rider.seat + CarLook.lift(rider.root) * 1.3 + math.abs(swing) * BOB * power, 0) * CFrame.Angles(CarLook.bow(rider.root), 0, swing * SWAY * power)
 	if costume.glow then
 		costume.glow.Enabled = rider.root.Color == Theme.HitColor
 	end

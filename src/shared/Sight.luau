@@ -26,4 +26,13 @@ function Sight.sees(s: Sight, x: number, y: number, z: number, r: number): boole
 	return high <= deep * s.tall + r * s.upR
 end
 
+-- Раз в сколько кадров двигать то, что на экране: далёкое размером с точку глаз не заметит и через кадр.
+-- Доля экрана по высоте, которую занимает шар радиуса r. Рядом с машиной всё крупное и двигается каждый кадр.
+Sight.SMALL, Sight.TINY = 0.05, 0.025
+function Sight.every(s: Sight, x: number, y: number, z: number, r: number): number
+	local deep = (x - s.p[1]) * s.look[1] + (y - s.p[2]) * s.look[2] + (z - s.p[3]) * s.look[3]
+	local share = r / (math.max(deep, 1) * s.tall)
+	return if share < Sight.TINY then 3 elseif share < Sight.SMALL then 2 else 1
+end
+
 return Sight

@@ -59,6 +59,15 @@ local function collect()
 			rest(known[d], false, true) -- стала непрозрачной: больше не наша
 		end
 	end
+	-- Чего на карте сейчас нет (тень улетела, салют погас), то возвращаем: иначе вернётся невидимым.
+	for _, list in fresh do
+		for _, t in list do
+			known[t.object] = nil
+		end
+	end
+	for object, t in known do
+		rest(t, false, object:IsA("BasePart"))
+	end
 	if pace.weak then
 		lights, fumes, glass = fresh[1], fresh[2], fresh[3]
 	else -- пока искали, телефон ожил

@@ -276,7 +276,7 @@ RunService.RenderStepped:Connect(function(dt)
 			c.shown, c.fresh = shown, true
 			c.body.model.Parent = if shown then folder else nil
 		end
-		if shown and (c.fresh or Eye.wants(i, x, lane.y, z, c.long)) then
+		if shown and (c.fresh or Eye.due(if weak then (frame + i) // 3 else frame + i, x, lane.y, z, c.long)) then
 			c.fresh = false
 			local wave = sin(clock * 1.3 + i * 2) * (HOVER[lane.kind] or 0)
 			local sway = if lane.kind == "cabin" then sin(clock * 0.9 + i) * 0.06 elseif HOVER[lane.kind] then sin(clock * 1.1 + i) * 0.05 else 0

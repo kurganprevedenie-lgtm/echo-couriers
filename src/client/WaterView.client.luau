@@ -4,6 +4,7 @@ local RunService = game:GetService("RunService")
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local Level = require(Shared:WaitForChild("Level")) :: any
 local Waters = require(Shared:WaitForChild("Waters"))
+local Ocean = require(Shared:WaitForChild("Ocean"))
 local PetModel = require(Shared:WaitForChild("PetModel"))
 local Pace = require(Shared:WaitForChild("Pace"))
 local calm = require(script.Parent:WaitForChild("ChaseCalm"))
@@ -70,6 +71,11 @@ local function ring(x: number, y: number, z: number, wide: number, long: number)
 	ringAt = ringAt % RINGS + 1
 	r.age, r.long, r.wide = 0, long, wide
 	r.part.CFrame = move(x, y + 0.03 + ringAt * 0.002, z)
+end
+
+-- Высота воды: если волны настоящие (OceanView.client.luau), уточки и круги поднимаются вместе с ними.
+local function level(b: Waters.Body, x: number, z: number): number
+	return if b.kind == "water" and world:GetAttribute("Waves") == true then Ocean.level(id, b, x, z, os.clock()) else b.y
 end
 
 local function duck(k) -- плывёт в +X
@@ -173,7 +179,9 @@ local function shore(at: Vector3)
 		local out, see = Waters.wave(slot, clock)
 		local a = math.clamp(slot * 13 + sin(slot * 2.4) * 3, -edge, edge)
 		local far = edge + out
-		p.CFrame = if alongX then move(a, sea.y, side[2] * far) else move(side[1] * far, sea.y, a) * turn(0, pi / 2, 0)
+		local x, z = if alongX then a else side[1] * far, if alongX then side[2] * far else a
+		local y = if world:GetAttribute("Waves") == true then math.max(sea.y, Ocean.seaLevel(id, Level.size / 2, x, z, os.clock()) + 0.05) else sea.y
+		p.CFrame = move(x, y, z) * turn(0, if alongX then 0 else pi / 2, 0)
 		p.Transparency = 1 - see * 0.55
 	end
 end
@@ -201,7 +209,7 @@ local function step(dt: number, at: Vector3)
 			seed += 1
 			local b = water[seed % #water + 1]
 			local x, z = Waters.point(b, seed)
-			ring(x, b.y, z, 1.8, 0.7)
+			ring(x, level(b, x, z), z, 1.8, 0.7)
 		end
 	end
 	-- Рыба выпрыгивает и оставляет круги.
@@ -228,7 +236,7 @@ local function step(dt: number, at: Vector3)
 			local x, z = Waters.point(b, seed)
 			local body = creature("Fish", if id == "garden" then 0.7 else 1, jumper)
 			body.model.Parent = folder
-			fish = { body = body, age = 0, x = x, z = z, y = b.y, yaw = if b.w > b.d or id == "village" then seed % 2 * pi else pi / 2 + seed % 2 * pi }
+			fish = { body = body, age = 0, x = x, z = z, y = level(b, x, z), yaw = if b.w > b.d or id == "village" then seed % 2 * pi else pi / 2 + seed % 2 * pi }
 		end
 	end
 	-- Уточки и кораблики медленно кружат и качаются.
@@ -241,7 +249,7 @@ local function step(dt: number, at: Vector3)
 		local wide, deep = math.min(b.w * 0.32, 9), math.min(math.max(b.d * 0.3, if id == "village" then 1.2 else 0), 9)
 		local x, z = b.x + cos(a) * wide, b.z + sin(a) * deep
 		local yaw = math.atan2(-cos(a) * deep, -sin(a) * wide)
-		PetModel.place(s.body, move(x, b.y - 0.15 + sin(clock * 2 + s.n) * 0.1, z) * turn(0, yaw, 0), { sway = turn(sin(clock * 1.7 + s.n) * 0.08, 0, sin(clock * 2 + s.n) * 0.06) })
+		PetModel.place(s.body, move(x, level(b, x, z) - 0.15 + sin(clock * 2 + s.n) * 0.1, z) * turn(0, yaw, 0), { sway = turn(sin(clock * 1.7 + s.n) * 0.08, 0, sin(clock * 2 + s.n) * 0.06) })
 	end
 	-- По лаве плывёт корочка, иногда вздувается пузырь.
 	if #lava > 0 then
@@ -353,7 +361,7 @@ local function step(dt: number, at: Vector3)
 			local x = math.clamp(car.X + sin(clock * 3 + j * 2) * 0.5, best.x - best.w / 2 + 1.5, best.x + best.w / 2 - 1.5)
 			local z = math.clamp(car.Z + (j - 2) * 1.1, best.z - best.d / 2 + 0.3, best.z + best.d / 2 - 0.3)
 			p.Size = V(2.6 + sin(clock * 5 + j * 1.9) * 0.9, 0.06, 0.45)
-			p.CFrame = move(x, best.y + 0.05 + j * 0.004, z)
+			p.CFrame = move(x, level(best, x, z) + 0.05 + j * 0.004, z)
 			p.Transparency = 0.45 + gap / 9 * 0.55
 		elseif p then
 			p.Transparency = 1

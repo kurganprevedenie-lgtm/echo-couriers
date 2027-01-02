@@ -5,6 +5,7 @@ local MapEase = {}
 local EDGE = 130 -- дальше ездить нельзя, там только горы и облака
 local LOW = -4 -- ниже дороги: скалы под площадками
 local THIN = 0.8 -- прутья, провода, рейки: тень тоньше пикселя
+local SPECK = 0.22 -- из машины это меньше четырёх точек экрана
 local FLAT = 0.5 -- лежащее на земле тоньше этого тени не даёт
 
 -- x, y, z: середина детали. tall: её высота в мире с учётом поворота. most: самая длинная сторона.
@@ -28,6 +29,11 @@ function MapEase.cast(size: any, place: any, neon: boolean, alpha: number): bool
 	end
 	local tall = math.abs(place.RightVector.Y) * size.X + math.abs(place.UpVector.Y) * size.Y + math.abs(place.LookVector.Y) * size.Z
 	return MapEase.shadow(at.X, at.Y, at.Z, tall, most, neon, alpha)
+end
+
+-- Пылинка: деталь прохожего, которой из машины не разглядеть. most: самая длинная сторона.
+function MapEase.speck(most: number): boolean
+	return most < SPECK
 end
 
 return MapEase

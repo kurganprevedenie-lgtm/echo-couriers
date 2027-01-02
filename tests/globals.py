@@ -6,7 +6,7 @@ from concurrent.futures import ThreadPoolExecutor
 COMPILE = os.environ.get("LUAU", "luau") + "-compile"
 KNOWN = set("""game workspace script Instance Vector3 Vector2 CFrame Color3 UDim2 UDim Enum math table string task os utf8 coroutine bit32 buffer debug
 print warn error assert pcall xpcall require typeof type tostring tonumber ipairs pairs next select unpack setmetatable getmetatable rawget rawset rawequal rawlen
-tick time NumberSequence NumberSequenceKeypoint ColorSequence ColorSequenceKeypoint NumberRange TweenInfo Random Rect Font RaycastParams OverlapParams Ray Region3
+tick time NumberSequence NumberSequenceKeypoint ColorSequence ColorSequenceKeypoint NumberRange TweenInfo Random Rect Font RaycastParams OverlapParams Ray Region3 Content
 BrickColor PhysicalProperties DateTime shared _G gcinfo collectgarbage elapsedTime wait spawn delay Axes Faces PathWaypoint vector newproxy""".split())
 
 def look(path):

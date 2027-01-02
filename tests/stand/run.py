@@ -10,6 +10,7 @@
   python3 tests/stand/run.py car               все машины и водитель: снег, удар, радость
   python3 tests/stand/run.py far               что видно за краем карты
   python3 tests/stand/run.py water             рыбы, волны, круги, уточки, лава, трещины на льду
+  python3 tests/stand/run.py ocean             рельеф за краем, волны, частицы в воздухе
   python3 tests/stand/run.py echo              флажки, поклон, обводка и рябь у эхо
   python3 tests/stand/run.py door              крыльцо, сосед в окне, ящик, питомец, радость
   python3 tests/stand/run.py cell              кружок, полёт секунд, бусты и помехи
@@ -27,6 +28,22 @@
   python3 tests/stand/run.py race              гонка: ворота, трибуны, обгон, лента, пьедестал
   python3 tests/stand/run.py parade            парад и фото: дорожка, оркестр, шары, рамки, задник
   python3 tests/stand/run.py parcel            посылки, открытки, стрелка и чек
+  python3 tests/stand/run.py power             машина прокачивается за смену: прилёт деталей, огонь, крылья, золото
+  python3 tests/stand/run.py giants            гиганты после доставки: прыжок над машиной, хвост, брызги
+  python3 tests/stand/run.py road              живая дорога: плитки за машиной, предметы по бокам, удар, меню
+  python3 tests/stand/run.py comics            комиксы: слова при ударе, рывке и трюке, взрыв
+  python3 tests/stand/run.py last              последняя поездка: пятна, прожекторы, шары, подарки
+  python3 tests/stand/run.py eyes              дома с глазами: следят, пугаются, радуются, засыпают
+  python3 tests/stand/run.py dash              рывок: трюки машины, волна, огонь, копии, стая зверей
+  python3 tests/stand/run.py monuments         золотые памятники на месте доставок
+  python3 tests/stand/run.py glow              волна света по кристаллам и окнам после доставки
+  python3 tests/stand/run.py lamps             фонарики у дорог: вечер, эхо, точка, волна, удар
+  python3 tests/stand/run.py wind              вертушки, флажки и порывы ветра
+  python3 tests/stand/run.py shade             тени облаков и гости с неба
+  python3 tests/stand/run.py heaps             кучки у обочин и кто в них прячется
+  python3 tests/stand/run.py streak            значки вокруг машины за езду без ударов
+  python3 tests/stand/run.py guards            регулировщики на перекрёстках
+  python3 tests/stand/run.py start             стартовые ворота каждой поездки
   python3 tests/stand/run.py leak              не копятся ли детали и память при смене карт
   python3 tests/stand/run.py inspect           висящие предметы, мигающие плоскости, видно ли эхо
   python3 tests/stand/run.py weight            сколько у карт деталей и теней
@@ -71,9 +88,9 @@ def run(what, name, folder):
 
 def main():
     what = sys.argv[1] if len(sys.argv) > 1 else "drive"
-    assert what in ("drive", "weight", "boss", "guest", "people", "weather", "wet", "party", "car", "far", "water", "echo", "door", "cell", "scene", "travel", "decor", "wild", "traffic", "pets", "chests", "garage", "menu", "holiday", "chase", "race", "parade", "parcel", "leak", "inspect"), __doc__
+    assert what in ("drive", "weight", "boss", "guest", "people", "weather", "wet", "party", "car", "far", "water", "echo", "door", "cell", "scene", "travel", "decor", "wild", "traffic", "pets", "chests", "garage", "menu", "holiday", "chase", "race", "parade", "parcel", "lamps", "wind", "shade", "heaps", "streak", "guards", "start", "glow", "power", "giants", "road", "comics", "last", "eyes", "dash", "monuments", "ocean", "leak", "inspect"), __doc__
     names, bad = sys.argv[2:] or (["dock"] if what == "chase" else ids()), 0
-    with tempfile.TemporaryDirectory() as folder, ThreadPoolExecutor(min(5, os.cpu_count() or 2)) as pool:
+    with tempfile.TemporaryDirectory() as folder, ThreadPoolExecutor(int(os.environ.get("STAND_JOBS") or min(5, os.cpu_count() or 2))) as pool:
         for name, text in pool.map(lambda n: run(what, n, folder), names):
             broken = re.findall(r"^(?:HANG|BOOT\t\S+\tERR).*", text, re.M)
             if what == "menu":  # игра ждёт, пока выберут карту: так и надо

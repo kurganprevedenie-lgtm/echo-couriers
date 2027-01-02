@@ -27,7 +27,7 @@ type Room = { thing: Thing, at: CFrame, n: number, who: PetModel.Body, cat: PetM
 local things: { Thing } = {}
 local rooms: { Room } = {}
 local id, run, clock, check, dark, done = "", 0, 0, 0, 0, 0
-local pace, weak = Pace.new(), false
+local pace, weak, ticks = Pace.new(), false, 0
 
 local function keep(body: PetModel.Body, x: number, z: number, minor: boolean): Thing
 	for _, piece in body.pieces do
@@ -229,9 +229,10 @@ RunService.RenderStepped:Connect(function(dt)
 			end
 		end
 	end
-	for _, r in rooms do
-		if r.thing.body.model.Parent and math.abs(r.x - at.X) < 60 and math.abs(r.z - at.Z) < 60 then
-			moveRoom(r, dt)
+	ticks += 1
+	for n, r in rooms do -- жильцы за окном двигаются через кадр, по очереди
+		if (ticks + n) % 2 == 0 and r.thing.body.model.Parent and math.abs(r.x - at.X) < 60 and math.abs(r.z - at.Z) < 60 then
+			moveRoom(r, dt * 2)
 		end
 	end
 	if not weak then

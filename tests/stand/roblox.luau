@@ -164,6 +164,24 @@ local game=inst("DataModel") local svcs={}
 function R.service(n) if not svcs[n] then local s=inst(n) s.__p.Name=n s.Parent=game svcs[n]=s end return svcs[n] end
 game.__svc={GetService=function(_,n) return R.service(n) end,PlaceId=1,JobId="x"}
 R.game=game R.workspace=R.service("Workspace") R.workspace.__svc={GetServerTimeNow=function() return T end}
+-- Рельеф и изменяемые сетки. R.nomesh: сетки запрещены, как в игре без «Allow Mesh / Image APIs».
+R.Region3={new=function(a,b) assert(b.X>a.X and b.Y>a.Y and b.Z>a.Z,"Region3 наоборот") for _,v in {a.X,a.Y,a.Z,b.X,b.Y,b.Z} do assert(v%4==0,"Region3 мимо сетки") end return {a=a,b=b} end}
+R.Content={fromObject=function(o) return {obj=o} end}
+do local land=inst("Terrain") land.__p.Name="Terrain" land.Parent=R.workspace land.__vox={} land.__tint={}
+ function M.WriteVoxels(s,r,res,m,o) assert(s==land and res==4) local n=r.b-r.a local nx,ny,nz=n.X/4,n.Y/4,n.Z/4 assert(#m==nx and #m[1]==ny and #m[1][1]==nz and #o==nx and #o[nx]==ny and #o[nx][ny]==nz,"размер вокселей")
+  for x=1,nx do for z=1,nz do local k=(r.a.X/4+x-1).."_"..(r.a.Z/4+z-1) local top,mat=nil,nil for y=1,ny do local v=o[x][y][z] assert(v>=0 and v<=1) if v>0 then top,mat=r.a.Y+(y-1+v)*4,m[x][y][z] end end land.__vox[k]=top and {top,mat.Name} or nil end end end
+ function M.FillRegion(s,r,res,m) assert(m.Name=="Air") table.clear(s.__vox) end
+ function M.SetMaterialColor(s,m,c) assert(getmetatable(c)==C3) s.__tint[m.Name]=c end
+ R.land=land
+ local EM={} EM.__index=EM
+ function EM.AddVertex(s,p) assert(isv(p)) table.insert(s.v,p) return #s.v end function EM.AddNormal(s,p) table.insert(s.n,p) return #s.n end function EM.AddColor(s,c,a) table.insert(s.c,c) return #s.c end
+ function EM.AddTriangle(s,a,b,c) assert(s.v[a] and s.v[b] and s.v[c]) table.insert(s.f,{a,b,c}) return #s.f end
+ function EM.SetFaceNormals(s,f,l) assert(s.f[f] and s.n[l[3]]) end function EM.SetFaceColors(s,f,l) assert(s.f[f] and s.c[l[3]]) s.f[f].c=l end
+ function EM.SetPosition(s,i,p) assert(s.v[i] and p.X==p.X and p.Y==p.Y and p.Z==p.Z) s.v[i]=p s.moved=(s.moved or 0)+1 end function EM.SetNormal(s,i,p) assert(s.n[i] and p.X==p.X) s.n[i]=p end
+ function EM.SetColor(s,i,c) assert(s.c[i] and c.R>=0 and c.R<=1 and c.G>=0 and c.G<=1 and c.B>=0 and c.B<=1,"цвет точки") s.c[i]=c end function EM.Destroy(s) s.dead=true R.meshes-=1 end
+ R.meshes=0
+ R.service("AssetService").__svc={CreateEditableMesh=function() if R.nomesh then error("EditableMesh is not enabled") end R.meshes+=1 return setmetatable({v={},n={},c={},f={}},EM) end,
+  CreateMeshPartAsync=function(_,c) local p=inst("MeshPart") p.__mesh=c.obj return p end} end
 local cam=inst("Camera") cam.__p.ViewportSize=v2(1280,720) cam.__p.CFrame=R.CFrame.new() cam.__p.FieldOfView=70 cam.Parent=R.workspace R.workspace.__p.CurrentCamera=cam
 R.keys={} local uis=R.service("UserInputService") uis.__p.TouchEnabled=false uis.__p.KeyboardEnabled=true uis.__p.GamepadEnabled=false
 uis.__svc={IsKeyDown=function(_,k) return R.keys[k.Name]==true end,GetConnectedGamepads=function() return {} end,GetGamepadState=function() return {} end,GetLastInputType=function() return R.Enum.UserInputType.Keyboard end,IsGamepadButtonDown=function() return false end}

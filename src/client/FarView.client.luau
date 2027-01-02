@@ -111,7 +111,7 @@ RunService.RenderStepped:Connect(function(dt)
 		end
 		local sx, sz = Far.shift(thing.item, at.X, at.Z)
 		local reach = (Far.REACH[thing.item.kind] + 6) * thing.item.size
-		if thing.drawn and not Eye.wants(n, x + sx, ground + (thing.item.y or 0) + reach / 2, z + sz, reach) then
+		if thing.drawn and not Eye.due(if weak then (turnOf + n) // 3 else turnOf + n, x + sx, ground + (thing.item.y or 0) + reach / 2, z + sz, reach) then
 			continue
 		end
 		if thing.live or math.abs(sx - thing.sx) + math.abs(sz - thing.sz) > 0.02 then
