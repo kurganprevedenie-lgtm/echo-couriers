@@ -7,6 +7,7 @@ local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local Level = require(Shared:WaitForChild("Level")) :: any
 local Daylight = require(Shared:WaitForChild("Daylight"))
 local Scatter = require(Shared:WaitForChild("Scatter"))
+local Config = require(Shared:WaitForChild("EnvironmentConfig"))
 
 local rgb = Color3.fromRGB
 local MapLight = {}
@@ -53,7 +54,16 @@ bloom.Name, bloom.Intensity, bloom.Size, bloom.Threshold = "MapBloom", 0.18, 20,
 local tone = Instance.new("ColorCorrectionEffect")
 tone.Name = "MapTone"
 tone.Parent = Lighting
-Lighting.ShadowSoftness = 0.5 -- мягкие края теней
+Lighting.ShadowSoftness = 0.25
+local rays = Instance.new("SunRaysEffect")
+rays.Name, rays.Intensity, rays.Spread, rays.Enabled = "MapRays", 0.05, 0.7, false
+rays.Parent = Lighting
+local phone = game:GetService("UserInputService").TouchEnabled and not game:GetService("UserInputService").MouseEnabled
+
+-- Реалистичный свет: солнце сильнее, ровной подсветки меньше, тени и отражения настоящие. Сколько: EnvironmentConfig.Light.
+-- day: под открытым небом. Числа: во сколько раз темнее ровный свет, ярче солнце, сила неба и отражений, выдержка.
+local EXTRA = { dock = 0.3, mine = 0.15 } -- этим картам выдержки нужно ещё больше: там почти всё тёмное
+local REAL = { day = { 0.7, 1.2, 0.45, 0.8, 0.15 }, night = { 1.05, 1.15, 0.3, 0.6, 0.4 } }
 
 local world = workspace:WaitForChild("EchoCouriersWorld", math.huge)
 local moving: Tween? = nil
@@ -101,6 +111,21 @@ local function apply(slow: boolean?)
 			goals[name] = Color3.new(math.min(color.R * r, 1), math.min(color.G * g, 1), math.min(color.B * b, 1))
 		end
 	end
+	local tier = Config.tier(phone, false)
+	local k = if tier.shadows then Config.Light else 0
+	local real = if Scatter.open[id] then REAL.day else REAL.night
+	for _, name in { "Ambient", "OutdoorAmbient" } do
+		if goals[name] then
+			goals[name] = goals[name]:Lerp(Color3.new(goals[name].R * real[1], goals[name].G * real[1], goals[name].B * real[1]), k)
+		end
+	end
+	usual.Brightness = usual.Brightness or Lighting.Brightness
+	goals.Brightness = (goals.Brightness or usual.Brightness) * (1 + (real[2] - 1) * k)
+	usual.ExposureCompensation = usual.ExposureCompensation or Lighting.ExposureCompensation
+	goals.ExposureCompensation = (goals.ExposureCompensation or usual.ExposureCompensation) + (real[5] + (EXTRA[id] or 0)) * k
+	Lighting.GlobalShadows = tier.shadows
+	Lighting.EnvironmentDiffuseScale, Lighting.EnvironmentSpecularScale = real[3] * k, real[4] * k
+	rays.Enabled = tier.rays and Scatter.open[id] == true
 	if moving then
 		moving:Cancel()
 		moving = nil

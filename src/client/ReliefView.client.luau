@@ -109,7 +109,7 @@ local function build(land: any, id: string)
 			local a = from + i - 1
 			for j = 0, n - 1 do
 				local at = a * n + j + 1
-				if Relief.edge(kind, half, a * C - reach, j * C - reach) < C then
+				if Relief.edge(kind, half, a * C - reach, j * C - reach) < C or Relief.left(kind, half, a * C - reach, j * C - reach) < 0 then
 					continue
 				end
 				local h = high[at]

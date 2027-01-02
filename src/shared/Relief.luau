@@ -73,6 +73,12 @@ function Relief.edge(land: Land, half: number, x: number, z: number): number
 	return if land.ring then math.sqrt(x * x + z * z) - land.ring else math.max(math.abs(x), math.abs(z)) - half
 end
 
+-- Внешний край рельефа: углы скруглены, берег волнистый, сверху не видно ровного квадрата. Сколько studs осталось до конца земли.
+function Relief.left(land: Land, half: number, x: number, z: number): number
+	local d = if land.ring then math.sqrt(x * x + z * z) - land.ring else math.sqrt(math.max(math.abs(x) - half, 0) ^ 2 + math.max(math.abs(z) - half, 0) ^ 2)
+	return Relief.OUT - 14 + math.clamp(math.noise(x / 31, z / 31, 6.3) * 2, -1, 1) * 12 - d
+end
+
 -- Предметы вдали и дороги транспорта: {x, z, радиус}. Под ними земля остаётся ровной.
 function Relief.keep(id: string, half: number): { { number } }
 	local list = {}
@@ -147,7 +153,7 @@ end
 -- Высота над землёй карты. gap: сколько studs до ближайшего предмета. У края, у предметов и на внешней границе сходит на нет.
 function Relief.height(land: Land, half: number, x: number, z: number, gap: number): number
 	local d = Relief.edge(land, half, x, z)
-	local k = smooth((d - land.from) / 34) * (1 - smooth((d - Relief.OUT + 24) / 22)) * smooth((gap - 1) / 11)
+	local k = smooth((d - land.from) / 34) * smooth((Relief.left(land, half, x, z) - 2) / 22) * smooth((gap - 1) / 11)
 	if k <= 0 then
 		return 0
 	end

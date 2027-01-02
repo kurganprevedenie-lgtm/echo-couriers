@@ -8,6 +8,8 @@
     "ServerScriptService": { "Server": { "$path": "src/server" } },
     "StarterPlayer": {
       "StarterPlayerScripts": { "Client": { "$path": "src/client" } }
-    }
+    },
+    "Lighting": { "$properties": { "Technology": "Future", "LightingStyle": "Realistic", "PrioritizeLightingQuality": true, "GlobalShadows": true } },
+    "Workspace": { "Terrain": { "$className": "Terrain", "$properties": { "Decoration": true } } }
   }
 }
