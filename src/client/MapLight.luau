@@ -6,6 +6,7 @@ local TweenService = game:GetService("TweenService")
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local Level = require(Shared:WaitForChild("Level")) :: any
 local Daylight = require(Shared:WaitForChild("Daylight"))
+local Scatter = require(Shared:WaitForChild("Scatter"))
 
 local rgb = Color3.fromRGB
 local MapLight = {}
@@ -84,6 +85,15 @@ local function apply(slow: boolean?)
 	if goals.ClockTime and looks[id] then
 		goals.ClockTime = Daylight.hour(id, goals.ClockTime, part)
 	end
+	-- Рассеивание в воздухе (src/shared/Scatter.luau): чем ниже солнце, тем рыжее его свет и дымка вокруг него.
+	local air = if Scatter.open[id] then Scatter.air(goals.ClockTime or Lighting.ClockTime) else nil
+	usual.ColorShift_Top = usual.ColorShift_Top or Lighting.ColorShift_Top or Color3.new()
+	goals.ColorShift_Top = goals.ColorShift_Top or usual.ColorShift_Top
+	if air then
+		local own = goals.ColorShift_Top
+		local k = 0.05 + air.low * 0.12
+		goals.ColorShift_Top = Color3.new(math.min(own.R + air.light[1] * k, 1), math.min(own.G + air.light[2] * k, 1), math.min(own.B + air.light[3] * k, 1))
+	end
 	local r, g, b = Daylight.tint(id, part)
 	for _, name in { "Ambient", "OutdoorAmbient" } do
 		local color = goals[name]
@@ -108,8 +118,16 @@ local function apply(slow: boolean?)
 	haze.Parent = if sky then Lighting else nil
 	bloom.Parent = if sky then Lighting else nil
 	if sky then
-		haze.Color, haze.Decay = sky[2], sky[2]
-		TweenService:Create(haze, CHANGE, { Density = sky[1] }):Play()
+		-- Густоту не трогаем, чтобы дорога была видна как раньше: меняются только цвета и сияние у солнца.
+		local own = sky[2]
+		local far, near = own, own
+		local low = 0
+		if air then
+			low = air.low * (1 - gloom * 0.7)
+			far = own:Lerp(Color3.new(unpack(air.far)), 0.4)
+			near = own:Lerp(Color3.new(unpack(air.near)), 0.6)
+		end
+		TweenService:Create(haze, change, { Density = sky[1], Color = far, Decay = near, Haze = 0.4 + low * 1.1, Glare = low * 0.45 }):Play()
 	end
 	local dark = Daylight.dark(id or "dock", part)
 	bloom.Intensity = 0.16 + dark * 0.14 -- вечером вывески и фары светятся сильнее
